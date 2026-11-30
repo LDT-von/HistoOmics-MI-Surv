@@ -139,7 +139,7 @@ def encode_fused(model, bags, rna, settings, device):
     return torch.cat(features)
 
 
-def fit_miib(plan, train, val_bags, val_rna, schedules, device, likelihood):
+def fit_miib(plan, train, val_bags, val_rna, schedules, device, likelihood, *, after_epoch=None):
     settings, cfg = plan['settings'], plan['miib_settings']
     kwargs = dict(width=plan['inputs']['path_dim'], rna_dim=plan['inputs']['rna_dim'], heads=cfg['heads'])
     model = FullQueryMIIB(**kwargs).to(device)
@@ -178,6 +178,16 @@ def fit_miib(plan, train, val_bags, val_rna, schedules, device, likelihood):
     nn.init.zeros_(probe.bias)
     optimizer = torch.optim.AdamW(probe.parameters(), lr=settings['lr'],
                                   weight_decay=settings['weight_decay'])
+    validation_features = encode_fused(model, val_bags, val_rna, settings, device).to(device)
+
+    def checkpoint_state():
+        return dict(architecture='FullQueryMIIB', model_kwargs=kwargs, model_state=model.state_dict(),
+                    probe_state=probe.state_dict())
+
+    @torch.no_grad()
+    def validation_logits():
+        return probe(validation_features).cpu()
+
     history = []
     for epoch, batches in enumerate(schedules, 1):
         total = 0.
@@ -195,10 +205,11 @@ def fit_miib(plan, train, val_bags, val_rna, schedules, device, likelihood):
         row = dict(epoch=epoch, batches=len(batches), nll=total / len(train['rna']))
         history.append(row)
         print(json.dumps({'stage': 'miib_probe', **row}), flush=True)
+        if after_epoch is not None:
+            logits = validation_logits()
+            after_epoch(epoch, logits, checkpoint_state)
 
-    with torch.no_grad():
-        logits = probe(encode_fused(model, val_bags, val_rna, settings, device).to(device)).cpu()
-    states = dict(architecture='FullQueryMIIB', model_kwargs=kwargs, model_state=model.state_dict(),
-                  probe_state=probe.state_dict())
+    if after_epoch is None:
+        logits = validation_logits()
     parameters = [f'probe.{name}' for name, _ in probe.named_parameters()]
-    return logits, states, history, ssl_info, parameters, sum(p.numel() for p in probe.parameters())
+    return logits, checkpoint_state(), history, ssl_info, parameters, sum(p.numel() for p in probe.parameters())

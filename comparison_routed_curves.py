@@ -1,4 +1,4 @@
-"""Per-epoch development-validation curves for the four routed continuations."""
+"""Per-epoch development-validation curves for the BLCA fold0 comparison."""
 import csv
 import filecmp
 import math
@@ -12,13 +12,16 @@ _ARMS = {
     'routed_ru_aux': ('R/U + 8 auxiliary losses', '#D55E00', '--'),
     'routed_s_nll': ('S-NLL', '#009E73', '-.'),
     'routed_s_miib': ('S-MIIB', '#882255', ':'),
+    'miib_full_query': ('MIIB-full-query', '#5C35A5', (0, (4, 2, 1, 2, 1, 2))),
 }
+_ROUTED_ARMS = tuple(arm for arm in _ARMS if arm != 'miib_full_query')
 
 
-def summarize_curves(records, epochs):
-    """Validate the four trajectories and select paired metrics at each extremum."""
-    if sorted(r['model_id'] for r in records) != sorted(_ARMS):
-        raise ValueError('Validation curves require exactly the four routed continuations')
+def summarize_curves(records, epochs, *, include_miib=True):
+    """Validate the trajectories and select paired metrics at each extremum."""
+    arms = _ARMS if include_miib else _ROUTED_ARMS
+    if sorted(r['model_id'] for r in records) != sorted(arms):
+        raise ValueError(f'Validation curves require exactly the {len(arms)} planned comparison arms')
     if type(epochs) is not int or epochs < 1:
         raise ValueError('Invalid number of curve epochs')
     curves, peaks = {}, {}
@@ -43,7 +46,7 @@ def summarize_curves(records, epochs):
         curves[arm] = rows
         # max/min return the first exact tie in the already verified epoch order.
         peaks[arm] = dict(highest_C=max(rows, key=lambda r: r['Harrell_C']),
-                          lowest_NLL=min(rows, key=lambda r: r['NLL']))
+                          lowest_NLL=min(rows, key=lambda r: r['NLL']), last=rows[-1])
     return dict(curves=curves, peaks=peaks,
                 selection_note='Exploratory development-validation extrema. Both metrics in each '
                                'record come from the selected epoch. Exact ties use the earliest epoch. '
@@ -55,24 +58,25 @@ def _write_plot(path, curves, peaks):
     from matplotlib.figure import Figure
     from matplotlib.ticker import MaxNLocator
 
-    fig = Figure(figsize=(10, 4.4), dpi=150)
+    fig = Figure(figsize=(11, 4.4), dpi=150)
     canvas = FigureCanvasAgg(fig)
     axes = fig.subplots(1, 2, sharex=True)
     panels = (('Harrell_C', 'highest_C', 'Harrell C-index (higher is better)'),
               ('NLL', 'lowest_NLL', 'Patientwise NLL (lower is better)'))
     for ax, (metric, selection, label) in zip(axes, panels):
-        for arm, (name, color, style) in _ARMS.items():
+        for arm in (arm for arm in _ARMS if arm in curves):
+            name, color, style = _ARMS[arm]
             points = curves[arm]
             ax.plot([p['epoch'] for p in points], [p[metric] for p in points],
                     label=name, color=color, linestyle=style, linewidth=1.8)
             best = peaks[arm][selection]
             ax.plot(best['epoch'], best[metric], marker='o', markerfacecolor='white',
                     markeredgecolor=color, markersize=6)
-        ax.set(xlabel='Continuation epoch', ylabel=label)
+        ax.set(xlabel='Supervised training epoch', ylabel=label)
         ax.xaxis.set_major_locator(MaxNLocator(nbins=7, integer=True))
         ax.grid(axis='y', alpha=.25)
     fig.suptitle('BLCA fold0 development validation')
-    fig.legend(*axes[0].get_legend_handles_labels(), loc='lower center', ncol=4, frameon=False)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc='lower center', ncol=len(curves), frameon=False)
     fig.tight_layout(rect=(0, .09, 1, 1))
     canvas.print_png(str(path))
 
@@ -88,7 +92,7 @@ def write_curve_outputs(summary_path, curve_summary):
         with csv_path.open('w', encoding='utf-8', newline='') as handle:
             writer = csv.DictWriter(handle, fieldnames=('model', 'epoch', 'Harrell_C', 'NLL'))
             writer.writeheader()
-            for arm in _ARMS:
+            for arm in (arm for arm in _ARMS if arm in curves):
                 writer.writerows(dict(model=arm, **point) for point in curves[arm])
         _write_plot(png_path, curves, peaks)
         for staged in (csv_path, png_path):

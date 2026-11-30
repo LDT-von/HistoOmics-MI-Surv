@@ -136,17 +136,19 @@ class Fold0ComparisonTest(unittest.TestCase):
                 for got, want in zip(torch.autograd.grad(actual, inputs), torch.autograd.grad(expected, inputs)):
                     torch.testing.assert_close(got, want, rtol=1e-10, atol=1e-10)
 
-    def test_four_arm_epoch_curves_preserve_last_and_save_the_selected_weights(self):
+    def test_five_arm_epoch_curves_preserve_last_and_save_the_selected_weights(self):
         with (patch.dict(compare.SETTINGS, epochs=2, num_patches=32, patch_chunk_size=32),
               patch.dict(compare.ROUTED_SETTINGS, donors=3, ru_epochs=1, teacher_epochs=1),
+              patch.dict(compare.MIIB_SETTINGS, heads=2, ssl_epochs=2),
               redirect_stdout(io.StringIO())):
             ordinary, ordinary_sha = self.plan()
             curve_plan = self.root / 'curve_plan.json'
             compare.write_new(curve_plan, compare.make_plan(
                 self.manifest, self.reference, self.ref_run, routed_validation_curves=True))
             curve_sha = compare.digest(curve_plan)
-            with self.assertRaisesRegex(ValueError, 'four-arm'):
-                compare.run_model(curve_plan, curve_sha, compare.MIIB_MODEL, self.root / 'fifth')
+            self.assertEqual(json.loads(curve_plan.read_text())['routed_models'],
+                             [*compare.ROUTED_MODELS, compare.MIIB_MODEL])
+
             def initialization(plan, sha, folder):
                 dest = self.root / folder
                 result = compare.run_model(plan, sha, compare.ROUTED_STAGE0, dest)
@@ -155,12 +157,16 @@ class Fold0ComparisonTest(unittest.TestCase):
             initial = initialization(curve_plan, curve_sha, 'curve_start')
             ordinary_initial = initialization(ordinary, ordinary_sha, 'ordinary_start')
             dirs = []
-            for arm in compare.ROUTED_MODELS:
+            for arm in (*compare.ROUTED_MODELS, compare.MIIB_MODEL):
                 dest = self.root / arm
                 dirs.append(dest)
-                report = compare.run_model(curve_plan, curve_sha, arm, dest, **initial)
+                miib = arm == compare.MIIB_MODEL
+                report = compare.run_model(curve_plan, curve_sha, arm, dest, **({} if miib else initial))
                 points = report['validation_curve']
                 self.assertEqual([p['epoch'] for p in points], [1, 2])
+                if miib:
+                    self.assertEqual(report['ssl_pretrain']['epochs'], 2)
+                    self.assertIsNone(report['stage0_sha256'])
                 for filename, point in (
                     ('checkpoint_best_c.pt', max(points, key=lambda p: p['Harrell_C'])),
                     ('checkpoint_min_nll.pt', min(points, key=lambda p: p['NLL'])),
@@ -168,16 +174,23 @@ class Fold0ComparisonTest(unittest.TestCase):
                     saved = torch.load(dest / filename, weights_only=True)
                     self.assertEqual(saved['epoch'], point['epoch'])
                     self.assertEqual(saved['validation_point'], point)
-                    self.assertEqual(saved['stage0_sha256'], initial['stage0_sha256'])
-                if arm in ('routed_ru_aux', 'routed_s_miib'):
+                    if miib:
+                        self.assertEqual(saved['architecture'], 'FullQueryMIIB')
+                        self.assertIn('probe_state', saved)
+                    else:
+                        self.assertEqual(saved['stage0_sha256'], initial['stage0_sha256'])
+                if arm in ('routed_ru_aux', 'routed_s_miib', compare.MIIB_MODEL):
                     control_dest = self.root / (arm + '_last_only')
-                    control = compare.run_model(ordinary, ordinary_sha, arm, control_dest, **ordinary_initial)
+                    control = compare.run_model(ordinary, ordinary_sha, arm, control_dest,
+                                                **({} if miib else ordinary_initial))
                     self.assertEqual(control['last_validation'], report['last_validation'])
                     self.assertEqual(control['training_schedule_sha256'], report['training_schedule_sha256'])
                     self.assertEqual((dest / 'val_predictions_last.csv').read_bytes(),
                                      (control_dest / 'val_predictions_last.csv').read_bytes())
+            with self.assertRaisesRegex(ValueError, 'exactly the five'):
+                compare.summarize(dirs[:-1], self.root / 'incomplete.json')
             summary = compare.summarize(dirs, self.root / 'summary.json')
-            self.assertEqual(len(summary['epoch_validation']['peaks']), 4)
+            self.assertEqual(len(summary['epoch_validation']['peaks']), 5)
             self.assertTrue(all(row['epoch'] == 2 for row in summary['rows']))
             self.assertTrue((self.root / 'summary_curves.png').is_file())
 

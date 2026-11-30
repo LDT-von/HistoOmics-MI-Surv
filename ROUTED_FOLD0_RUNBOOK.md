@@ -1,24 +1,27 @@
 # BLCA fold0 四条 routed 臂与独立 MIIB 开发验证
 
-## 四臂逐轮验证曲线
+## 五臂逐轮验证曲线
 
 在服务器仓库根目录运行以下命令。脚本从上一次正式四臂 plan 读取输入路径，核对患者、标签、
-分箱及文件哈希，创建本次的 plan 和共享 stage-0，然后在 `cuda:0` 上依次训练四条 routed 臂。
+分箱及文件哈希，创建本次的 plan 和共享 stage-0，然后在 `cuda:0` 上依次训练四条 routed 臂
+和独立的 `miib_full_query`。
 
 ```bash
-bash scripts/run_routed_four_arm_curves.sh
+bash scripts/run_routed_five_arm_curves.sh
 ```
 
 默认读取 `/data1/decur_runs/ROUTED_MATCHED_FOUR_ARM_FOLD0_20261130_1125/plan.json`。
 若其位置已调整，可将新路径作为脚本的第一个参数。输出写入新建的
-`/data1/decur_runs/ROUTED_FOUR_ARM_CURVES_FOLD0_*`。在其中打开 `summary_curves.png`
-看四臂逐轮验证 Harrell C 和 NLL，`summary_curves.csv` 包含每一轮的数据。
+`/data1/decur_runs/ROUTED_FIVE_ARM_CURVES_FOLD0_*`。在其中打开 `summary_curves.png`
+看五臂逐轮验证 Harrell C 和 NLL，`summary_curves.csv` 包含五臂 × 30 轮的数据。
+横轴为生存训练轮次。四条 routed 臂从 stage-0 后的第一轮续训开始计数。
+独立 MIIB 从随机权重预训练 30 轮，冻结融合编码器后，从生存线性探针的第一轮开始计数。
 `summary.json` 的主比较取预先规定的第 30 轮。每臂最高 C 和最低 NLL 的轮次另列，
 各自附该轮的另一项指标，平局取最早一轮。每臂目录的 `checkpoint_best_c.pt`、
 `checkpoint_min_nll.pt` 和 `checkpoint_last.pt` 分别保存对应权重。
 验证集峰值用于描述这 77 名开发验证患者上的训练过程。
 
-## 五臂末轮比较
+## 仅做五臂末轮比较
 
 从仓库根目录运行。以下命令使用服务器现有的 CUDA 12.8 虚拟环境与 V2 输入。
 `DATA` 存放 manifest 和生存标签，`REF` 指向原始 30 轮 DSS aux-off 回执目录。

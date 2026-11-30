@@ -129,20 +129,55 @@ def run_routed(plan, plan_sha, arm, destination, device, runtime, smoke, stage0,
                       comparison_models=plan['routed_models'], selection=routed['selection'],
                       epochs_completed=count, last_epoch=count,
                       patients=plan['inputs']['patients'], events=plan['inputs']['events'])
+    curve_mode = plan.get('routed_validation_curves', False)
+    curve = []
+    if curve_mode:
+        comparison.update(routed_validation_curves=True, validation_curve=curve)
+    best_c, lowest_nll = -float('inf'), float('inf')
+    last_score = None
+
+    def record_validation(epoch, logits, checkpoint_at):
+        nonlocal last_score, best_c, lowest_nll
+        last_score = evaluate_logits(logits, labels['val'], reference, edges)
+        metrics, _ = last_score
+        c, nll = metrics['c_index'], metrics['validation_nll']
+        row = dict(epoch=epoch, Harrell_C=c, NLL=nll)
+        curve.append(row)
+        for improved, name in ((c > best_c, 'best_c'), (nll < lowest_nll, 'min_nll')):
+            if improved:
+                path = destination / f'checkpoint_{name}.pt'
+                temporary = path.with_suffix('.tmp')
+                torch.save(dict(**checkpoint_at(epoch), validation_point=row), temporary)
+                temporary.replace(path)
+        best_c, lowest_nll = max(best_c, c), min(lowest_nll, nll)
+        print(json.dumps(dict(stage='supervised_validation', model=arm, **row)), flush=True)
+
+    def curve_end():
+        if len(curve) != count or curve[-1]['epoch'] != count:
+            raise RuntimeError('Missing supervised validation epochs')
+        return last_score
+
     if arm == MIIB_MODEL:
+        def miib_checkpoint(epoch, state):
+            return dict(**scaler, **state, plan_sha256=plan_sha, epoch=epoch,
+                        num_patches=settings['num_patches'], patch_chunk_size=chunk,
+                        bin_edges=plan['inputs']['bin_edges'])
+
+        def observe_probe(epoch, logits, checkpoint_state):
+            record_validation(epoch, logits, lambda k: miib_checkpoint(k, checkpoint_state()))
+
         train['bags'] = fixed
         logits, state, history, ssl, parameters, scalars = fit_miib(
-            plan, train, bags['val'], val_rna, continuation, device, likelihood)
+            plan, train, bags['val'], val_rna, continuation, device, likelihood,
+            after_epoch=observe_probe if curve_mode else None)
         expected_batches = [len(batches) for batches in continuation]
         if ([row['batches'] for row in history] != expected_batches
                 or [row['batches'] for row in ssl['history']] != expected_batches[:ssl['epochs']]
                 or ssl['epochs'] != (1 if smoke else plan['miib_settings']['ssl_epochs'])):
             raise RuntimeError('MIIB did not consume the locked SSL or survival optimizer-step budget')
-        metrics, survival = evaluate_logits(logits, labels['val'], reference, edges)
+        metrics, survival = curve_end() if curve_mode else evaluate_logits(logits, labels['val'], reference, edges)
         check_inputs()
-        torch.save(dict(**scaler, **state, plan_sha256=plan_sha, epoch=count,
-                        num_patches=settings['num_patches'], patch_chunk_size=chunk,
-                        bin_edges=plan['inputs']['bin_edges']), destination / 'checkpoint_last.pt')
+        torch.save(miib_checkpoint(count, state), destination / 'checkpoint_last.pt')
         save_predictions(destination / 'val_predictions_last.csv', cohort['val']['ids'], survival)
         result = dict(**comparison, model_id=arm, miib_settings=plan['miib_settings'], last_validation=metrics,
                       stage0_sha256=None, ssl_pretrain=ssl, optimizer_steps=sum(expected_batches),
@@ -231,9 +266,7 @@ def run_routed(plan, plan_sha, arm, destination, device, runtime, smoke, stage0,
     baseline.load_state_dict(shared['model_state'], strict=True)
     baseline_hash = _state_digest(baseline)
     head = None
-    curve = []
-    best_c, lowest_nll = -float('inf'), float('inf')
-    cached_validation = last_score = None
+    cached_validation = None
 
     def checkpoint_at(epoch):
         return dict(**replay, model_state=baseline.state_dict(),
@@ -243,7 +276,7 @@ def run_routed(plan, plan_sha, arm, destination, device, runtime, smoke, stage0,
 
     @torch.no_grad()
     def observe(epoch):
-        nonlocal cached_validation, last_score, best_c, lowest_nll
+        nonlocal cached_validation
         baseline_training = baseline.training
         head_training = head.training if head is not None else False
         baseline.eval()
@@ -257,25 +290,12 @@ def run_routed(plan, plan_sha, arm, destination, device, runtime, smoke, stage0,
                     if head is not None:  # The two students keep R/U fixed.
                         cached_validation = views
                 logits = _prediction(views, head, device, size)['logits']
-                last_score = evaluate_logits(logits, labels['val'], reference, edges)
         finally:
             baseline.train(baseline_training)
             if head is not None:
                 head.train(head_training)
-        metrics, _ = last_score
-        c, nll = metrics['c_index'], metrics['validation_nll']
-        row = dict(epoch=epoch, Harrell_C=c, NLL=nll)
-        curve.append(row)
-        for improved, name in ((c > best_c, 'best_c'), (nll < lowest_nll, 'min_nll')):
-            if improved:
-                path = destination / f'checkpoint_{name}.pt'
-                temporary = path.with_suffix('.tmp')
-                torch.save(dict(**checkpoint_at(epoch), validation_point=row), temporary)
-                temporary.replace(path)
-        best_c, lowest_nll = max(best_c, c), min(lowest_nll, nll)
-        print(json.dumps(dict(stage='continuation_validation', model=arm, **row)), flush=True)
+        record_validation(epoch, logits, checkpoint_at)
 
-    curve_mode = plan.get('routed_validation_curves', False)
     after_epoch = observe if curve_mode else None
     train['bags'] = fixed
     if arm in ('routed_ru_nll', 'routed_ru_aux'):
@@ -306,9 +326,7 @@ def run_routed(plan, plan_sha, arm, destination, device, runtime, smoke, stage0,
     if [row['batches'] for row in history] != [len(b) for b in continuation]:
         raise RuntimeError('Routed arm did not consume the locked optimizer-step budget')
     checkpoint = checkpoint_at(count)
-    if curve_mode and len(curve) != count:
-        raise RuntimeError('Missing continuation validation epochs')
-    metrics, survival = last_score if curve_mode else score(checkpoint)
+    metrics, survival = curve_end() if curve_mode else score(checkpoint)
     check_inputs()
     if digest(stage0) != stage0_sha:
         raise ValueError('Shared stage-0 checkpoint changed during training')
@@ -323,8 +341,6 @@ def run_routed(plan, plan_sha, arm, destination, device, runtime, smoke, stage0,
                   teacher=shared['teacher'],
                   ru_warmup_validation=shared['ru_warmup_validation'],
                   history=history, wall_seconds=time.perf_counter() - started)
-    if curve_mode:
-        result.update(routed_validation_curves=True, validation_curve=curve)
     write_new(destination / 'report.json', result)
     return result
 
@@ -333,11 +349,13 @@ def routed_summary(records, epochs):
     from comparison_fold0 import digest, json_hash
 
     curve_mode = any(r.get('routed_validation_curves') for r in records)
+    five_models = (*ROUTED_MODELS, MIIB_MODEL)
+    historical_curves = curve_mode and all(r.get('comparison_models') == list(ROUTED_MODELS) for r in records)
+    five_arm = not historical_curves and any('comparison_models' in r for r in records)
+    arms = five_models if five_arm else ROUTED_MODELS
     if curve_mode and any(r.get('routed_validation_curves') is not True or
-                          r.get('comparison_models') != list(ROUTED_MODELS) for r in records):
-        raise ValueError('All four reports must use the same validation-curve plan')
-    five_arm = not curve_mode and any('comparison_models' in r for r in records)
-    arms = ROUTED_MODELS + (MIIB_MODEL,) if five_arm else ROUTED_MODELS
+                          r.get('comparison_models') != list(arms) for r in records):
+        raise ValueError('All reports must use the same validation-curve plan')
     if (sorted(r['model_id'] for r in records) != sorted(arms)
             or (five_arm and any(r.get('comparison_models') != list(arms) for r in records))):
         count = 'five' if five_arm else 'four'
@@ -364,7 +382,7 @@ def routed_summary(records, epochs):
     by_arm = {r['model_id']: r for r in records}
     independent = {}
     if curve_mode:
-        independent['epoch_validation'] = summarize_curves(records, epochs)
+        independent['epoch_validation'] = summarize_curves(records, epochs, include_miib=five_arm)
     if five_arm:
         miib = by_arm[MIIB_MODEL]
         ssl = miib.get('ssl_pretrain', {})

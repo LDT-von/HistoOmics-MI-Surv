@@ -8,7 +8,7 @@ from comparison_routed_curves import summarize_curves, write_curve_outputs
 
 def records():
     reports = []
-    for arm in ('routed_ru_aux', 'routed_ru_nll', 'routed_s_miib', 'routed_s_nll'):
+    for arm in ('routed_ru_aux', 'routed_ru_nll', 'routed_s_miib', 'routed_s_nll', 'miib_full_query'):
         trajectory = [dict(epoch=1, Harrell_C=.72, NLL=1.3),
                       dict(epoch=2, Harrell_C=.60, NLL=.8),
                       dict(epoch=3, Harrell_C=.72, NLL=.8)]
@@ -26,11 +26,13 @@ class RoutedCurveTest(unittest.TestCase):
             peaks = summary['peaks'][arm]
             self.assertEqual(peaks['highest_C'], dict(epoch=1, Harrell_C=.72, NLL=1.3))
             self.assertEqual(peaks['lowest_NLL'], dict(epoch=2, Harrell_C=.60, NLL=.8))
+            self.assertEqual(peaks['last'], dict(epoch=3, Harrell_C=.72, NLL=.8))
             self.assertEqual(summary['curves'][arm], record['validation_curve'])
 
     def test_rejects_partial_or_inconsistent_curves(self):
-        with self.assertRaisesRegex(ValueError, 'exactly the four'):
+        with self.assertRaisesRegex(ValueError, 'exactly the 5'):
             summarize_curves(records()[:-1], 3)
+        self.assertEqual(len(summarize_curves(records()[:-1], 3, include_miib=False)['curves']), 4)
         for bad in (dict(epoch=2), dict(epoch=True), dict(Harrell_C=float('nan')),
                     dict(Harrell_C=1.2), dict(NLL=float('inf')), dict(NLL=-.1)):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
@@ -48,13 +50,13 @@ class RoutedCurveTest(unittest.TestCase):
     def test_export_is_retryable_and_refuses_to_overwrite_other_results(self):
         summary = summarize_curves(records(), 3)
         with TemporaryDirectory() as tmp:
-            out = Path(tmp) / 'four_arm.json'
-            csv_path = out.with_name('four_arm_curves.csv')
-            png_path = out.with_name('four_arm_curves.png')
+            out = Path(tmp) / 'five_arm.json'
+            csv_path = out.with_name('five_arm_curves.csv')
+            png_path = out.with_name('five_arm_curves.png')
             write_curve_outputs(out, summary)
             with csv_path.open(encoding='utf-8', newline='') as f:
                 rows = list(csv.DictReader(f))
-            self.assertEqual(len(rows), 12)
+            self.assertEqual(len(rows), 15)
             for row in rows:
                 expected = summary['curves'][row['model']][int(row['epoch']) - 1]
                 self.assertEqual(float(row['Harrell_C']), expected['Harrell_C'])

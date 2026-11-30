@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if (( $# > 1 )); then
-  echo "Usage: bash $0 [previous-four-arm-plan.json]" >&2
+  echo "Usage: bash $0 [previous-fold0-plan.json]" >&2
   exit 2
 fi
 previous_plan=$(realpath -e "${1:-/data1/decur_runs/ROUTED_MATCHED_FOUR_ARM_FOLD0_20261130_1125/plan.json}")
@@ -11,7 +11,7 @@ export PYTHONHASHSEED=0
 export CUBLAS_WORKSPACE_CONFIG=:4096:8
 py=/data1/venv_cu128/bin/python
 "$py" -c 'from matplotlib.backends.backend_agg import FigureCanvasAgg'
-out=$(mktemp -d "/data1/decur_runs/ROUTED_FOUR_ARM_CURVES_FOLD0_$(date +%Y%m%d_%H%M%S)_XXXXXX")
+out=$(mktemp -d "/data1/decur_runs/ROUTED_FIVE_ARM_CURVES_FOLD0_$(date +%Y%m%d_%H%M%S)_XXXXXX")
 echo "Output directory: $out"
 
 "$py" - "$previous_plan" "$out/plan.json" <<'PY'
@@ -30,7 +30,7 @@ subprocess.run([
 current = json.loads(new_plan.read_text(encoding="utf-8"))
 for key in ("file_sha256", "cohort_input_sha256", "order_sha256", "double_labels_sha256", "bin_edges"):
     if current["inputs"][key] != previous["inputs"][key]:
-        sys.exit(f"Four-arm input differs from previous plan: {key}")
+        sys.exit(f"Five-arm input differs from previous plan: {key}")
 PY
 
 plan_sha=$(sha256sum "$out/plan.json" | cut -d ' ' -f 1)
@@ -46,5 +46,8 @@ for arm in routed_ru_nll routed_ru_aux routed_s_nll routed_s_miib; do
     --stage0 "$stage0" --stage0-sha256 "$stage0_sha" --out "$out/$arm" 2>&1 | tee "$out/$arm.log"
   runs+=("$out/$arm")
 done
+"$py" -u comparison_fold0.py run "${common[@]}" --model miib_full_query \
+  --out "$out/miib_full_query" 2>&1 | tee "$out/miib_full_query.log"
+runs+=("$out/miib_full_query")
 "$py" comparison_fold0.py summary --runs "${runs[@]}" --out "$out/summary.json"
 printf 'Plan SHA256: %s\nStage-0 SHA256: %s\nSummary: %s/summary.json\n' "$plan_sha" "$stage0_sha" "$out"

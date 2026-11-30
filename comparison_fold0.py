@@ -211,7 +211,7 @@ def make_plan(manifest, survival_reference, reference_run, *, routed_validation_
         return {'protocol': PROTOCOL, 'settings': SETTINGS, 'available_models': list(MODELS),
                 'routed_settings': ROUTED_SETTINGS,
                 'routed_validation_curves': routed_validation_curves,
-                'routed_models': list(ROUTED_MODELS) if routed_validation_curves else [*ROUTED_MODELS, MIIB_MODEL],
+                'routed_models': [*ROUTED_MODELS, MIIB_MODEL],
                 'miib_settings': MIIB_SETTINGS,
                 'full_model_config': asdict(full_config(report['model_kwargs'])),
                 'unavailable_models': UNAVAILABLE, 'inputs': input_metadata(cohort, reference, edges, report, file_hashes),
@@ -378,8 +378,8 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cpu', smoke=False, 
     plan = json.loads(Path(plan_path).read_text(encoding='utf-8'))
     # Rebuild and compare ALL inputs, code, settings and RNG signature before training.
     curve_mode = plan.get('routed_validation_curves', False)
-    if curve_mode and model_id not in (*ROUTED_MODELS, ROUTED_STAGE0):
-        raise ValueError('The four-arm validation-curve plan accepts only stage-0 and its four continuations')
+    if curve_mode and not routed:
+        raise ValueError('The validation-curve plan accepts stage-0, the four routed arms and independent MIIB')
     actual = make_plan(plan['manifest'], plan['survival_reference'], plan['reference_run'],
                        routed_validation_curves=curve_mode)
     if actual != plan:
@@ -707,7 +707,7 @@ def main():
     p.add_argument('--survival-reference', required=True)
     p.add_argument('--reference-run', required=True)
     p.add_argument('--routed-validation-curves', action='store_true',
-                   help='Plan the four routed continuations with validation after every epoch')
+                   help='Validate all five comparison arms after each supervised training epoch')
     p.add_argument('--out', required=True)
     p = sub.add_parser('run')
     p.add_argument('--plan', required=True)
