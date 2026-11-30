@@ -1,4 +1,4 @@
-# BLCA fold0 routed 三臂开发验证
+# BLCA fold0 routed 四臂开发验证
 
 从仓库根目录运行。以下命令使用服务器现有的 CUDA 12.8 虚拟环境与 V2 输入。
 `REF` 指向提供 V2 输入身份的原始 30 轮 DSS aux-off 回执目录，其中应有
@@ -10,7 +10,7 @@ export PYTHONHASHSEED=0
 export CUBLAS_WORKSPACE_CONFIG=:4096:8
 PY=/data1/venv_cu128/bin/python
 REF=/data1/decur_runs/PARITY_DCT_FOLD0
-OUT=/data1/decur_runs/ROUTED_MATCHED_FOLD0_$(date +%Y%m%d_%H%M%S)
+OUT=/data1/decur_runs/ROUTED_MATCHED_FOUR_ARM_FOLD0_$(date +%Y%m%d_%H%M%S)
 mkdir "$OUT"
 
 "$PY" comparison_fold0.py plan \
@@ -25,30 +25,36 @@ common=(--plan "$OUT/plan.json" --plan-sha256 "$PLAN_SHA" --device cuda:0)
 STAGE0="$OUT/stage0/checkpoint.pt"
 STAGE0_SHA=$(sha256sum "$STAGE0" | cut -d ' ' -f 1)
 
-for arm in routed_ru_nll routed_s_nll routed_s_miib; do
+for arm in routed_ru_nll routed_ru_aux routed_s_nll routed_s_miib; do
   "$PY" comparison_fold0.py run "${common[@]}" --model "$arm" \
     --stage0 "$STAGE0" --stage0-sha256 "$STAGE0_SHA" \
     --out "$OUT/$arm" | tee "$OUT/$arm.log"
 done
 
 "$PY" comparison_fold0.py summary \
-  --runs "$OUT/routed_ru_nll" "$OUT/routed_s_nll" "$OUT/routed_s_miib" \
+  --runs "$OUT/routed_ru_nll" "$OUT/routed_ru_aux" "$OUT/routed_s_nll" "$OUT/routed_s_miib" \
   --out "$OUT/summary.json"
 ```
 
-新源码需要重新生成 plan。若先做 smoke，在单独的输出目录为 stage-0 和三个
-`run` 都加 `--smoke`。正式臂会拒绝 smoke 的 stage-0，汇总也会拒绝 smoke、
-混合旧臂或缺少任一 routed 臂。单臂失败后保留原输出，换一个输出路径，
-继续使用同一个已锁定的 stage-0 文件及 SHA256。
+四臂正式运行须用本版源码重新生成 plan 和共享 stage-0，上一轮三臂结果单独存档。
+若先做 smoke，在单独的输出目录为 stage-0 和四个臂的 `run` 都加 `--smoke`。
+正式臂会拒绝 smoke 的 stage-0。汇总要求四个完整的正式臂，并核验共同的 plan、
+stage-0、患者批次及调度哈希。单臂失败后保留原输出，换一个输出路径继续使用
+同一个已锁定的 stage-0 文件及 SHA256。
 
 - Stage-0 在训练折预留 8 名 RNA 供体。R/U 用 NLL 加 8 个辅助项训练 5 轮，
   冻结后拟合 5 轮 teacher，保存一个含两套权重及共享学生初始权重的文件。
   R/U 第 5 轮的验证分数单独保存，供记录起点。
-- 三臂共用训练患者顺序、尾批合并、固定等间隔 patch 行及 30 轮更新步数。
-  每阶段使用新建 AdamW，学习率和权重衰减均为 5e-4。R/U 续训只用 NLL，
-  两个学生冻结 R/U 且共用学生初始权重；只有 S-MIIB 查询冻结的 teacher。
-- `feature_noise` 扰动已编码 UNI 特征。三臂使用 V2 plan 的分箱和同一评估口径，
-  在第 30 轮 checkpoint 上报告 Harrell C、逐患者 NLL 和相对 R/U 的 ΔC。
-  各臂报告记录参与更新的参数，汇总单列 teacher 的额外步数和耗时。
+- 四臂共用训练患者顺序、尾批合并、固定等间隔 patch 行及 30 轮更新步数。
+  每阶段使用新建 AdamW，学习率和权重衰减均为 5e-4。`routed_ru_nll` 续训只用 NLL，
+  `routed_ru_aux` 保留起点阶段原权重的 8 个辅助项及逐患者 NLL。两个学生冻结 R/U
+  并共用学生初始权重。只有 S-MIIB 查询冻结的 teacher。
+- `routed_ru_aux` 在相同的固定 patch 行上生成双视图。第 \(k\) 轮续训的视图种子为
+  `3000 + 5 + k`，正式运行覆盖 3006–3035。`feature_noise` 扰动的是已编码 UNI 特征。
+- 四臂使用 V2 plan 的分箱和同一评估口径，在第 30 轮 checkpoint 上报告 Harrell C、
+  逐患者 NLL 和相对两条 R/U 对照的 ΔC。`primary_comparison` 记录 S-MIIB 对
+  `routed_ru_aux` 的主比较，`delta_Harrell_C_vs_RU_aux` 记录各臂相对后者的 ΔC。
+  `delta_Harrell_C_vs_RU` 继续以 `routed_ru_nll` 为基准。`updated_parameter_tensors`
+  记录参与更新的参数张量数。汇总单列 teacher 的额外步数和耗时。
 - 77 名验证患者此前已用于开发。结果用于评估同等续训步数下的训练方案差异。
   Teacher、冻结策略和训练目标的差异限制了对协同头的单独归因。

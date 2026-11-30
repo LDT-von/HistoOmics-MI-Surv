@@ -109,7 +109,7 @@ class Fold0ComparisonTest(unittest.TestCase):
             stage = dict(stage0=checkpoint_path, stage0_sha256=shared['stage0_sha256'])
             self.assertEqual(shared['teacher']['epochs'], 5)
             self.assertEqual(len(shared['ru_warmup_history']), 5)
-            ru, s_nll, s_miib = compare.ROUTED_MODELS
+            ru, s_nll, s_miib, ru_aux = compare.ROUTED_MODELS
             with self.assertRaisesRegex(ValueError, 'SHA256 mismatch'):
                 compare.run_model(plan, sha, ru, self.root / 'bad_sha',
                                   stage0=checkpoint_path, stage0_sha256='0' * 64)
@@ -128,12 +128,25 @@ class Fold0ComparisonTest(unittest.TestCase):
                 self.assertEqual(row['optimizer_steps'], 30)
                 self.assertAlmostEqual(row['delta_Harrell_C_vs_RU'],
                                        row['Harrell_C'] - result['rows'][0]['Harrell_C'])
-            self.assertEqual([r['model_id'] for r in reports], [ru, s_nll, s_miib])
+                self.assertAlmostEqual(row['delta_Harrell_C_vs_RU_aux'],
+                                       row['Harrell_C'] - result['rows'][-1]['Harrell_C'])
+                self.assertEqual(row['updated_parameter_tensors'], len(row['gradient_parameter_names']))
+            self.assertEqual([r['model_id'] for r in reports], [ru, s_nll, s_miib, ru_aux])
+            self.assertEqual(result['primary_comparison']['reference'], ru_aux)
+            self.assertAlmostEqual(result['primary_comparison']['delta_Harrell_C'],
+                                   result['rows'][2]['delta_Harrell_C_vs_RU_aux'])
+            for epoch, row in enumerate(reports[-1]['history'], 1):
+                self.assertEqual(row['auxiliary_view_seed'], 3005 + epoch)
+                self.assertEqual(set(row['auxiliary_terms']), set(compare.ROUTED_SETTINGS['ru_auxiliary_weights']))
+                self.assertNotIn('auxiliary_terms', reports[0]['history'][epoch - 1])
             initial = torch.load(checkpoint_path, weights_only=True, map_location='cpu')
             models = [torch.load(d / 'checkpoint_last.pt', weights_only=True, map_location='cpu') for d in dirs]
             self.assertTrue(any(not torch.equal(models[0]['model_state'][k], v)
                                 for k, v in initial['model_state'].items() if torch.is_tensor(v)))
-            for model in models[1:]:
+            self.assertIsNone(models[-1]['student_state'])
+            self.assertTrue(any(not torch.equal(models[-1]['model_state'][k], v)
+                                for k, v in models[0]['model_state'].items() if torch.is_tensor(v)))
+            for model in models[1:3]:
                 self.assertTrue(all(torch.equal(model['model_state'][k], v)
                                     for k, v in initial['model_state'].items() if torch.is_tensor(v)))
                 self.assertTrue(any(not torch.equal(model['student_state'][k], v)
@@ -141,8 +154,8 @@ class Fold0ComparisonTest(unittest.TestCase):
             for d in dirs:
                 self.assertFalse((d / 'checkpoint_best.pt').exists())
                 self.assertTrue((d / 'val_predictions_last.csv').exists())
-            with self.assertRaisesRegex(ValueError, 'exactly the three'):
-                compare.summarize(dirs[:2], self.root / 'partial.json')
+            with self.assertRaisesRegex(ValueError, 'exactly the four'):
+                compare.summarize(dirs[:3], self.root / 'partial.json')
             with checkpoint_path.open('ab') as handle:
                 handle.write(b'changed')
             with self.assertRaisesRegex(ValueError, 'no longer matches'):
