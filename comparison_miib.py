@@ -93,7 +93,9 @@ def entropy_gradient(features):
         z = features.double()
         cosine = z @ z.T
         n = cosine.numel()
-        tau = (1 - cosine).flatten().kthvalue(n - n // 2 + 1).values.clamp_min(.1)
+        # MIIB uses the smallest of the largest floor(n/2) pairwise distances.
+        distances = (1 - cosine).flatten()
+        tau = distances.topk(n // 2).values[-1].clamp_min(.1)
         gram = (cosine / tau).exp()
         rhs = gram.sum(1, keepdim=True) * z / tau
         gram.diagonal().add_(.01)

@@ -1,21 +1,26 @@
 # BLCA fold0 四条 routed 臂与独立 MIIB 开发验证
 
 从仓库根目录运行。以下命令使用服务器现有的 CUDA 12.8 虚拟环境与 V2 输入。
-`REF` 指向提供 V2 输入身份的原始 30 轮 DSS aux-off 回执目录，其中应有
-`report.json` 和 `checkpoint.pt`。每次运行使用新的 `OUT`。
+`DATA` 存放 manifest 和生存标签，`REF` 指向原始 30 轮 DSS aux-off 回执目录。
+如果服务器的目录布局有变，以已完成四臂 plan 的 `manifest`、`survival_reference`、
+`reference_run` 三个绝对路径为准。每次运行使用新的 `OUT`。
 
 ```bash
 set -euo pipefail
 export PYTHONHASHSEED=0
 export CUBLAS_WORKSPACE_CONFIG=:4096:8
 PY=/data1/venv_cu128/bin/python
-REF=/data1/decur_runs/PARITY_DCT_FOLD0
+DATA=/data1/decur_runs/PARITY_DCT_FOLD0
+REF="$DATA/run_fold0_30ep"
+for input in "$DATA/manifest.csv" "$DATA/survival_reference.csv" "$REF/report.json" "$REF/checkpoint.pt"; do
+  [[ -r "$input" ]] || { echo "Missing input: $input" >&2; exit 1; }
+done
 OUT=/data1/decur_runs/ROUTED_MATCHED_FIVE_ARM_FOLD0_$(date +%Y%m%d_%H%M%S)
 mkdir "$OUT"
 
 "$PY" comparison_fold0.py plan \
-  --manifest "$REF/manifest.csv" \
-  --survival-reference "$REF/survival_reference.csv" \
+  --manifest "$DATA/manifest.csv" \
+  --survival-reference "$DATA/survival_reference.csv" \
   --reference-run "$REF" --out "$OUT/plan.json"
 PLAN_SHA=$(sha256sum "$OUT/plan.json" | cut -d ' ' -f 1)
 common=(--plan "$OUT/plan.json" --plan-sha256 "$PLAN_SHA" --device cuda:0)

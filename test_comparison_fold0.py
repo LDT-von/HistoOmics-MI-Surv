@@ -17,6 +17,7 @@ import torch
 from cancer_parity import dct_bin_edges, _json_float
 from cancer_stream_data import load_stream_manifest, stream_cohort_fingerprint
 import comparison_fold0 as compare
+from comparison_miib import miib_loss
 
 
 class Fold0ComparisonTest(unittest.TestCase):
@@ -99,6 +100,41 @@ class Fold0ComparisonTest(unittest.TestCase):
         self.assertEqual(plan['settings']['patient_batch_size'], 20)
         self.assertEqual(plan['settings']['loss_version'], 'patientwise_clamped_discrete_v1')
         self.assertIn('murrenet', plan['unavailable_models'])
+
+    def test_full_query_miib_objective_and_embedding_gradients(self):
+        # Reference bandwidth uses the ascending order statistic. The score is
+        # detached before it is multiplied by the embeddings, as in the vMF loss.
+        def entropy(z):
+            with torch.no_grad():
+                cosine = z @ z.T
+                distances = (1 - cosine).flatten().sort().values
+                tau = distances[len(distances) - len(distances) // 2].clamp_min(.1)
+                gram = torch.exp(cosine / tau)
+                inverse = torch.linalg.inv(gram + .01 * torch.eye(len(z), dtype=z.dtype))
+                scores = inverse @ (gram.sum(1, keepdim=True) * z / tau)
+            return (scores * z).sum(1).mean()
+
+        generator = torch.Generator().manual_seed(17)
+        for batch_size in (4, 5):
+            with self.subTest(batch_size=batch_size):
+                def embedding():
+                    raw = torch.randn(batch_size, 7, dtype=torch.float64, generator=generator)
+                    return torch.nn.functional.normalize(raw).requires_grad_()
+
+                views = [tuple(embedding() for _ in range(4)) for _ in range(2)]
+                expected = 0.
+                for view, opposite in (views, views[::-1]):
+                    path, rna, fusion, synergy = view
+                    for z in (path, rna, fusion, synergy):
+                        weight = .5 if z is synergy else 1 / 6
+                        expected -= weight * ((z * opposite[2]).sum(1).mean() + .01 * entropy(z))
+                    for z in (path, rna):
+                        expected += .5 * ((z * synergy).sum(1) - .1).clamp_min(0).mean()
+                actual = miib_loss(views, compare.MIIB_SETTINGS)
+                torch.testing.assert_close(actual, expected, rtol=1e-10, atol=1e-10)
+                inputs = (*views[0], *views[1])
+                for got, want in zip(torch.autograd.grad(actual, inputs), torch.autograd.grad(expected, inputs)):
+                    torch.testing.assert_close(got, want, rtol=1e-10, atol=1e-10)
 
     def test_routed_continuations_share_stage0_and_use_final_epoch(self):
         with (patch.dict(compare.SETTINGS, num_patches=64, patch_chunk_size=64),
