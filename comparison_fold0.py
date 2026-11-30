@@ -30,6 +30,7 @@ from cancer_dense_model import (DensePathwaySurvival, DensePathwayConfig, DENSE_
                                 require_full_auxiliary)
 from cancer_rna import fit_rna_scaler, transform_rna
 from cancer_stream_data import load_stream_manifest, stream_cohort_fingerprint
+from comparison_routed import ROUTED_MODELS, ROUTED_STAGE0, ROUTED_SETTINGS, run_routed, routed_summary
 
 
 DEFAULT_MODEL = 'mdecur_full_dense'
@@ -61,7 +62,11 @@ SOURCE_MODULES = ('comparison_fold0', 'comparison_camr', 'comparison_camr_offici
                   'cancer_pathway', 'cancer_pathway_stream', 'cancer_model', 'cancer_rna',
                   'cancer_metrics', 'cancer_stream_data', 'cancer_single_view', 'cancer_stream', 'decur_losses',
                   'cancer_dense_model', 'cancer_dense_tokens', 'cancer_parity_audit',
-                  'comparison_morphid', 'cancer_morphid_model', 'morphid_probe')
+                  'comparison_morphid', 'cancer_morphid_model', 'morphid_probe',
+                  'comparison_routed', 'dense_routed_runner', 'dense_routed_baseline', 'dense_routed_synergy',
+                  'dense_transformer', 'dense_pairing', 'dense_cohort_routing', 'dense_three_score',
+                  'dense_three_features', 'dense_three_training', 'dense_adaptive_three_features',
+                  'dense_adaptive_three_training', 'parity_checkpoint_controls')
 
 
 def full_config(kwargs):
@@ -201,6 +206,7 @@ def make_plan(manifest, survival_reference, reference_run):
     cohort, reference, edges, report, file_hashes = load_inputs(manifest, survival_reference, reference_run)
     try:
         return {'protocol': PROTOCOL, 'settings': SETTINGS, 'available_models': list(MODELS),
+                'routed_settings': ROUTED_SETTINGS, 'routed_models': list(ROUTED_MODELS),
                 'full_model_config': asdict(full_config(report['model_kwargs'])),
                 'unavailable_models': UNAVAILABLE, 'inputs': input_metadata(cohort, reference, edges, report, file_hashes),
                 'source_sha256': sources(),
@@ -325,6 +331,10 @@ def evaluate(model_id, model, data, bags, normalized, labels, reference, edges, 
                 output = forward(model_id, model, bags, normalized[i:i+1], [i], device)
                 logits.append(output['logits'].detach().cpu())
     logits = torch.cat(logits)
+    return evaluate_logits(logits, labels, reference, edges)
+
+
+def evaluate_logits(logits, labels, reference, edges):
     survival = discrete_survival(logits).numpy()
     result = parity_metrics(*reference['train'], *reference['val'], survival, edges)
     from cancer_parity_audit import audit_parity_metrics
@@ -342,9 +352,18 @@ def save_predictions(path, ids, survival):
         writer.writerows([p, float(r), *map(float, s)] for p, r, s in zip(ids, dct_risk(survival), survival))
 
 
-def run_model(plan_path, plan_sha256, model_id, out, device='cpu', smoke=False, epochs=None):
-    if model_id not in MODELS:
+def run_model(plan_path, plan_sha256, model_id, out, device='cpu', smoke=False, epochs=None, *,
+              stage0=None, stage0_sha256=None):
+    routed = model_id in ROUTED_MODELS + (ROUTED_STAGE0,)
+    if model_id not in MODELS and not routed:
         raise ValueError(UNAVAILABLE.get(model_id, 'Unknown model; no implicit substitute'))
+    if model_id in ROUTED_MODELS:
+        if not (stage0 and stage0_sha256):
+            raise ValueError('A routed arm requires --stage0 and --stage0-sha256')
+    elif stage0 is not None or stage0_sha256 is not None:
+        raise ValueError('Only routed arms accept a shared stage-0 checkpoint')
+    if routed and epochs is not None:
+        raise ValueError('Routed epochs are fixed by the plan; use --smoke for one-epoch checks')
     destination = Path(out)
     if destination.exists():
         raise FileExistsError(destination)
@@ -375,13 +394,21 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cpu', smoke=False, 
         runtime = {'device': str(device), 'cuda_name': torch.cuda.get_device_name(device) if device.type == 'cuda' else None,
                    'cublas_workspace_config': os.environ.get('CUBLAS_WORKSPACE_CONFIG'),
                    'deterministic_algorithms': 'warn_only', 'tf32': False}
-        scaler = fit_rna_scaler(cohort['train']['rna'], 'none')
-        normalized = {s: transform_rna(d['rna'], scaler) for s, d in cohort.items()}
-        bags = {s: [BudgetedPatientBag(b, 4096, 'train' if s == 'train' else 'eval', 3)
+        bags = {s: [BudgetedPatientBag(b, SETTINGS['num_patches'],
+                                      'train' if s == 'train' else 'eval', SETTINGS['seed'])
                     for b in d['bags']] for s, d in cohort.items()}
         labels = {s: torch.from_numpy(discretize_labels(t, edges)) for s, (t, _) in reference.items()}
         cfg = full_config(original_report['model_kwargs'])
         minimum = validate_config(cfg, 'feature_noise', SETTINGS['patient_batch_size'], SETTINGS['patch_chunk_size'])
+        if routed:
+            def check_inputs():
+                verify_run_inputs(cohort, plan, plan_path, plan_sha256)
+
+            return run_routed(plan, plan_sha256, model_id, destination, device, runtime, smoke,
+                              stage0, stage0_sha256, cohort, bags, labels, reference, edges, minimum,
+                              check_inputs)
+        scaler = fit_rna_scaler(cohort['train']['rna'], 'none')
+        normalized = {s: transform_rna(d['rna'], scaler) for s, d in cohort.items()}
         # A common schedule, including tail merging, is used even for aux-off/CAMR.
         patient_batches(torch.arange(len(bags['train'])), SETTINGS['patient_batch_size'], minimum)
         if model_id in DENSE_MODELS:
@@ -556,11 +583,7 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cpu', smoke=False, 
             model.check_frozen_unchanged()
             metadata = {**metadata, 'probe_diagnostics': model.probe_diagnostics(),
                         'frozen_state_unchanged_after_training': True}
-        for data in cohort.values():
-            for bag in data['bags']:
-                bag.assert_unchanged()
-        if any(digest(p) != h for p, h in plan['inputs']['file_sha256'].items()) or sources() != plan['source_sha256'] or digest(plan_path) != plan_sha256:
-            raise RuntimeError('Input, code or plan changed during run; refuse to publish comparison output')
+        verify_run_inputs(cohort, plan, plan_path, plan_sha256)
         common = {'model_id': model_id, 'metadata': metadata, 'plan_sha256': plan_sha256,
                   'loss_version': DISCRETE_NLL_VERSION,
                   'training_loss_version': (COX_PARTIAL_LIKELIHOOD_VERSION
@@ -595,6 +618,15 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cpu', smoke=False, 
         close(cohort)
 
 
+def verify_run_inputs(cohort, plan, plan_path, plan_sha256):
+    for data in cohort.values():
+        for bag in data['bags']:
+            bag.assert_unchanged()
+    if (any(digest(p) != h for p, h in plan['inputs']['file_sha256'].items())
+            or sources() != plan['source_sha256'] or digest(plan_path) != plan_sha256):
+        raise RuntimeError('Input, code or plan changed during run; refuse to publish comparison output')
+
+
 def summarize(run_dirs, out):
     records = [json.loads((Path(d)/'report.json').read_text(encoding='utf-8')) for d in run_dirs]
     if not records or len({r['plan_sha256'] for r in records}) != 1:
@@ -604,6 +636,10 @@ def summarize(run_dirs, out):
            or not isinstance(r.get('settings'), dict)
            or r['settings'].get('loss_version') != DISCRETE_NLL_VERSION for r in records):
         raise ValueError('Refuse missing or different protocol/loss versions; current patientwise V3 reports required')
+    if any(r['model_id'] in ROUTED_MODELS for r in records):
+        result = routed_summary(records, SETTINGS['epochs'])
+        write_new(out, result)
+        return result
     if (any(r['smoke_only'] or r['epochs_completed'] != 30 or r['test_evaluated'] for r in records)
             or any(r['model_id'] not in MODELS or r['last_epoch'] != 30
                    or not 1 <= r['best_epoch'] <= 30 for r in records)
@@ -660,13 +696,15 @@ def main():
     p = sub.add_parser('run')
     p.add_argument('--plan', required=True)
     p.add_argument('--plan-sha256', required=True)
-    p.add_argument('--model', choices=MODELS+tuple(UNAVAILABLE), default=DEFAULT_MODEL,
+    p.add_argument('--model', choices=MODELS+ROUTED_MODELS+(ROUTED_STAGE0,)+tuple(UNAVAILABLE), default=DEFAULT_MODEL,
                    help='Full auxiliary+dense model by default; aux-off names are explicit ablations')
     p.add_argument('--out', required=True)
     p.add_argument('--device', default='cpu')
     p.add_argument('--smoke', action='store_true', help='One-epoch engineering check; excluded from comparison')
     p.add_argument('--epochs', type=int, default=None,
                    help='Override the protocol epoch count; the summary refuses runs that differ')
+    p.add_argument('--stage0', help='Shared routed_stage0 checkpoint.pt')
+    p.add_argument('--stage0-sha256', help='Expected SHA256 of that stage-0 file')
     p = sub.add_parser('summary')
     p.add_argument('--runs', nargs='+', required=True)
     p.add_argument('--out', required=True)
@@ -676,7 +714,8 @@ def main():
     if a.action == 'plan':
         write_new(a.out, make_plan(a.manifest, a.survival_reference, a.reference_run))
     elif a.action == 'run':
-        run_model(a.plan, a.plan_sha256, a.model, a.out, a.device, a.smoke, a.epochs)
+        run_model(a.plan, a.plan_sha256, a.model, a.out, a.device, a.smoke, a.epochs,
+                  stage0=a.stage0, stage0_sha256=a.stage0_sha256)
     else:
         summarize(a.runs, a.out)
     print(json.dumps({'action': a.action, 'out': a.out}), flush=True)

@@ -99,6 +99,55 @@ class Fold0ComparisonTest(unittest.TestCase):
         self.assertEqual(plan['settings']['loss_version'], 'patientwise_clamped_discrete_v1')
         self.assertIn('murrenet', plan['unavailable_models'])
 
+    def test_routed_continuations_share_stage0_and_use_final_epoch(self):
+        with (patch.dict(compare.SETTINGS, num_patches=64, patch_chunk_size=64),
+              patch.dict(compare.ROUTED_SETTINGS, donors=3), redirect_stdout(io.StringIO())):
+            plan, sha = self.plan()
+            stage_dir = self.root / 'stage0'
+            shared = compare.run_model(plan, sha, compare.ROUTED_STAGE0, stage_dir)
+            checkpoint_path = stage_dir / 'checkpoint.pt'
+            stage = dict(stage0=checkpoint_path, stage0_sha256=shared['stage0_sha256'])
+            self.assertEqual(shared['teacher']['epochs'], 5)
+            self.assertEqual(len(shared['ru_warmup_history']), 5)
+            ru, s_nll, s_miib = compare.ROUTED_MODELS
+            with self.assertRaisesRegex(ValueError, 'SHA256 mismatch'):
+                compare.run_model(plan, sha, ru, self.root / 'bad_sha',
+                                  stage0=checkpoint_path, stage0_sha256='0' * 64)
+            with self.assertRaisesRegex(ValueError, 'differs from this plan'):
+                compare.run_model(plan, sha, ru, self.root / 'bad_smoke', smoke=True, **stage)
+
+            dirs = [self.root / arm for arm in compare.ROUTED_MODELS]
+            reports = [compare.run_model(plan, sha, arm, dest, **stage)
+                       for arm, dest in zip(compare.ROUTED_MODELS, dirs)]
+            result = compare.summarize(dirs, self.root / 'summary.json')
+            self.assertEqual(result['stage0_sha256'], compare.digest(checkpoint_path))
+            self.assertEqual(result['train_fit_patients'], 17)
+            self.assertEqual(result['selection'], 'prespecified_last')
+            for row in result['rows']:
+                self.assertEqual(row['epoch'], 30)
+                self.assertEqual(row['optimizer_steps'], 30)
+                self.assertAlmostEqual(row['delta_Harrell_C_vs_RU'],
+                                       row['Harrell_C'] - result['rows'][0]['Harrell_C'])
+            self.assertEqual([r['model_id'] for r in reports], [ru, s_nll, s_miib])
+            initial = torch.load(checkpoint_path, weights_only=True, map_location='cpu')
+            models = [torch.load(d / 'checkpoint_last.pt', weights_only=True, map_location='cpu') for d in dirs]
+            self.assertTrue(any(not torch.equal(models[0]['model_state'][k], v)
+                                for k, v in initial['model_state'].items() if torch.is_tensor(v)))
+            for model in models[1:]:
+                self.assertTrue(all(torch.equal(model['model_state'][k], v)
+                                    for k, v in initial['model_state'].items() if torch.is_tensor(v)))
+                self.assertTrue(any(not torch.equal(model['student_state'][k], v)
+                                    for k, v in initial['student_init_state'].items()))
+            for d in dirs:
+                self.assertFalse((d / 'checkpoint_best.pt').exists())
+                self.assertTrue((d / 'val_predictions_last.csv').exists())
+            with self.assertRaisesRegex(ValueError, 'exactly the three'):
+                compare.summarize(dirs[:2], self.root / 'partial.json')
+            with checkpoint_path.open('ab') as handle:
+                handle.write(b'changed')
+            with self.assertRaisesRegex(ValueError, 'no longer matches'):
+                compare.summarize(dirs, self.root / 'tampered.json')
+
     def test_test_rows_rejected_before_opening_missing_feature(self):
         with self.manifest.open('a', encoding='utf-8') as handle:
             handle.write('sealed,test,DO_NOT_OPEN.pt,DO_NOT_OPEN.npy,SEALED,SEALED\n')

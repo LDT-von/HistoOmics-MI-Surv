@@ -1,0 +1,279 @@
+"""Matched continuation of routed R/U and frozen-head students on comparison_fold0."""
+import hashlib
+import io
+import json
+from pathlib import Path
+import time
+
+import torch
+
+from cancer_parity import discrete_nll
+from cancer_parity_bag import BudgetedPatientBag
+from cancer_pathway_stream import patient_batches
+from cancer_rna import fit_rna_scaler, transform_rna
+from dense_routed_baseline import ROUTED_LOSS_WEIGHTS, RoutedBaseline, baseline_objective
+from dense_routed_runner import _encode, _state_digest, replay_routed, reserve_routed_reference
+from dense_routed_synergy import DEFAULT_SYNERGY_WEIGHTS, RoutedSynergy, fit_routed_head
+from parity_checkpoint_controls import INPUT_CONTROL_VERSION
+
+
+ROUTED_STAGE0 = 'routed_stage0'
+ROUTED_MODELS = ('routed_ru_nll', 'routed_s_nll', 'routed_s_miib')
+ROUTED_SETTINGS = dict(ru_epochs=5, teacher_epochs=5, donors=8, beta=.2, hidden=16,
+                       path_views='feature_noise', miib_weights=list(DEFAULT_SYNERGY_WEIGHTS),
+                       ru_auxiliary_weights=dict(ROUTED_LOSS_WEIGHTS),
+                       selection='prespecified_last',
+                       scheduler='none; fresh constant-rate AdamW for each training stage',
+                       continuation_patch_policy='fixed evenly spaced evaluation rows for all three arms')
+PATH_VIEW_NOTE = 'feature_noise perturbs encoded UNI patch features. No image-space D4 views are used.'
+RU_OBJECTIVE_NOTE = ('Shared R/U initialization uses patientwise NLL plus eight auxiliary losses. '
+                     'The R/U continuation uses patientwise NLL alone with a fresh AdamW optimizer.')
+
+
+def fit_baseline(model, rows_for_epoch, train, settings, likelihood, *, warmup):
+    optimizer = torch.optim.AdamW(model.parameters(), lr=settings['lr'],
+                                  weight_decay=settings['weight_decay'])
+    model.train()
+    device = next(model.parameters()).device
+    chunk = settings['patch_chunk_size']
+    history, gradient_parameters = [], set()
+    for epoch, batches in enumerate(rows_for_epoch, 1):
+        seed = settings['seed'] * 1000 + epoch
+        if warmup:
+            for bag in train['bags']:
+                bag.resample(seed)
+        nll_sum = 0.
+        for ix in batches:
+            batch = {key: train[key][ix].to(device) for key in ('rna', 'label', 'censorship')}
+            batch['bags'] = [train['bags'][i] for i in ix.tolist()]
+            optimizer.zero_grad(set_to_none=True)
+            if warmup:
+                loss, stats = baseline_objective(model, batch, chunk, seed, likelihood)
+                nll = stats['terms']['nll']
+            else:
+                logits = model(batch['bags'], batch['rna'], chunk)['baseline']
+                loss = likelihood(logits, batch)
+                nll = loss.detach().item()
+            if not torch.isfinite(loss):
+                raise FloatingPointError('Nonfinite routed R/U loss')
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), float('inf'), error_if_nonfinite=True)
+            gradient_parameters.update(name for name, p in model.named_parameters() if p.grad is not None)
+            optimizer.step()
+            nll_sum += nll * len(ix)
+        row = dict(epoch=epoch, nll=nll_sum / len(train['rna']), batches=len(batches))
+        history.append(row)
+        print(json.dumps({'stage': 'ru_warmup' if warmup else 'ru_continuation', **row}), flush=True)
+    model.zero_grad(set_to_none=True)
+    model.eval()
+    return history, sorted(gradient_parameters)
+
+
+def run_routed(plan, plan_sha, arm, destination, device, runtime, smoke, stage0, stage0_sha,
+               cohort, bags, labels, reference, edges, minimum, check_inputs):
+    from comparison_fold0 import digest, evaluate_logits, json_hash, save_predictions, write_new
+
+    started = time.perf_counter()
+    settings, routed = plan['settings'], plan['routed_settings']
+    seed, size, chunk = (settings[k] for k in ('seed', 'patient_batch_size', 'patch_chunk_size'))
+    count = 1 if smoke else settings['epochs']
+    ru_epochs = 1 if smoke else routed['ru_epochs']
+    teacher_epochs = 1 if smoke else routed['teacher_epochs']
+    fit, (donors, donor_ids) = reserve_routed_reference(cohort['train'], routed['donors'], minimum, seed)
+    fit_ids = set(fit['ids'])
+    fit_rows = torch.tensor([i for i, identity in enumerate(cohort['train']['ids']) if identity in fit_ids])
+    scaler = fit_rna_scaler(fit['rna'], settings['rna_scale_policy'])
+    val_rna = transform_rna(cohort['val']['rna'], scaler)
+    train = dict(rna=transform_rna(fit['rna'], scaler), label=labels['train'][fit_rows],
+                 censorship=torch.as_tensor(1 - reference['train'][1])[fit_rows],
+                 bags=[bags['train'][i] for i in fit_rows.tolist()])
+
+    def schedule(epochs):
+        generator = torch.Generator().manual_seed(seed)
+        return [patient_batches(torch.randperm(len(fit_rows), generator=generator), size, minimum)
+                for _ in range(epochs)]
+
+    def likelihood(logits, batch):
+        return discrete_nll(logits, batch['label'], batch['censorship'], settings['alpha_surv'])
+
+    # The frozen students cache features once. R/U sees the identical patch rows
+    # for every continuation step, whilst retaining gradients through its encoder.
+    fixed = [BudgetedPatientBag(bag, settings['num_patches'], 'eval', seed) for bag in fit['bags']]
+    continuation = schedule(count)
+    contract = dict(plan_sha256=plan_sha, runtime=runtime, smoke_only=smoke,
+                    train_fit_patients=len(fit_rows), donor_patients=len(donor_ids),
+                    train_fit_ids_sha256=json_hash(fit['ids']), donor_ids_sha256=json_hash(donor_ids),
+                    training_sampling_sha256=json_hash([bag._rows for bag in fixed]),
+                    training_schedule_sha256=json_hash([[ix.tolist() for ix in batch]
+                                                        for batch in continuation]),
+                    batch_sizes=[[len(ix) for ix in batch] for batch in continuation],
+                    ru_warmup_epochs=ru_epochs, teacher_epochs=teacher_epochs)
+    frozen_seed = seed * 1000 + ru_epochs + 1
+
+    def fit_head(head, baseline, batches, epochs, stage, **kwargs):
+        encoded = _encode(baseline, fixed, train['rna'], chunk, size, frozen_seed)
+        encoded.update(label=train['label'], censorship=train['censorship'])
+
+        def batches_for_epoch(epoch):
+            for ix in batches[epoch - 1]:
+                yield {key: encoded[key][ix] for key in ('baseline', 'path', 'rna', 'label', 'censorship')}
+
+        return fit_routed_head(head, batches_for_epoch, epochs=epochs, lr=settings['lr'],
+                               weight_decay=settings['weight_decay'], survival_loss=likelihood,
+                               stage=stage, **kwargs)
+
+    model_kwargs = dict(path_dim=plan['inputs']['path_dim'], rna_dim=plan['inputs']['rna_dim'],
+                        pathway_indices=plan['inputs']['native_model_kwargs']['pathway_indices'],
+                        bins=settings['n_bins'], hidden=routed['hidden'], local_dim=8, local_common=4,
+                        pairing_reference_size=len(donor_ids), path_views=routed['path_views'])
+    student_kwargs = dict(hidden=routed['hidden'], bins=settings['n_bins'], beta=routed['beta'])
+    replay = dict(**scaler, architecture='RoutedDenseSurvival', model_kwargs=model_kwargs,
+                  student_kwargs=student_kwargs, encoding_batch_size=size, patch_chunk_size=chunk,
+                  num_patches=settings['num_patches'], selection=routed['selection'],
+                  bin_edges=plan['inputs']['bin_edges'], alpha_surv=settings['alpha_surv'],
+                  endpoint=settings['endpoint'], time_unit=settings['time_unit'],
+                  controls=dict(input_control_version=INPUT_CONTROL_VERSION, frozen_modality='none'),
+                  loss_version=settings['loss_version'])
+    baseline = RoutedBaseline(**model_kwargs).to(device)
+
+    def score(checkpoint):
+        logits = replay_routed(checkpoint, bags['val'], val_rna, device)['logits']
+        return evaluate_logits(logits, labels['val'], reference, edges)
+
+    if arm == ROUTED_STAGE0:
+        baseline.rna_noise_mask.copy_(scaler['rna_mask'])
+        baseline.set_reference(transform_rna(donors, scaler), donor_ids)
+        ru_history, ru_parameters = fit_baseline(baseline, schedule(ru_epochs), train, settings,
+                                                  likelihood, warmup=True)
+        baseline.requires_grad_(False)
+        torch.manual_seed(seed + 1)
+        teacher = RoutedSynergy(**student_kwargs).to(device)
+        teacher.initialize_from_fusion(baseline.fusion)
+        teacher_started = time.perf_counter()
+        teacher_history = fit_head(teacher, baseline, schedule(teacher_epochs), teacher_epochs, 'teacher')
+        if device.type == 'cuda':
+            torch.cuda.synchronize(device)
+        teacher_info = dict(epochs=teacher_epochs, optimizer_steps=sum(row['batches'] for row in teacher_history),
+                            wall_seconds_including_frozen_encoding=time.perf_counter() - teacher_started,
+                            trainable_parameters=[name for name, _ in teacher.named_parameters()],
+                            history=teacher_history)
+        torch.manual_seed(seed + 2)
+        student = RoutedSynergy(**student_kwargs)
+        checkpoint = dict(**replay, model_state=baseline.state_dict(), arm='ru', epoch=ru_epochs)
+        warmup_metrics, warmup_survival = score(checkpoint)
+        check_inputs()
+        path = destination / 'checkpoint.pt'
+        torch.save(dict(**checkpoint, contract=contract, teacher_state=teacher.state_dict(),
+                        student_init_state=student.state_dict(), teacher=teacher_info,
+                        ru_warmup_validation=warmup_metrics), path)
+        save_predictions(destination / 'val_predictions_ru_warmup.csv', cohort['val']['ids'], warmup_survival)
+        result = dict(**contract, model_id=arm, stage0_sha256=digest(path), teacher=teacher_info,
+                      ru_warmup_validation=warmup_metrics, ru_warmup_history=ru_history,
+                      ru_warmup_parameters=ru_parameters, path_view_note=PATH_VIEW_NOTE,
+                      ru_objective_note=RU_OBJECTIVE_NOTE)
+        write_new(destination / 'stage0.json', result)
+        return result
+
+    stage0 = Path(stage0).resolve()
+    payload = stage0.read_bytes()
+    if hashlib.sha256(payload).hexdigest() != stage0_sha:
+        raise ValueError('Shared stage-0 SHA256 mismatch')
+    shared = torch.load(io.BytesIO(payload), map_location='cpu', weights_only=True)
+    if (shared['contract'] != contract or shared['epoch'] != ru_epochs
+            or shared['model_kwargs'] != model_kwargs or shared['student_kwargs'] != student_kwargs):
+        raise ValueError('Shared stage-0 checkpoint differs from this plan, runtime, cohort or schedule')
+    baseline.load_state_dict(shared['model_state'], strict=True)
+    baseline_hash = _state_digest(baseline)
+    head_state = None
+    train['bags'] = fixed
+    if arm == ROUTED_MODELS[0]:
+        history, parameters = fit_baseline(baseline, continuation, train, settings, likelihood, warmup=False)
+        objective = 'patientwise NLL'
+    else:
+        baseline.requires_grad_(False).eval()
+        head = RoutedSynergy(**student_kwargs).to(device)
+        head.load_state_dict(shared['student_init_state'], strict=True)
+        miib = arm == 'routed_s_miib'
+        teacher = None
+        if miib:
+            teacher = RoutedSynergy(**student_kwargs).to(device)
+            teacher.load_state_dict(shared['teacher_state'], strict=True)
+            teacher.requires_grad_(False).eval()
+        teacher_hash = _state_digest(teacher) if teacher is not None else None
+        history = fit_head(head, baseline, continuation, count, 'student', teacher=teacher,
+                           weights=routed['miib_weights'] if miib else (0., 0., 0.))
+        if (_state_digest(baseline) != baseline_hash
+                or (teacher is not None and _state_digest(teacher) != teacher_hash)):
+            raise RuntimeError('Frozen R/U or teacher state changed during student training')
+        head_state = head.state_dict()
+        parameters = [f'student.{name}' for name, _ in head.named_parameters()]
+        objective = 'patientwise NLL + MIIB' if miib else 'patientwise NLL'
+    if [row['batches'] for row in history] != [len(b) for b in continuation]:
+        raise RuntimeError('Routed arm did not consume the locked optimizer-step budget')
+    checkpoint = dict(**replay, model_state=baseline.state_dict(), student_state=head_state,
+                      arm=arm.removeprefix('routed_') if head_state is not None else 'ru',
+                      epoch=count, plan_sha256=plan_sha, stage0_sha256=stage0_sha)
+    metrics, survival = score(checkpoint)
+    check_inputs()
+    if digest(stage0) != stage0_sha:
+        raise ValueError('Shared stage-0 checkpoint changed during training')
+    torch.save(checkpoint, destination / 'checkpoint_last.pt')
+    save_predictions(destination / 'val_predictions_last.csv', cohort['val']['ids'], survival)
+    result = dict(**contract, protocol=plan['protocol'], model_id=arm, settings=settings,
+                  routed_settings=routed, loss_version=settings['loss_version'], test_evaluated=False,
+                  selection=routed['selection'], epochs_completed=count, last_epoch=count, last_validation=metrics,
+                  stage0_path=str(stage0), stage0_sha256=stage0_sha, start_ru_state_sha256=baseline_hash,
+                  optimizer_steps=sum(row['batches'] for row in history), training_objective=objective,
+                  gradient_parameter_names=parameters, teacher=shared['teacher'],
+                  ru_warmup_validation=shared['ru_warmup_validation'],
+                  patients=plan['inputs']['patients'], events=plan['inputs']['events'],
+                  history=history, wall_seconds=time.perf_counter() - started)
+    write_new(destination / 'report.json', result)
+    return result
+
+
+def routed_summary(records, epochs):
+    from comparison_fold0 import digest, json_hash
+
+    if sorted(r['model_id'] for r in records) != sorted(ROUTED_MODELS):
+        raise ValueError('Routed summary requires exactly the three routed continuation arms')
+    if any(r['smoke_only'] or r['test_evaluated'] or r['epochs_completed'] != epochs
+           or r['last_epoch'] != epochs or r.get('selection') != ROUTED_SETTINGS['selection']
+           or r.get('routed_settings') != ROUTED_SETTINGS
+           or r.get('ru_warmup_epochs') != ROUTED_SETTINGS['ru_epochs']
+           or r.get('teacher_epochs') != ROUTED_SETTINGS['teacher_epochs']
+           or type(r.get('optimizer_steps')) is not int or r['optimizer_steps'] < 1 for r in records):
+        raise ValueError('Refuse incomplete, smoke, test or differently selected routed runs')
+    for key in ('plan_sha256', 'stage0_sha256', 'start_ru_state_sha256', 'training_sampling_sha256',
+                'training_schedule_sha256', 'optimizer_steps', 'runtime', 'train_fit_ids_sha256',
+                'donor_ids_sha256', 'teacher', 'ru_warmup_validation'):
+        if any(not r.get(key) for r in records) or len({json_hash(r[key]) for r in records}) != 1:
+            raise ValueError(f'Routed arms must share {key}')
+    expected = records[0]['stage0_sha256']
+    if any(digest(path) != expected for path in {r['stage0_path'] for r in records}):
+        raise ValueError('Shared stage-0 checkpoint no longer matches its reported SHA256')
+    by_arm = {r['model_id']: r for r in records}
+    ru_c = by_arm[ROUTED_MODELS[0]]['last_validation']['c_index']
+    rows = []
+    for arm in ROUTED_MODELS:
+        report = by_arm[arm]
+        m = report['last_validation']
+        rows.append(dict(model=arm, selection=report['selection'], epoch=epochs, Harrell_C=m['c_index'],
+                         NLL=m['validation_nll'], delta_Harrell_C_vs_RU=m['c_index'] - ru_c,
+                         optimizer_steps=report['optimizer_steps'], training_objective=report['training_objective'],
+                         gradient_parameter_names=report['gradient_parameter_names'],
+                         IPCW_C=m['c_index_ipcw'], Brier=m['brier'], IBS_legacy_grid=m['ibs'],
+                         AUC_legacy_times=m['iauc'], metric_times=m['metric_times'], errors=m['errors'],
+                         finite_edge_audit=m['finite_edge_audit']))
+    first = records[0]
+    return dict(protocol=first['protocol'], plan_sha256=first['plan_sha256'], stage0_sha256=expected,
+                training_sampling_sha256=first['training_sampling_sha256'],
+                training_schedule_sha256=first['training_schedule_sha256'],
+                runtime=first['runtime'], patients=first['patients'], train_fit_patients=first['train_fit_patients'],
+                donor_patients=first['donor_patients'], rows=rows, teacher=first['teacher'],
+                ru_warmup_validation=first['ru_warmup_validation'], selection=ROUTED_SETTINGS['selection'],
+                path_view_note=PATH_VIEW_NOTE, ru_objective_note=RU_OBJECTIVE_NOTE,
+                patch_policy=ROUTED_SETTINGS['continuation_patch_policy'],
+                scope='Single previously inspected development validation split. '
+                      'The comparison estimates the routed training package at matched continuation steps. '
+                      'The teacher is a shared additional cost. S-NLL has zero MIIB weights and does not query the teacher.')
