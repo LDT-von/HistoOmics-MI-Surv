@@ -31,6 +31,7 @@ from cancer_dense_model import (DensePathwaySurvival, DensePathwayConfig, DENSE_
 from cancer_rna import fit_rna_scaler, transform_rna
 from cancer_stream_data import load_stream_manifest, stream_cohort_fingerprint
 from comparison_routed import ROUTED_MODELS, ROUTED_STAGE0, ROUTED_SETTINGS, run_routed, routed_summary
+from comparison_miib import MIIB_MODEL, MIIB_SETTINGS
 
 
 DEFAULT_MODEL = 'mdecur_full_dense'
@@ -63,7 +64,8 @@ SOURCE_MODULES = ('comparison_fold0', 'comparison_camr', 'comparison_camr_offici
                   'cancer_metrics', 'cancer_stream_data', 'cancer_single_view', 'cancer_stream', 'decur_losses',
                   'cancer_dense_model', 'cancer_dense_tokens', 'cancer_parity_audit',
                   'comparison_morphid', 'cancer_morphid_model', 'morphid_probe',
-                  'comparison_routed', 'dense_routed_runner', 'dense_routed_baseline', 'dense_routed_synergy',
+                  'comparison_routed', 'comparison_miib', 'dense_routed_runner', 'dense_routed_baseline',
+                  'dense_routed_synergy',
                   'dense_transformer', 'dense_pairing', 'dense_cohort_routing', 'dense_three_score',
                   'dense_three_features', 'dense_three_training', 'dense_adaptive_three_features',
                   'dense_adaptive_three_training', 'parity_checkpoint_controls')
@@ -206,7 +208,8 @@ def make_plan(manifest, survival_reference, reference_run):
     cohort, reference, edges, report, file_hashes = load_inputs(manifest, survival_reference, reference_run)
     try:
         return {'protocol': PROTOCOL, 'settings': SETTINGS, 'available_models': list(MODELS),
-                'routed_settings': ROUTED_SETTINGS, 'routed_models': list(ROUTED_MODELS),
+                'routed_settings': ROUTED_SETTINGS, 'routed_models': list(ROUTED_MODELS) + [MIIB_MODEL],
+                'miib_settings': MIIB_SETTINGS,
                 'full_model_config': asdict(full_config(report['model_kwargs'])),
                 'unavailable_models': UNAVAILABLE, 'inputs': input_metadata(cohort, reference, edges, report, file_hashes),
                 'source_sha256': sources(),
@@ -354,7 +357,7 @@ def save_predictions(path, ids, survival):
 
 def run_model(plan_path, plan_sha256, model_id, out, device='cpu', smoke=False, epochs=None, *,
               stage0=None, stage0_sha256=None):
-    routed = model_id in ROUTED_MODELS + (ROUTED_STAGE0,)
+    routed = model_id in ROUTED_MODELS + (ROUTED_STAGE0, MIIB_MODEL)
     if model_id not in MODELS and not routed:
         raise ValueError(UNAVAILABLE.get(model_id, 'Unknown model; no implicit substitute'))
     if model_id in ROUTED_MODELS:
@@ -636,7 +639,7 @@ def summarize(run_dirs, out):
            or not isinstance(r.get('settings'), dict)
            or r['settings'].get('loss_version') != DISCRETE_NLL_VERSION for r in records):
         raise ValueError('Refuse missing or different protocol/loss versions; current patientwise V3 reports required')
-    if any(r['model_id'] in ROUTED_MODELS for r in records):
+    if any(r['model_id'] in ROUTED_MODELS + (MIIB_MODEL,) for r in records):
         result = routed_summary(records, SETTINGS['epochs'])
         write_new(out, result)
         return result
@@ -696,7 +699,7 @@ def main():
     p = sub.add_parser('run')
     p.add_argument('--plan', required=True)
     p.add_argument('--plan-sha256', required=True)
-    p.add_argument('--model', choices=MODELS+ROUTED_MODELS+(ROUTED_STAGE0,)+tuple(UNAVAILABLE), default=DEFAULT_MODEL,
+    p.add_argument('--model', choices=MODELS+ROUTED_MODELS+(ROUTED_STAGE0, MIIB_MODEL)+tuple(UNAVAILABLE), default=DEFAULT_MODEL,
                    help='Full auxiliary+dense model by default; aux-off names are explicit ablations')
     p.add_argument('--out', required=True)
     p.add_argument('--device', default='cpu')

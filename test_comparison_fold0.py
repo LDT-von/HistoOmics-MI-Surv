@@ -94,6 +94,7 @@ class Fold0ComparisonTest(unittest.TestCase):
         self.assertEqual(plan['inputs']['patients'], {'train': 20, 'val': 4})
         self.assertEqual(plan['inputs']['bin_edges'], self.original['bin_edges'])
         self.assertEqual(plan['available_models'][0], 'mdecur_full_dense')
+        self.assertEqual(plan['routed_models'][-1], compare.MIIB_MODEL)
         self.assertTrue(all(plan['full_model_config'][name] > 0 for name in compare.DENSE_LOSS_NAMES))
         self.assertEqual(plan['settings']['patient_batch_size'], 20)
         self.assertEqual(plan['settings']['loss_version'], 'patientwise_clamped_discrete_v1')
@@ -101,7 +102,8 @@ class Fold0ComparisonTest(unittest.TestCase):
 
     def test_routed_continuations_share_stage0_and_use_final_epoch(self):
         with (patch.dict(compare.SETTINGS, num_patches=64, patch_chunk_size=64),
-              patch.dict(compare.ROUTED_SETTINGS, donors=3), redirect_stdout(io.StringIO())):
+              patch.dict(compare.ROUTED_SETTINGS, donors=3),
+              patch.dict(compare.MIIB_SETTINGS, heads=2), redirect_stdout(io.StringIO())):
             plan, sha = self.plan()
             stage_dir = self.root / 'stage0'
             shared = compare.run_model(plan, sha, compare.ROUTED_STAGE0, stage_dir)
@@ -119,17 +121,36 @@ class Fold0ComparisonTest(unittest.TestCase):
             dirs = [self.root / arm for arm in compare.ROUTED_MODELS]
             reports = [compare.run_model(plan, sha, arm, dest, **stage)
                        for arm, dest in zip(compare.ROUTED_MODELS, dirs)]
-            result = compare.summarize(dirs, self.root / 'summary.json')
+            miib_dir = self.root / compare.MIIB_MODEL
+            with self.assertRaisesRegex(ValueError, 'Only routed arms'):
+                compare.run_model(plan, sha, compare.MIIB_MODEL, miib_dir, **stage)
+            miib = compare.run_model(plan, sha, compare.MIIB_MODEL, miib_dir)
+            self.assertIsNone(miib['stage0_sha256'])
+            self.assertEqual(miib['ssl_pretrain']['epochs'], 30)
+            self.assertEqual(miib['ssl_pretrain']['optimizer_steps'], 30)
+            self.assertEqual(miib['optimizer_steps'], 30)
+            miib_checkpoint = torch.load(miib_dir / 'checkpoint_last.pt', weights_only=True)
+            self.assertEqual(miib_checkpoint['architecture'], 'FullQueryMIIB')
+            self.assertIn('probe_state', miib_checkpoint)
+            self.assertNotIn('student_state', miib_checkpoint)
+            with self.assertRaisesRegex(ValueError, 'exactly the five'):
+                compare.summarize(dirs, self.root / 'partial.json')
+            result = compare.summarize(dirs + [miib_dir], self.root / 'summary.json')
+            self.assertEqual(len(result['rows']), 5)
+            self.assertAlmostEqual(result['standalone_miib_comparisons'][0]['delta_validation_nll'],
+                                   miib['last_validation']['validation_nll']
+                                   - reports[-1]['last_validation']['validation_nll'])
+            rows = result['rows'][:4]
             self.assertEqual(result['stage0_sha256'], compare.digest(checkpoint_path))
             self.assertEqual(result['train_fit_patients'], 17)
             self.assertEqual(result['selection'], 'prespecified_last')
-            for row in result['rows']:
+            for row in rows:
                 self.assertEqual(row['epoch'], 30)
                 self.assertEqual(row['optimizer_steps'], 30)
                 self.assertAlmostEqual(row['delta_Harrell_C_vs_RU'],
                                        row['Harrell_C'] - result['rows'][0]['Harrell_C'])
                 self.assertAlmostEqual(row['delta_Harrell_C_vs_RU_aux'],
-                                       row['Harrell_C'] - result['rows'][-1]['Harrell_C'])
+                                       row['Harrell_C'] - rows[-1]['Harrell_C'])
                 self.assertEqual(row['updated_parameter_tensors'], len(row['gradient_parameter_names']))
                 # The tensor count and the scalar count are different quantities.
                 self.assertGreater(row['updated_scalar_parameters'], 0)
@@ -139,7 +160,7 @@ class Fold0ComparisonTest(unittest.TestCase):
             self.assertAlmostEqual(result['primary_comparison']['delta_Harrell_C'],
                                    result['rows'][2]['delta_Harrell_C_vs_RU_aux'])
             self.assertAlmostEqual(result['primary_comparison']['delta_validation_nll'],
-                                   result['rows'][2]['NLL'] - result['rows'][-1]['NLL'])
+                                   rows[2]['NLL'] - rows[-1]['NLL'])
             # The direct student comparison is the shared frozen start with and without MIIB.
             self.assertEqual(result['direct_student_comparison']['reference'], s_nll)
             self.assertAlmostEqual(result['direct_student_comparison']['delta_Harrell_C'],
@@ -156,8 +177,8 @@ class Fold0ComparisonTest(unittest.TestCase):
             self.assertIn('freezing strategy differs', result['primary_comparison']['note'])
             # The two R/U continuations update the same encoder and differ only in objective.
             self.assertEqual(result['rows'][0]['updated_parameter_tensors'],
-                             result['rows'][-1]['updated_parameter_tensors'])
-            self.assertIn('8 auxiliary losses', result['rows'][-1]['training_objective'])
+                             rows[-1]['updated_parameter_tensors'])
+            self.assertIn('8 auxiliary losses', rows[-1]['training_objective'])
             self.assertEqual(result['rows'][0]['training_objective'], 'patientwise NLL')
             for epoch, row in enumerate(reports[-1]['history'], 1):
                 self.assertEqual(row['auxiliary_view_seed'], 3005 + epoch)
@@ -178,12 +199,10 @@ class Fold0ComparisonTest(unittest.TestCase):
             for d in dirs:
                 self.assertFalse((d / 'checkpoint_best.pt').exists())
                 self.assertTrue((d / 'val_predictions_last.csv').exists())
-            with self.assertRaisesRegex(ValueError, 'exactly the four'):
-                compare.summarize(dirs[:3], self.root / 'partial.json')
             with checkpoint_path.open('ab') as handle:
                 handle.write(b'changed')
             with self.assertRaisesRegex(ValueError, 'no longer matches'):
-                compare.summarize(dirs, self.root / 'tampered.json')
+                compare.summarize(dirs + [miib_dir], self.root / 'tampered.json')
 
     def test_ru_aux_continuation_keeps_the_stage0_auxiliary_objective(self):
         """The auxiliary-preserving R/U arm must actually use the eight losses."""

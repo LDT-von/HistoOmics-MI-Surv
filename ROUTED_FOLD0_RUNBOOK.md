@@ -1,4 +1,4 @@
-# BLCA fold0 routed 四臂开发验证
+# BLCA fold0 四条 routed 臂与独立 MIIB 开发验证
 
 从仓库根目录运行。以下命令使用服务器现有的 CUDA 12.8 虚拟环境与 V2 输入。
 `REF` 指向提供 V2 输入身份的原始 30 轮 DSS aux-off 回执目录，其中应有
@@ -10,7 +10,7 @@ export PYTHONHASHSEED=0
 export CUBLAS_WORKSPACE_CONFIG=:4096:8
 PY=/data1/venv_cu128/bin/python
 REF=/data1/decur_runs/PARITY_DCT_FOLD0
-OUT=/data1/decur_runs/ROUTED_MATCHED_FOUR_ARM_FOLD0_$(date +%Y%m%d_%H%M%S)
+OUT=/data1/decur_runs/ROUTED_MATCHED_FIVE_ARM_FOLD0_$(date +%Y%m%d_%H%M%S)
 mkdir "$OUT"
 
 "$PY" comparison_fold0.py plan \
@@ -31,16 +31,20 @@ for arm in routed_ru_nll routed_ru_aux routed_s_nll routed_s_miib; do
     --out "$OUT/$arm" | tee "$OUT/$arm.log"
 done
 
+"$PY" comparison_fold0.py run "${common[@]}" --model miib_full_query \
+  --out "$OUT/miib_full_query" | tee "$OUT/miib_full_query.log"
+
 "$PY" comparison_fold0.py summary \
   --runs "$OUT/routed_ru_nll" "$OUT/routed_ru_aux" "$OUT/routed_s_nll" "$OUT/routed_s_miib" \
+         "$OUT/miib_full_query" \
   --out "$OUT/summary.json"
 ```
 
-四臂正式运行须用本版源码重新生成 plan 和共享 stage-0，上一轮三臂结果单独存档。
-若先做 smoke，在单独的输出目录为 stage-0 和四个臂的 `run` 都加 `--smoke`。
-正式臂会拒绝 smoke 的 stage-0。汇总要求四个完整的正式臂，并核验共同的 plan、
-stage-0、患者批次及调度哈希。单臂失败后保留原输出，换一个输出路径继续使用
-同一个已锁定的 stage-0 文件及 SHA256。
+五臂正式运行须用本版源码重新生成 plan 和共享 stage-0，历史三臂与四臂结果单独存档。
+若先做 smoke，在单独的输出目录为 stage-0 和五个臂的 `run` 都加 `--smoke`。
+新 plan 的汇总要求五个完整正式臂，并核验共同的 plan、患者批次、patch 行及调度哈希。
+四条 routed 臂额外核验共享 stage-0 的 SHA256，独立 MIIB 直接从随机权重开始。
+单臂失败后可换一个新输出路径重跑。
 
 - Stage-0 在训练折预留 8 名 RNA 供体。R/U 用 NLL 加 8 个辅助项训练 5 轮，
   冻结后拟合 5 轮 teacher，保存一个含两套权重及共享学生初始权重的文件。
@@ -51,13 +55,20 @@ stage-0、患者批次及调度哈希。单臂失败后保留原输出，换一�
   并共用学生初始权重。只有 S-MIIB 查询冻结的 teacher。
 - `routed_ru_aux` 在相同的固定 patch 行上生成双视图。第 \(k\) 轮续训的视图种子为
   `3000 + 5 + k`，正式运行覆盖 3006–3035。`feature_noise` 扰动的是已编码 UNI 特征。
-- 四臂使用 V2 plan 的分箱和同一评估口径，在第 30 轮 checkpoint 上报告 Harrell C、
+- `miib_full_query` 用相同的 295 名模型拟合患者、固定 patch 行和 77 名验证患者。
+  保留完整 UNI 宽度，按基因顺序打包所有 RNA 列。预训练采用双噪声视图、融合和协同
+  两个全查询注意力分支，以及 MIIB 的完整对齐、vMF 熵与余弦 hinge 目标。
+  预训练 30 轮后冻结编码器，用融合 CLS 训练带 L2 的离散生存线性头 30 轮。
+  此臂只用病理和 RNA，未接入共同／独有划分、供体库、R/U 或 teacher。
+  自监督预训练步数单列。CUDA 预训练使用 BF16 自动混合精度，对全尺寸输入的耗时和显存需实测。
+- 五臂使用 V2 plan 的分箱和同一评估口径，在第 30 轮 checkpoint 上报告 Harrell C、
   逐患者 NLL 和相对两条 R/U 对照的 ΔC。`primary_comparison` 记录 S-MIIB 对
   `routed_ru_aux` 的主比较，`delta_Harrell_C_vs_RU_aux` 记录各臂相对后者的 ΔC。
   `delta_Harrell_C_vs_RU` 继续以 `routed_ru_nll` 为基准。`direct_student_comparison`
   记录 S-MIIB 对 S-NLL 的直接比较（共享冻结 R/U 与学生初始权重）。
   `updated_parameter_tensors` 是参与更新的参数张量数，`updated_scalar_parameters`
   是参与更新的标量参数个数（`numel()`），两者是不同的量。汇总单列 teacher 的
-  额外步数和耗时。
+  额外步数和耗时。`standalone_miib_comparisons` 给出独立 MIIB 相对 R/U＋8 项和
+  S-MIIB 的 ΔC 与 ΔNLL，比较范围包含预训练方式和 RNA 使用范围。
 - 77 名验证患者此前已用于开发。结果用于评估同等续训步数下的训练方案差异。
   Teacher、冻结策略和训练目标的差异限制了对协同头的单独归因。

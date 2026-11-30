@@ -11,6 +11,7 @@ from cancer_parity import discrete_nll
 from cancer_parity_bag import BudgetedPatientBag
 from cancer_pathway_stream import patient_batches
 from cancer_rna import fit_rna_scaler, transform_rna
+from comparison_miib import MIIB_MODEL, MIIB_SETTINGS, fit_miib
 from dense_routed_baseline import ROUTED_LOSS_WEIGHTS, RoutedBaseline, baseline_objective
 from dense_routed_runner import _encode, _state_digest, replay_routed, reserve_routed_reference
 from dense_routed_synergy import DEFAULT_SYNERGY_WEIGHTS, RoutedSynergy, fit_routed_head
@@ -119,8 +120,36 @@ def run_routed(plan, plan_sha, arm, destination, device, runtime, smoke, stage0,
                     training_sampling_sha256=json_hash([bag._rows for bag in fixed]),
                     training_schedule_sha256=json_hash([[ix.tolist() for ix in batch]
                                                         for batch in continuation]),
-                    batch_sizes=[[len(ix) for ix in batch] for batch in continuation],
-                    ru_warmup_epochs=ru_epochs, teacher_epochs=teacher_epochs)
+                    batch_sizes=[[len(ix) for ix in batch] for batch in continuation])
+    comparison = dict(**contract, protocol=plan['protocol'], settings=settings,
+                      routed_settings=routed, loss_version=settings['loss_version'], test_evaluated=False,
+                      comparison_models=plan['routed_models'], selection=routed['selection'],
+                      epochs_completed=count, last_epoch=count,
+                      patients=plan['inputs']['patients'], events=plan['inputs']['events'])
+    if arm == MIIB_MODEL:
+        train['bags'] = fixed
+        logits, state, history, ssl, parameters, scalars = fit_miib(
+            plan, train, bags['val'], val_rna, continuation, device, likelihood)
+        expected_batches = [len(batches) for batches in continuation]
+        if ([row['batches'] for row in history] != expected_batches
+                or [row['batches'] for row in ssl['history']] != expected_batches[:ssl['epochs']]
+                or ssl['epochs'] != (1 if smoke else plan['miib_settings']['ssl_epochs'])):
+            raise RuntimeError('MIIB did not consume the locked SSL or survival optimizer-step budget')
+        metrics, survival = evaluate_logits(logits, labels['val'], reference, edges)
+        check_inputs()
+        torch.save(dict(**scaler, **state, plan_sha256=plan_sha, epoch=count,
+                        num_patches=settings['num_patches'], patch_chunk_size=chunk,
+                        bin_edges=plan['inputs']['bin_edges']), destination / 'checkpoint_last.pt')
+        save_predictions(destination / 'val_predictions_last.csv', cohort['val']['ids'], survival)
+        result = dict(**comparison, model_id=arm, miib_settings=plan['miib_settings'], last_validation=metrics,
+                      stage0_sha256=None, ssl_pretrain=ssl, optimizer_steps=sum(expected_batches),
+                      training_objective='Full MIIB self-supervision then frozen-fusion patientwise NLL probe with L2',
+                      gradient_parameter_names=parameters, updated_parameter_tensors=len(parameters),
+                      updated_scalar_parameters=scalars, history=history, wall_seconds=time.perf_counter() - started)
+        write_new(destination / 'report.json', result)
+        return result
+
+    contract.update(ru_warmup_epochs=ru_epochs, teacher_epochs=teacher_epochs)
     frozen_seed = seed * 1000 + ru_epochs + 1
 
     def fit_head(head, baseline, batches, epochs, stage, **kwargs):
@@ -236,16 +265,14 @@ def run_routed(plan, plan_sha, arm, destination, device, runtime, smoke, stage0,
         raise ValueError('Shared stage-0 checkpoint changed during training')
     torch.save(checkpoint, destination / 'checkpoint_last.pt')
     save_predictions(destination / 'val_predictions_last.csv', cohort['val']['ids'], survival)
-    result = dict(**contract, protocol=plan['protocol'], model_id=arm, settings=settings,
-                  routed_settings=routed, loss_version=settings['loss_version'], test_evaluated=False,
-                  selection=routed['selection'], epochs_completed=count, last_epoch=count, last_validation=metrics,
+    result = dict(**comparison, model_id=arm, ru_warmup_epochs=ru_epochs, teacher_epochs=teacher_epochs,
+                  last_validation=metrics,
                   stage0_path=str(stage0), stage0_sha256=stage0_sha, start_ru_state_sha256=baseline_hash,
                   optimizer_steps=sum(row['batches'] for row in history), training_objective=objective,
                   gradient_parameter_names=parameters, updated_parameter_tensors=len(parameters),
                   updated_scalar_parameters=scalars,
                   teacher=shared['teacher'],
                   ru_warmup_validation=shared['ru_warmup_validation'],
-                  patients=plan['inputs']['patients'], events=plan['inputs']['events'],
                   history=history, wall_seconds=time.perf_counter() - started)
     write_new(destination / 'report.json', result)
     return result
@@ -254,24 +281,50 @@ def run_routed(plan, plan_sha, arm, destination, device, runtime, smoke, stage0,
 def routed_summary(records, epochs):
     from comparison_fold0 import digest, json_hash
 
-    if sorted(r['model_id'] for r in records) != sorted(ROUTED_MODELS):
-        raise ValueError('Routed summary requires exactly the four routed continuation arms')
+    five_arm = any('comparison_models' in r for r in records)
+    arms = ROUTED_MODELS + (MIIB_MODEL,) if five_arm else ROUTED_MODELS
+    if (sorted(r['model_id'] for r in records) != sorted(arms)
+            or (five_arm and any(r.get('comparison_models') != list(arms) for r in records))):
+        count = 'five' if five_arm else 'four'
+        raise ValueError(f'Routed summary requires exactly the {count} comparison arms')
     if any(r['smoke_only'] or r['test_evaluated'] or r['epochs_completed'] != epochs
            or r['last_epoch'] != epochs or r.get('selection') != ROUTED_SETTINGS['selection']
            or r.get('routed_settings') != ROUTED_SETTINGS
-           or r.get('ru_warmup_epochs') != ROUTED_SETTINGS['ru_epochs']
-           or r.get('teacher_epochs') != ROUTED_SETTINGS['teacher_epochs']
            or type(r.get('optimizer_steps')) is not int or r['optimizer_steps'] < 1 for r in records):
         raise ValueError('Refuse incomplete, smoke, test or differently selected routed runs')
-    for key in ('plan_sha256', 'stage0_sha256', 'start_ru_state_sha256', 'training_sampling_sha256',
-                'training_schedule_sha256', 'optimizer_steps', 'runtime', 'train_fit_ids_sha256',
-                'donor_ids_sha256', 'teacher', 'ru_warmup_validation'):
+    for key in ('plan_sha256', 'training_sampling_sha256', 'training_schedule_sha256', 'optimizer_steps',
+                'runtime', 'train_fit_ids_sha256', 'donor_ids_sha256', 'batch_sizes'):
         if any(not r.get(key) for r in records) or len({json_hash(r[key]) for r in records}) != 1:
+            raise ValueError(f'Comparison arms must share {key}')
+    routed_records = [r for r in records if r['model_id'] in ROUTED_MODELS]
+    if any(r.get('ru_warmup_epochs') != ROUTED_SETTINGS['ru_epochs']
+           or r.get('teacher_epochs') != ROUTED_SETTINGS['teacher_epochs'] for r in routed_records):
+        raise ValueError('Incomplete routed initialization')
+    for key in ('stage0_sha256', 'start_ru_state_sha256', 'teacher', 'ru_warmup_validation'):
+        if any(not r.get(key) for r in routed_records) or len({json_hash(r[key]) for r in routed_records}) != 1:
             raise ValueError(f'Routed arms must share {key}')
-    expected = records[0]['stage0_sha256']
-    if any(digest(path) != expected for path in {r['stage0_path'] for r in records}):
+    expected = routed_records[0]['stage0_sha256']
+    if any(digest(path) != expected for path in {r['stage0_path'] for r in routed_records}):
         raise ValueError('Shared stage-0 checkpoint no longer matches its reported SHA256')
     by_arm = {r['model_id']: r for r in records}
+    independent = {}
+    if five_arm:
+        miib = by_arm[MIIB_MODEL]
+        ssl = miib.get('ssl_pretrain', {})
+        if (miib.get('miib_settings') != MIIB_SETTINGS or miib.get('stage0_sha256') is not None
+                or ssl.get('epochs') != MIIB_SETTINGS['ssl_epochs']
+                or ssl.get('optimizer_steps') != miib['optimizer_steps']):
+            raise ValueError('Invalid independent MIIB SSL budget or initialization')
+        scores = miib['last_validation']
+        independent['standalone_miib_comparisons'] = [
+            dict(model=MIIB_MODEL, reference=arm,
+                 delta_Harrell_C=scores['c_index'] - by_arm[arm]['last_validation']['c_index'],
+                 delta_validation_nll=scores['validation_nll'] - by_arm[arm]['last_validation']['validation_nll'])
+            for arm in ('routed_ru_aux', 'routed_s_miib')]
+        independent['standalone_miib_note'] = (
+            'Shares model-fit patients, fixed patch rows, survival updates and evaluation. Uses all RNA '
+            'columns, no R/U checkpoint, and an additional unsupervised MIIB pretraining stage. '
+            'These comparisons estimate differences between complete training pipelines.')
     ru_c = by_arm['routed_ru_nll']['last_validation']['c_index']
     ru_aux_c = by_arm['routed_ru_aux']['last_validation']['c_index']
     miib_c = by_arm['routed_s_miib']['last_validation']['c_index']
@@ -279,7 +332,7 @@ def routed_summary(records, epochs):
     miib_nll = by_arm['routed_s_miib']['last_validation']['validation_nll']
     s_nll_nll = by_arm['routed_s_nll']['last_validation']['validation_nll']
     rows = []
-    for arm in ROUTED_MODELS:
+    for arm in arms:
         report = by_arm[arm]
         m = report['last_validation']
         rows.append(dict(model=arm, selection=report['selection'], epoch=epochs, Harrell_C=m['c_index'],
@@ -292,8 +345,10 @@ def routed_summary(records, epochs):
                          IPCW_C=m['c_index_ipcw'], Brier=m['brier'], IBS_legacy_grid=m['ibs'],
                          AUC_legacy_times=m['iauc'], metric_times=m['metric_times'], errors=m['errors'],
                          finite_edge_audit=m['finite_edge_audit']))
-    first = records[0]
-    return dict(protocol=first['protocol'], plan_sha256=first['plan_sha256'], stage0_sha256=expected,
+        if arm == MIIB_MODEL:
+            rows[-1]['ssl_pretrain'] = report['ssl_pretrain']
+    first = routed_records[0]
+    return dict(**independent, protocol=first['protocol'], plan_sha256=first['plan_sha256'], stage0_sha256=expected,
                 training_sampling_sha256=first['training_sampling_sha256'],
                 training_schedule_sha256=first['training_schedule_sha256'],
                 runtime=first['runtime'], patients=first['patients'], train_fit_patients=first['train_fit_patients'],
