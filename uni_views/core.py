@@ -20,6 +20,8 @@ from PIL import Image, ImageOps
 
 FEATURE_DIM = 1024
 SCHEMA = "uni-full-patch-views-v1"
+INDEPENDENT_D4 = "independent_uniform_v1"
+DISTINCT_D4 = "uniform_distinct_v1"
 
 
 def json_hash(value):
@@ -162,10 +164,24 @@ def validate_geometry(slide, coords, geometry, edge_policy):
             "objective_power": props.get("openslide.objective-power")}
 
 
-def view_codes(seed, slide_id, row):
-    """Independent uniform D4 draws; equal draws are valid and recorded."""
+def view_codes(seed, slide_id, row, distinct_views=False):
+    """Deterministic D4 draws; optionally condition the second code on B != A."""
+    if type(distinct_views) is not bool:
+        raise ValueError("distinct_views must be boolean")
     digest = hashlib.sha256(json.dumps([int(seed), slide_id, int(row)]).encode()).digest()
-    return digest[0] % 8, digest[1] % 8
+    a, b = digest[0] % 8, digest[1] % 8
+    if not distinct_views or a != b:
+        return a, b
+    # Rejection keeps the second code uniform among the other seven. Each
+    # digest byte has exactly 32 representatives for each of the eight codes.
+    candidates = digest[2:]
+    while True:
+        for byte in candidates:
+            b = byte % 8
+            if b != a:
+                return a, b
+        digest = hashlib.sha256(digest).digest()
+        candidates = digest
 
 
 def transform_image(image, code):
@@ -236,17 +252,26 @@ def verify_output(path, expected=None, require_reference=False, allow_pilot=Fals
             stop = min(start + 2048, n)
             if not np.array_equal(row_index[start:stop], np.arange(start, stop, dtype=np.int64)):
                 raise ValueError("Feature rows were reordered or omitted")
-        for name in ("transform_a", "transform_b"):
-            codes = handle[name]
-            index = 0 if name == "transform_a" else 1
-            if codes.shape != (n,):
+        policy = meta.get("d4_sampling_policy", INDEPENDENT_D4)
+        if policy not in (INDEPENDENT_D4, DISTINCT_D4):
+            raise ValueError("Unknown D4 sampling policy in feature file")
+        if expected is not None and expected.get("d4_sampling_policy", policy) != policy:
+            raise ValueError("Resume/source mismatch: d4_sampling_policy")
+        codes_a, codes_b = handle["transform_a"], handle["transform_b"]
+        if codes_a.shape != (n,) or codes_b.shape != (n,):
+            raise ValueError("Transform record does not match the deterministic view recipe")
+        equal_pairs = 0
+        for start in range(0, n, 2048):
+            stop = min(start + 2048, n)
+            expected_codes = np.array(
+                [view_codes(meta["seed"], meta["slide_id"], i, policy == DISTINCT_D4)
+                 for i in range(start, stop)], dtype=np.uint8)
+            a, b = codes_a[start:stop], codes_b[start:stop]
+            if not np.array_equal(a, expected_codes[:, 0]) or not np.array_equal(b, expected_codes[:, 1]):
                 raise ValueError("Transform record does not match the deterministic view recipe")
-            for start in range(0, n, 2048):
-                stop = min(start + 2048, n)
-                expected_codes = [view_codes(meta["seed"], meta["slide_id"], i)[index]
-                                  for i in range(start, stop)]
-                if not np.array_equal(codes[start:stop], expected_codes):
-                    raise ValueError("Transform record does not match the deterministic view recipe")
+            equal_pairs += int(np.count_nonzero(a == b))
+        if meta.get("identical_transform_pairs", equal_pairs) != equal_pairs:
+            raise ValueError("Incorrect identical transform pair count")
         names = ["features_a", "features_b"]
         if require_reference or meta["include_reference"]:
             names.append("features_reference")
@@ -267,10 +292,12 @@ def verify_output(path, expected=None, require_reference=False, allow_pilot=Fals
 
 def extract_slide(item, recipe, encoder, slide_factory, destination, run_sha256,
                   encoder_sha256, seed=17, batch_size=16, include_reference=False,
-                  edge_policy="error"):
+                  edge_policy="error", distinct_views=False):
     """encoder receives a float32 [images,3,224,224] NumPy array, returns [images,1024]."""
     if batch_size < 1:
         raise ValueError("batch_size must be positive")
+    if type(distinct_views) is not bool:
+        raise ValueError("distinct_views must be boolean")
     destination = Path(destination)
     if destination.exists():
         raise FileExistsError(destination)
@@ -290,6 +317,7 @@ def extract_slide(item, recipe, encoder, slide_factory, destination, run_sha256,
                 "encoder_sha256": encoder_sha256, "recipe": recipe,
                 "recipe_sha256": json_hash(recipe), "encoder": "uni_v1",
                 "include_reference": include_reference, "seed": seed,
+                "d4_sampling_policy": DISTINCT_D4 if distinct_views else INDEPENDENT_D4,
                 "edge_policy": edge_policy, "output_coords_sha256": array_hash(coords[:n])}
         temporary = destination.with_name(destination.name + f".partial.{uuid.uuid4().hex}")
         started = time.perf_counter()
@@ -297,7 +325,8 @@ def extract_slide(item, recipe, encoder, slide_factory, destination, run_sha256,
             handle.attrs["complete"] = 0
             handle.create_dataset("coords", data=coords[:n])
             handle.create_dataset("row_index", data=np.arange(n, dtype=np.int64))
-            codes = np.array([view_codes(seed, item["slide_id"], i) for i in range(n)], dtype=np.uint8)
+            codes = np.array([view_codes(seed, item["slide_id"], i, distinct_views)
+                              for i in range(n)], dtype=np.uint8)
             handle.create_dataset("transform_a", data=codes[:, 0])
             handle.create_dataset("transform_b", data=codes[:, 1])
             names = (["features_reference"] if include_reference else []) + ["features_a", "features_b"]

@@ -13,6 +13,7 @@ import numpy as np
 import torch
 
 from cancer_data import load_manifest
+from cancer_parity_bag import BudgetedPatientBag
 from cancer_stream_data import H5PatientBag, load_stream_manifest, stream_cohort_fingerprint
 from test_uni_views import create_cache, write_csv
 from uni_views.cache import load_patient_cache
@@ -32,6 +33,24 @@ def cohort_fixture(root):
 
 
 class CancerStreamDataTest(unittest.TestCase):
+    def test_sampled_cached_views_keep_patch_indices_across_slides_and_padding(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            files = [create_cache(root, name, 'fake')[0].name for name in ('s1', 's2')]
+            cell = json.dumps(files)
+            source = H5PatientBag('fake', cell, root)
+            ref, views, _ = load_patient_cache(cell, root, 'fake', True)
+            names = ('features_reference', 'features_a', 'features_b')
+            for count in (5, 11):
+                bag = BudgetedPatientBag(source, count, 'eval')
+                blocks = [bag.read_block(token, names) for token in bag.blocks(4)]
+                for j, full in enumerate((ref, *views)):
+                    output = torch.cat([block[j] for block in blocks])
+                    np.testing.assert_array_equal(output[:len(bag._rows)], full[bag._rows])
+                    self.assertEqual(output[len(bag._rows):].count_nonzero().item(), 0)
+                with self.assertRaises(ValueError):
+                    bag.read_block(next(bag.blocks(2)), ('features_a', 'features_a'))
+
     def test_ordered_multislide_blocks_equal_eager_loading(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -169,9 +188,10 @@ class CancerStreamDataTest(unittest.TestCase):
             with h5py.File(path, 'r+') as handle:
                 meta = json.loads(handle.attrs['metadata_json'])
                 coords = np.zeros((n, 2), dtype=np.int64)
+                codes = np.asarray([view_codes(meta['seed'], meta['slide_id'], i) for i in range(n)])
+                meta['identical_transform_pairs'] = int(np.count_nonzero(codes[:, 0] == codes[:, 1]))
                 for name, data in (('coords', coords), ('row_index', np.arange(n, dtype=np.int64)),
-                                   ('transform_a', np.array([view_codes(meta['seed'], meta['slide_id'], i)[0] for i in range(n)])),
-                                   ('transform_b', np.array([view_codes(meta['seed'], meta['slide_id'], i)[1] for i in range(n)]))):
+                                   ('transform_a', codes[:, 0]), ('transform_b', codes[:, 1])):
                     del handle[name]
                     handle.create_dataset(name, data=data)
                 for name in ('features_reference', 'features_a', 'features_b'):

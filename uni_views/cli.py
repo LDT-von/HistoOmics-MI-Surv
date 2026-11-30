@@ -10,7 +10,7 @@ import shutil
 import sys
 import time
 
-from .core import (FEATURE_DIM, SCHEMA, extract_slide, file_hash, inspect_slides,
+from .core import (DISTINCT_D4, INDEPENDENT_D4, FEATURE_DIM, SCHEMA, extract_slide, file_hash, inspect_slides,
                    json_hash, load_recipe, load_slides,
                    read_coordinates, validate_geometry, verify_output)
 
@@ -111,6 +111,8 @@ def main(argv=None):
     parser.add_argument("--checkpoint", help="Local UNI v1 pytorch_model.bin; no download")
     parser.add_argument("--out", help="New run directory; --resume verifies existing completed slides")
     parser.add_argument("--seed", type=int, default=17)
+    parser.add_argument("--distinct-views", action="store_true",
+                        help="Sample two distinct D4 transform codes for each aligned patch row")
     parser.add_argument("--batch-size", type=int, default=16, help="Original patches per batch; 2x or 3x images")
     parser.add_argument("--device", default="cpu", help="cpu, cuda:0, cuda:1, ...")
     parser.add_argument("--amp", choices=("none", "float16", "bfloat16"), default="none")
@@ -126,8 +128,10 @@ def main(argv=None):
     items, errors = inspect_slides(slides, args.limit_patches)
     count = sum(s["rows"] for s in items)
     sets = 3 if args.include_reference else 2
+    policy = DISTINCT_D4 if args.distinct_views else INDEPENDENT_D4
     report = {"action": args.action, "schema": SCHEMA, "recipe": recipe, "slides": items,
               "errors": errors, "patches": count, "feature_arrays": sets,
+              "d4_sampling_policy": policy,
               "feature_payload_bytes": count * FEATURE_DIM * 4 * sets,
               "payload_note": "float32 feature arrays only; add HDF5 metadata/coords and temporary headroom",
               "environment": environment()}
@@ -164,6 +168,8 @@ def main(argv=None):
                 "edge_policy": args.edge_policy, "environment": report["environment"],
                 "implementation_sha256": {name: file_hash(Path(__file__).parent / name)
                                           for name in ("cli.py", "core.py")}}
+    if args.distinct_views:
+        contract["d4_sampling_policy"] = policy
     signature = json_hash(contract)
     if args.resume:
         previous = json.loads((destination / "run.json").read_text(encoding="utf-8"))
@@ -185,7 +191,8 @@ def main(argv=None):
             if path.exists():
                 if not args.resume:
                     raise FileExistsError(path)
-                verify_output(path, {**item, "run_sha256": signature}, allow_pilot=True)
+                verify_output(path, {**item, "run_sha256": signature,
+                                     "d4_sampling_policy": policy}, allow_pilot=True)
                 completed.append(item["slide_id"])
             else:
                 pending.append(item)
@@ -199,7 +206,8 @@ def main(argv=None):
             meta = extract_slide(item, recipe, encoder, open_slide,
                          destination / (item["slide_id"] + ".h5"), signature, encoder_sha,
                          seed=args.seed, batch_size=args.batch_size,
-                         include_reference=args.include_reference, edge_policy=args.edge_policy)
+                         include_reference=args.include_reference, edge_policy=args.edge_policy,
+                         distinct_views=args.distinct_views)
             print(json.dumps({"completed": item["slide_id"], "rows": meta["rows"],
                               "seconds": meta["elapsed_seconds"],
                               "images_per_second": meta["images_per_second"]}), flush=True)

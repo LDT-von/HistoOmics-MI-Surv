@@ -6,6 +6,7 @@ throughout forward/backward replay. No complete WSI feature bag is retained.
 """
 import copy
 import csv
+from bisect import bisect_left
 from dataclasses import dataclass
 import hashlib
 import json
@@ -15,7 +16,7 @@ import h5py
 import numpy as np
 import torch
 
-from uni_views.core import FEATURE_DIM, json_hash, verify_output
+from uni_views.core import DISTINCT_D4, FEATURE_DIM, json_hash, verify_output
 from cancer_single_view import PTPatientBag
 
 
@@ -51,6 +52,7 @@ class H5PatientBag:
         if len(set(paths)) != len(paths):
             raise ValueError('Duplicate slide files in a patient bag')
         self.patient_id = patient_id
+        self.distinct_d4_views = True
         slides, provenance, identities, slide_ids, signatures = [], [], set(), set(), set()
         for path in paths:
             before = _stamp(path)
@@ -59,6 +61,7 @@ class H5PatientBag:
                 raise ValueError('Duplicate physical slide files in a patient bag')
             identities.add(identity)
             meta = verify_output(path, require_reference=True)
+            self.distinct_d4_views &= meta.get('d4_sampling_policy') == DISTINCT_D4
             if meta['patient_id'] != patient_id:
                 raise ValueError('Cached slide belongs to a different patient')
             if meta['slide_id'] in slide_ids:
@@ -124,18 +127,53 @@ class H5PatientBag:
             raise ValueError('Nonfinite features in cached block')
         return tuple(torch.from_numpy(array) for array in arrays)
 
+    def read_feature_rows(self, rows, names):
+        """Read the same sorted global patch indices across every requested view."""
+        if (not rows or any(type(row) is not int for row in rows)
+                or rows[0] < 0 or rows[-1] >= self.n_patches
+                or any(a >= b for a, b in zip(rows, rows[1:]))):
+            raise ValueError('Cached patch row indices must be valid and strictly increasing')
+        if (not names or len(set(names)) != len(names)
+                or any(name not in FEATURE_NAMES for name in names)):
+            raise ValueError('Unknown or duplicate cached feature dataset')
+        pieces = [[] for _ in names]
+        offset = 0
+        for slide in self._slides:
+            start = bisect_left(rows, offset)
+            stop = bisect_left(rows, offset + slide.rows, start)
+            if start < stop:
+                if _stamp(slide.path) != slide.stamp:
+                    raise ValueError('Cached feature file changed after verification')
+                with h5py.File(slide.path, 'r') as handle:
+                    for pos in range(start, stop, 512):
+                        indices = np.asarray(rows[pos:min(pos + 512, stop)]) - offset
+                        selection = (slice(indices[0], indices[-1] + 1)
+                                     if indices[-1] - indices[0] + 1 == len(indices) else indices)
+                        for name, chunks in zip(names, pieces):
+                            values = handle[name][selection]
+                            if not np.isfinite(values).all():
+                                raise ValueError('Nonfinite features in sampled cached rows')
+                            chunks.append(torch.from_numpy(values))
+                if _stamp(slide.path) != slide.stamp:
+                    raise ValueError('Cached feature file changed during sampled read')
+            offset += slide.rows
+        return tuple(torch.cat(chunks) for chunks in pieces)
 
-def load_stream_manifest(manifest, path_views='cached_uni', include_test=True, *, train_only=False):
+
+def load_stream_manifest(manifest, path_views='cached_uni', include_test=True, *, train_only=False, test_only=False):
     """Load explicit patient inputs without padding; optionally exclude test I/O.
 
     Test IDs/split names in the CSV are still checked for duplicate identities,
     but their feature/RNA paths and labels are not accessed in validation-only mode.
     train_only additionally excludes validation I/O, and requires include_test=False.
+    test_only reads assets and outcomes only for the explicit test partition.
     """
     if path_views not in ('cached_uni', 'single_view'):
         raise ValueError('Choose cached_uni or single_view for streaming input')
     if type(train_only) is not bool or (train_only and include_test):
         raise ValueError('train_only requires include_test=False')
+    if type(test_only) is not bool or (test_only and (train_only or not include_test)):
+        raise ValueError('test_only requires include_test=True and train_only=False')
     feature_column = 'wsi_h5' if path_views == 'cached_uni' else 'wsi_pt'
     bag_class = H5PatientBag if path_views == 'cached_uni' else PTPatientBag
     path = Path(manifest).resolve()
@@ -147,7 +185,12 @@ def load_stream_manifest(manifest, path_views='cached_uni', include_test=True, *
         rows = list(reader)
     if not rows:
         raise ValueError('Manifest is empty')
-    requested = ('train',) if train_only else (('train', 'val', 'test') if include_test else ('train', 'val'))
+    if test_only:
+        requested = ('test',)
+    elif train_only:
+        requested = ('train',)
+    else:
+        requested = ('train', 'val', 'test') if include_test else ('train', 'val')
     groups = {split: [] for split in requested}
     seen_ids, seen_slides, seen_paths, seen_files, signatures = set(), set(), set(), set(), set()
     gene_dim = None

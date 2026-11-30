@@ -269,7 +269,8 @@ def _pathology_only_reference_regions(model, bag, chunk_size, replay):
 
 def pathway_stream_forward(model, bags, rna, chunk_size=2048, view_source='feature_noise',
                            include_views=False, include_patch=False, rna_views=None,
-                           feature_noise=.05, view_seed=0, checkpoint_chunks=True):
+                           feature_noise=.05, view_seed=0, checkpoint_chunks=True, *,
+                           include_pairing_details=False):
     if (type(chunk_size) is not int or chunk_size < 1 or not bags or rna.ndim != 2
             or len(bags) != len(rna) or view_source not in ('feature_noise', 'image_d4')):
         raise ValueError('Expected valid view source, positive chunk size, and one RNA row per patient')
@@ -307,7 +308,16 @@ def pathway_stream_forward(model, bags, rna, chunk_size=2048, view_source='featu
     # default.  These regions use learned pathology-only queries and do not
     # read this patient's RNA during their forward pass.
     independent_prediction = getattr(model, 'prediction_with_pathology_regions', None)
-    if independent_prediction is None:
+    decomposition = getattr(model, 'decomposition', 'fixed')
+    if include_pairing_details:
+        if decomposition != 'calibrated':
+            raise ValueError('Pairing details require a calibrated Dense model')
+        logits, interaction, pairing = model.prediction_with_pairing_support(
+            global_path, global_rna, matched_path, tokens, bags, include_details=True)
+    elif decomposition != 'fixed':
+        logits, interaction, pairing = model.prediction_with_pairing_support(
+            global_path, global_rna, matched_path, tokens, bags)
+    elif independent_prediction is None:
         logits, interaction = model.prediction(global_path, global_rna, matched_path, tokens)
     else:
         regions = torch.stack([_pathology_only_reference_regions(model, bag, chunk_size, checkpoint_chunks)
@@ -316,7 +326,9 @@ def pathway_stream_forward(model, bags, rna, chunk_size=2048, view_source='featu
     output = {'log_rates': logits, 'interaction_logits': interaction,
               'path_hidden': global_path, 'rna_hidden': global_rna,
               'matched_path': matched_path, 'rna_pathways': tokens}
-    if independent_prediction is not None:
+    if decomposition != 'fixed':
+        output['pairing_support'] = pairing
+    elif independent_prediction is not None:
         output['independent_pathology_regions'] = regions
     match_entropy = torch.stack([h[1+k:1+2*k] for h in entropies])
     normalizers = match_entropy.new_tensor([math.log(b.n_patches) if b.n_patches > 1 else 1. for b in bags])[:, None]
@@ -378,6 +390,15 @@ def pathway_objective(model, batch, starts, cfg, chunk_size, view_source, view_s
              'interaction_contribution_abs_mean': (cfg.interaction_strength*output['interaction_logits']).detach().abs().mean().item(),
              'matching_normalized_entropy_mean': output['matching_normalized_entropy'].mean().item(),
              'matching_max_weight_mean': output['matching_max_weight'].mean().item()}
+    if 'pairing_support' in output:
+        pairing = output['pairing_support']
+        gate = pairing['gate']
+        stats['pairing_support'] = {'mean_gate': gate.mean().item(),
+                                    'positive_fraction': (gate > 0).float().mean().item()}
+        if 'background' in pairing:
+            stats['pairing_support'].update(observed_mean=pairing['observed'].mean().item(),
+                                            background_mean=pairing['background'].mean().item(),
+                                            patients_with_reference=int((pairing['reference_count'] > 0).sum()))
     if use_views:
         aux = output['auxiliary']
         for name, x, y, target in (

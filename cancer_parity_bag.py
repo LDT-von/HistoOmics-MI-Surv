@@ -35,6 +35,7 @@ class BudgetedPatientBag:
         self.patient_id = source.patient_id
         self.feature_dim = source.feature_dim
         self.view_source = getattr(source, 'view_source', 'single_view')
+        self.distinct_d4_views = getattr(source, 'distinct_d4_views', False)
         self.num_patches = num_patches
         self.mode = mode
         self._offsets = self._slide_offsets()
@@ -83,8 +84,14 @@ class BudgetedPatientBag:
             yield ('<parity-budget>', start, min(start + chunk_size, self.num_patches))
 
     def read_block(self, token, names):
-        if not isinstance(names, (tuple, list)) or tuple(names) != ('features_reference',):
+        if not isinstance(names, (tuple, list)) or not names:
+            raise ValueError('Explicit feature datasets are required')
+        cached = self.view_source == 'cached_uni'
+        if not cached and tuple(names) != ('features_reference',):
             raise ValueError('Budgeted single-view features have reference only')
+        if cached and (len(set(names)) != len(names) or
+                       any(n not in ('features_reference', 'features_a', 'features_b') for n in names)):
+            raise ValueError('Unknown or duplicate cached feature dataset')
         if not isinstance(token, tuple) or len(token) != 3:
             raise ValueError('A block token must be a (path,start,stop) tuple')
         path, start, stop = token
@@ -93,14 +100,22 @@ class BudgetedPatientBag:
         if type(start) is not int or type(stop) is not int or not 0 <= start < stop <= self.num_patches:
             raise ValueError('Invalid block row range')
         real_stop = min(stop, len(self._rows))
-        pieces = []
+        pieces = [[] for _ in names]
         if start < real_stop:
-            reader = getattr(self._source, 'read_rows', None)
-            if reader is None:
-                raise ValueError('The source bag does not support batched row reads')
-            pieces.append(reader(self._rows[start:real_stop]))
+            rows = self._rows[start:real_stop]
+            if cached:
+                selected = self._source.read_feature_rows(rows, names)
+            else:
+                reader = getattr(self._source, 'read_rows', None)
+                if reader is None:
+                    raise ValueError('The source bag does not support batched row reads')
+                selected = (reader(rows),)
+            for chunks, values in zip(pieces, selected):
+                chunks.append(values)
         padding_start = max(start, real_stop)
         if padding_start < stop:
             # The reference pads a short patient bag with zero feature rows.
-            pieces.append(torch.zeros((stop-padding_start, self.feature_dim), dtype=torch.float32))
-        return (torch.cat(pieces, dim=0),)
+            for chunks in pieces:
+                dtype = chunks[0].dtype if chunks else torch.float32
+                chunks.append(torch.zeros((stop-padding_start, self.feature_dim), dtype=dtype))
+        return tuple(torch.cat(chunks, dim=0) for chunks in pieces)

@@ -107,13 +107,15 @@ def _match_info(indices, source_count, target_count):
 
 
 def dense_token_objective(path_features, rna_features, path_projected, rna_projected,
-                          common_dim, *, match_chunk_size=256, eps=1e-4, off_weight=.005):
+                          common_dim, *, match_chunk_size=256, eps=1e-4, off_weight=.005,
+                          aligned_within=False):
     """Return four raw losses and diagnostics for a single patient's two views.
 
     Inputs are tuples of two [tokens, D] matrices. Each modality's feature and
     projected rows must refer to the same tokens, but view sizes may differ.
     Within-modality matching uses backbone features A->B, followed by a full-Z
-    BT penalty. Cross-modality matching uses shared projected coordinates and
+    BT penalty, or uses known row pairs when aligned_within is set.
+    Cross-modality matching uses shared projected coordinates and
     averages all four pathology/RNA view combinations. Cross blocks Csu/Cus
     are not directly penalized, following the shared/specific formulation.
     """
@@ -134,11 +136,18 @@ def dense_token_objective(path_features, rna_features, path_projected, rna_proje
     losses, within = {}, {}
     for name, features, projected in (('path', path_features, path_projected),
                                       ('rna', rna_features, rna_projected)):
-        indices = chunked_cosine_nearest_neighbor(*features, chunk_size=match_chunk_size)
+        if aligned_within:
+            if len(features[0]) != len(features[1]):
+                raise ValueError('Aligned views must have the same number of token rows')
+            indices = torch.arange(len(features[0]), device=features[0].device)
+        else:
+            indices = chunked_cosine_nearest_neighbor(*features, chunk_size=match_chunk_size)
         term, diag = token_correlation_penalty(projected[0], projected[1].index_select(0, indices),
                                               1, eps=eps, off_weight=off_weight)
         losses[f'dense_{name}_within'] = term
         within[name] = {**_match_info(indices, len(features[0]), len(features[1])), **diag}
+        if aligned_within:
+            within[name].update(direction='aligned_rows', many_to_one_allowed=False)
     cross, common, unique = [], [], []
     for pview in range(2):
         for rview in range(2):

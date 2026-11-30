@@ -256,6 +256,57 @@ class UNIViewsTest(unittest.TestCase):
                     cli.main(args+['--resume'])
             self.assertFalse((root/'output'/'.extract.lock').exists())
 
+    def test_legacy_independent_cache_with_matching_transform_codes_is_readable(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output, _ = create_cache(Path(temp))
+            with h5py.File(output, 'r+') as handle:
+                meta = json.loads(handle.attrs['metadata_json'])
+                self.assertEqual(meta.pop('d4_sampling_policy'), core.INDEPENDENT_D4)
+                self.assertEqual(meta.pop('identical_transform_pairs'), 1)
+                handle.attrs['metadata_json'] = json.dumps(meta)
+                np.testing.assert_array_equal(handle['transform_a'][:], [5, 0, 2, 3])
+                np.testing.assert_array_equal(handle['transform_b'][:], [7, 3, 2, 4])
+            independent = dict(meta, d4_sampling_policy=core.INDEPENDENT_D4)
+            self.assertEqual(verify_output(output, independent)['rows'], 4)
+            with self.assertRaisesRegex(ValueError, 'd4_sampling_policy'):
+                verify_output(output, dict(meta, d4_sampling_policy=core.DISTINCT_D4))
+
+    def test_distinct_views_cli_extract_resume_and_verify_transform_codes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest = root / 'slides.csv'
+            write_csv(manifest, [fixture(root)])
+            weights = root / 'fake.bin'
+            weights.write_bytes(b'synthetic encoder')
+            destination = root / 'output'
+            args = ['extract', '--manifest', str(manifest), '--recipe',
+                    str(Path(__file__).parent / 'uni_views' / 'recipe_uni_v1.json'),
+                    '--checkpoint', str(weights), '--out', str(destination)]
+            strict = args + ['--distinct-views']
+            with (patch.object(cli, 'open_slide', side_effect=FakeSlide),
+                  patch.object(cli, 'FrozenUNI', return_value=FakeEncoder()) as model,
+                  patch.object(cli, 'runtime_check', return_value={'test': 'synthetic'}),
+                  contextlib.redirect_stdout(io.StringIO())):
+                self.assertEqual(cli.main(strict), 0)
+                self.assertEqual(cli.main(strict + ['--resume']), 0)
+                self.assertEqual(model.call_count, 1)
+                with self.assertRaisesRegex(ValueError, 'Resume contract'):
+                    cli.main(args + ['--resume'])
+            path = destination / 'slide0.h5'
+            meta = verify_output(path)
+            self.assertEqual(meta['d4_sampling_policy'], core.DISTINCT_D4)
+            self.assertEqual(meta['identical_transform_pairs'], 0)
+            with h5py.File(path, 'r+') as handle:
+                # Seed 17, row 2 collides under independent D4 and uses code 1 on redraw.
+                np.testing.assert_array_equal(handle['transform_a'][:], [5, 0, 2, 3])
+                np.testing.assert_array_equal(handle['transform_b'][:], [7, 3, 1, 4])
+                original = read_patch(FakeSlide('fake'), handle['coords'][2], 4)
+                tensor = pixel_tensor_array(transform_image(original, 1), RECIPE)
+                np.testing.assert_array_equal(handle['features_b'][2], FakeEncoder()(tensor[None])[0])
+                handle['transform_b'][2] = 2
+            with self.assertRaisesRegex(ValueError, 'Transform record'):
+                verify_output(path)
+
     def test_doctor_checks_headers_without_pixels_or_model(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
