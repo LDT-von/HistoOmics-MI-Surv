@@ -25,7 +25,7 @@ ROUTED_SETTINGS = dict(ru_epochs=5, teacher_epochs=5, donors=8, beta=.2, hidden=
                        selection='prespecified_last',
                        continuation_aux_view_seed='seed * 1000 + ru_warmup_epochs + epoch',
                        scheduler='none; fresh constant-rate AdamW for each training stage',
-                       continuation_patch_policy='fixed evenly spaced evaluation rows for all three arms')
+                       continuation_patch_policy='fixed evenly spaced evaluation rows for all four arms')
 PATH_VIEW_NOTE = 'feature_noise perturbs encoded UNI patch features. No image-space D4 views are used.'
 RU_OBJECTIVE_NOTE = ('Shared R/U initialization uses patientwise NLL plus eight auxiliary losses. '
                      'R/U + auxiliary keeps that objective, while R/U NLL uses NLL alone. '
@@ -75,7 +75,11 @@ def fit_baseline(model, rows_for_epoch, train, settings, likelihood, *, auxiliar
         print(json.dumps({'stage': 'ru_warmup' if warmup else 'ru_continuation', **row}), flush=True)
     model.zero_grad(set_to_none=True)
     model.eval()
-    return history, sorted(gradient_parameters)
+    # The number of updated parameter TENSORS and the number of updated scalar
+    # parameters are different quantities and are reported separately.
+    updated = dict(model.named_parameters())
+    gradient_scalars = sum(updated[name].numel() for name in gradient_parameters)
+    return history, sorted(gradient_parameters), gradient_scalars
 
 
 def run_routed(plan, plan_sha, arm, destination, device, runtime, smoke, stage0, stage0_sha,
@@ -152,8 +156,8 @@ def run_routed(plan, plan_sha, arm, destination, device, runtime, smoke, stage0,
     if arm == ROUTED_STAGE0:
         baseline.rna_noise_mask.copy_(scaler['rna_mask'])
         baseline.set_reference(transform_rna(donors, scaler), donor_ids)
-        ru_history, ru_parameters = fit_baseline(baseline, schedule(ru_epochs), train, settings,
-                                                  likelihood, auxiliary=True, warmup=True)
+        ru_history, ru_parameters, ru_scalars = fit_baseline(
+            baseline, schedule(ru_epochs), train, settings, likelihood, auxiliary=True, warmup=True)
         baseline.requires_grad_(False)
         torch.manual_seed(seed + 1)
         teacher = RoutedSynergy(**student_kwargs).to(device)
@@ -178,8 +182,9 @@ def run_routed(plan, plan_sha, arm, destination, device, runtime, smoke, stage0,
         save_predictions(destination / 'val_predictions_ru_warmup.csv', cohort['val']['ids'], warmup_survival)
         result = dict(**contract, model_id=arm, stage0_sha256=digest(path), teacher=teacher_info,
                       ru_warmup_validation=warmup_metrics, ru_warmup_history=ru_history,
-                      ru_warmup_parameters=ru_parameters, path_view_note=PATH_VIEW_NOTE,
-                      ru_objective_note=RU_OBJECTIVE_NOTE)
+                      ru_warmup_parameters=ru_parameters, ru_warmup_updated_parameter_tensors=len(ru_parameters),
+                      ru_warmup_updated_scalar_parameters=ru_scalars,
+                      path_view_note=PATH_VIEW_NOTE, ru_objective_note=RU_OBJECTIVE_NOTE)
         write_new(destination / 'stage0.json', result)
         return result
 
@@ -197,8 +202,8 @@ def run_routed(plan, plan_sha, arm, destination, device, runtime, smoke, stage0,
     train['bags'] = fixed
     if arm in ('routed_ru_nll', 'routed_ru_aux'):
         auxiliary = arm == 'routed_ru_aux'
-        history, parameters = fit_baseline(baseline, continuation, train, settings, likelihood,
-                                           auxiliary=auxiliary, epoch_offset=ru_epochs)
+        history, parameters, scalars = fit_baseline(baseline, continuation, train, settings, likelihood,
+                                                    auxiliary=auxiliary, epoch_offset=ru_epochs)
         objective = 'patientwise NLL + 8 auxiliary losses' if auxiliary else 'patientwise NLL'
     else:
         baseline.requires_grad_(False).eval()
@@ -218,6 +223,7 @@ def run_routed(plan, plan_sha, arm, destination, device, runtime, smoke, stage0,
             raise RuntimeError('Frozen R/U or teacher state changed during student training')
         head_state = head.state_dict()
         parameters = [f'student.{name}' for name, _ in head.named_parameters()]
+        scalars = sum(p.numel() for p in head.parameters())
         objective = 'patientwise NLL + MIIB' if miib else 'patientwise NLL'
     if [row['batches'] for row in history] != [len(b) for b in continuation]:
         raise RuntimeError('Routed arm did not consume the locked optimizer-step budget')
@@ -236,6 +242,7 @@ def run_routed(plan, plan_sha, arm, destination, device, runtime, smoke, stage0,
                   stage0_path=str(stage0), stage0_sha256=stage0_sha, start_ru_state_sha256=baseline_hash,
                   optimizer_steps=sum(row['batches'] for row in history), training_objective=objective,
                   gradient_parameter_names=parameters, updated_parameter_tensors=len(parameters),
+                  updated_scalar_parameters=scalars,
                   teacher=shared['teacher'],
                   ru_warmup_validation=shared['ru_warmup_validation'],
                   patients=plan['inputs']['patients'], events=plan['inputs']['events'],
@@ -267,6 +274,10 @@ def routed_summary(records, epochs):
     by_arm = {r['model_id']: r for r in records}
     ru_c = by_arm['routed_ru_nll']['last_validation']['c_index']
     ru_aux_c = by_arm['routed_ru_aux']['last_validation']['c_index']
+    miib_c = by_arm['routed_s_miib']['last_validation']['c_index']
+    s_nll_c = by_arm['routed_s_nll']['last_validation']['c_index']
+    miib_nll = by_arm['routed_s_miib']['last_validation']['validation_nll']
+    s_nll_nll = by_arm['routed_s_nll']['last_validation']['validation_nll']
     rows = []
     for arm in ROUTED_MODELS:
         report = by_arm[arm]
@@ -277,6 +288,7 @@ def routed_summary(records, epochs):
                          optimizer_steps=report['optimizer_steps'], training_objective=report['training_objective'],
                          gradient_parameter_names=report['gradient_parameter_names'],
                          updated_parameter_tensors=report['updated_parameter_tensors'],
+                         updated_scalar_parameters=report['updated_scalar_parameters'],
                          IPCW_C=m['c_index_ipcw'], Brier=m['brier'], IBS_legacy_grid=m['ibs'],
                          AUC_legacy_times=m['iauc'], metric_times=m['metric_times'], errors=m['errors'],
                          finite_edge_audit=m['finite_edge_audit']))
@@ -289,9 +301,34 @@ def routed_summary(records, epochs):
                 ru_warmup_validation=first['ru_warmup_validation'], selection=ROUTED_SETTINGS['selection'],
                 path_view_note=PATH_VIEW_NOTE, ru_objective_note=RU_OBJECTIVE_NOTE,
                 primary_comparison=dict(model='routed_s_miib', reference='routed_ru_aux',
-                                        delta_Harrell_C=by_arm['routed_s_miib']['last_validation']['c_index']
-                                        - ru_aux_c),
+                                        delta_Harrell_C=miib_c - ru_aux_c,
+                                        delta_validation_nll=miib_nll
+                                        - by_arm['routed_ru_aux']['last_validation']['validation_nll'],
+                                        note='Equal continuation steps. The freezing strategy differs here: '
+                                             'S-MIIB keeps the R/U encoder frozen and learns only the '
+                                             'synergy head, whereas routed_ru_aux keeps training the R/U '
+                                             'encoder with the eight stage-0 auxiliary losses and the NLL. '
+                                             'The teacher adds a shared extra cost that is reported '
+                                             'separately and is not part of this difference.'),
+                direct_student_comparison=dict(model='routed_s_miib', reference='routed_s_nll',
+                                               delta_Harrell_C=miib_c - s_nll_c,
+                                               delta_validation_nll=miib_nll - s_nll_nll,
+                                               shared_start='identical frozen R/U checkpoint, identical '
+                                                            'synergy head architecture and identical '
+                                                            'student initialization',
+                                               note='S-MIIB and S-NLL use the same synergy head architecture, '
+                                                    'the same student initialization and the same frozen R/U. '
+                                                    'S-MIIB adds teacher alignment, HSIC and entropy on top '
+                                                    'of the NLL. This direct contrast measures the combined '
+                                                    'increment of those three objectives and cannot separate '
+                                                    'the contribution of any single one.'),
                 patch_policy=ROUTED_SETTINGS['continuation_patch_policy'],
                 scope='Single previously inspected development validation split. '
                       'The comparison estimates the routed training package at matched continuation steps. '
-                      'The teacher is a shared additional cost. S-NLL has zero MIIB weights and does not query the teacher.')
+                      'The teacher is a shared additional cost. S-NLL has zero MIIB weights and does not query the teacher. '
+                      'The R/U arms differ from the stage-0 objective: routed_ru_nll continues with the '
+                      'patientwise NLL alone, whereas routed_ru_aux keeps the eight stage-0 auxiliary '
+                      'weights. The two are reported as separate continuations of the same starting point. '
+                      'direct_student_comparison isolates the three MIIB objectives only, because the two '
+                      'students share the head architecture, the initialization and the frozen R/U. '
+                      'primary_comparison additionally contrasts a frozen encoder with a trained one.')

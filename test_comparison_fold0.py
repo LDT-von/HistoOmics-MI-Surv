@@ -131,10 +131,34 @@ class Fold0ComparisonTest(unittest.TestCase):
                 self.assertAlmostEqual(row['delta_Harrell_C_vs_RU_aux'],
                                        row['Harrell_C'] - result['rows'][-1]['Harrell_C'])
                 self.assertEqual(row['updated_parameter_tensors'], len(row['gradient_parameter_names']))
+                # The tensor count and the scalar count are different quantities.
+                self.assertGreater(row['updated_scalar_parameters'], 0)
+                self.assertNotEqual(row['updated_parameter_tensors'], row['updated_scalar_parameters'])
             self.assertEqual([r['model_id'] for r in reports], [ru, s_nll, s_miib, ru_aux])
             self.assertEqual(result['primary_comparison']['reference'], ru_aux)
             self.assertAlmostEqual(result['primary_comparison']['delta_Harrell_C'],
                                    result['rows'][2]['delta_Harrell_C_vs_RU_aux'])
+            self.assertAlmostEqual(result['primary_comparison']['delta_validation_nll'],
+                                   result['rows'][2]['NLL'] - result['rows'][-1]['NLL'])
+            # The direct student comparison is the shared frozen start with and without MIIB.
+            self.assertEqual(result['direct_student_comparison']['reference'], s_nll)
+            self.assertAlmostEqual(result['direct_student_comparison']['delta_Harrell_C'],
+                                   result['rows'][2]['Harrell_C'] - result['rows'][1]['Harrell_C'])
+            self.assertAlmostEqual(result['direct_student_comparison']['delta_validation_nll'],
+                                   result['rows'][2]['NLL'] - result['rows'][1]['NLL'])
+            # The direct contrast isolates the three MIIB objectives: the head, the
+            # initialization and the frozen R/U are shared, so only the objectives differ.
+            direct_note = result['direct_student_comparison']['note']
+            self.assertIn('same synergy head architecture', direct_note)
+            self.assertIn('cannot separate', direct_note)
+            self.assertNotIn('freezing and objective all differ', direct_note)
+            # The freezing strategy belongs to the primary comparison instead.
+            self.assertIn('freezing strategy differs', result['primary_comparison']['note'])
+            # The two R/U continuations update the same encoder and differ only in objective.
+            self.assertEqual(result['rows'][0]['updated_parameter_tensors'],
+                             result['rows'][-1]['updated_parameter_tensors'])
+            self.assertIn('8 auxiliary losses', result['rows'][-1]['training_objective'])
+            self.assertEqual(result['rows'][0]['training_objective'], 'patientwise NLL')
             for epoch, row in enumerate(reports[-1]['history'], 1):
                 self.assertEqual(row['auxiliary_view_seed'], 3005 + epoch)
                 self.assertEqual(set(row['auxiliary_terms']), set(compare.ROUTED_SETTINGS['ru_auxiliary_weights']))
@@ -160,6 +184,45 @@ class Fold0ComparisonTest(unittest.TestCase):
                 handle.write(b'changed')
             with self.assertRaisesRegex(ValueError, 'no longer matches'):
                 compare.summarize(dirs, self.root / 'tampered.json')
+
+    def test_ru_aux_continuation_keeps_the_stage0_auxiliary_objective(self):
+        """The auxiliary-preserving R/U arm must actually use the eight losses."""
+        with (patch.dict(compare.SETTINGS, num_patches=64, patch_chunk_size=64),
+              patch.dict(compare.ROUTED_SETTINGS, donors=3), redirect_stdout(io.StringIO())):
+            plan, sha = self.plan()
+            stage_dir = self.root / 'stage0'
+            shared = compare.run_model(plan, sha, compare.ROUTED_STAGE0, stage_dir)
+            checkpoint_path = stage_dir / 'checkpoint.pt'
+            stage = dict(stage0=checkpoint_path, stage0_sha256=shared['stage0_sha256'])
+            aux = compare.run_model(plan, sha, 'routed_ru_aux', self.root / 'ru_aux', **stage)
+            plain = compare.run_model(plan, sha, 'routed_ru_nll', self.root / 'ru_nll', **stage)
+
+            # Both continuations start from the identical stage-0 weights.
+            self.assertEqual(aux['start_ru_state_sha256'], plain['start_ru_state_sha256'])
+            self.assertEqual(aux['optimizer_steps'], plain['optimizer_steps'])
+            self.assertEqual(aux['training_schedule_sha256'], plain['training_schedule_sha256'])
+            self.assertEqual(aux['training_sampling_sha256'], plain['training_sampling_sha256'])
+
+            # The auxiliary arm reports the eight weighted losses; the plain arm does not.
+            expected = set(compare.ROUTED_SETTINGS['ru_auxiliary_weights'])
+            self.assertEqual(set(aux['history'][0]['auxiliary_terms']), expected)
+            self.assertNotIn('auxiliary_terms', plain['history'][0])
+            self.assertEqual(aux['history'][0]['auxiliary_view_seed'],
+                             compare.SETTINGS['seed'] * 1000 + compare.ROUTED_SETTINGS['ru_epochs'] + 1)
+            self.assertTrue(all(value >= 0 for value in aux['history'][0]['auxiliary_terms'].values()))
+
+            # The auxiliary weights are the stage-0 weights, not rescaled ones.
+            self.assertEqual(aux['routed_settings']['ru_auxiliary_weights'],
+                             compare.ROUTED_SETTINGS['ru_auxiliary_weights'])
+            # The two continuations diverge because their objectives differ.
+            aux_state = torch.load(self.root / 'ru_aux' / 'checkpoint_last.pt',
+                                   weights_only=True, map_location='cpu')['model_state']
+            plain_state = torch.load(self.root / 'ru_nll' / 'checkpoint_last.pt',
+                                     weights_only=True, map_location='cpu')['model_state']
+            self.assertTrue(any(not torch.equal(aux_state[k], v)
+                                for k, v in plain_state.items() if torch.is_tensor(v)))
+            self.assertEqual(aux['updated_parameter_tensors'], plain['updated_parameter_tensors'])
+            self.assertEqual(aux['updated_scalar_parameters'], plain['updated_scalar_parameters'])
 
     def test_test_rows_rejected_before_opening_missing_feature(self):
         with self.manifest.open('a', encoding='utf-8') as handle:

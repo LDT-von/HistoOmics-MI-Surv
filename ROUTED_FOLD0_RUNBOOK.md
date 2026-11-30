@@ -54,7 +54,10 @@ stage-0、患者批次及调度哈希。单臂失败后保留原输出，换一�
 - 四臂使用 V2 plan 的分箱和同一评估口径，在第 30 轮 checkpoint 上报告 Harrell C、
   逐患者 NLL 和相对两条 R/U 对照的 ΔC。`primary_comparison` 记录 S-MIIB 对
   `routed_ru_aux` 的主比较，`delta_Harrell_C_vs_RU_aux` 记录各臂相对后者的 ΔC。
-  `delta_Harrell_C_vs_RU` 继续以 `routed_ru_nll` 为基准。`updated_parameter_tensors`
-  记录参与更新的参数张量数。汇总单列 teacher 的额外步数和耗时。
+  `delta_Harrell_C_vs_RU` 继续以 `routed_ru_nll` 为基准。`direct_student_comparison`
+  记录 S-MIIB 对 S-NLL 的直接比较（共享冻结 R/U 与学生初始权重）。
+  `updated_parameter_tensors` 是参与更新的参数张量数，`updated_scalar_parameters`
+  是参与更新的标量参数个数（`numel()`），两者是不同的量。汇总单列 teacher 的
+  额外步数和耗时。
 - 77 名验证患者此前已用于开发。结果用于评估同等续训步数下的训练方案差异。
   Teacher、冻结策略和训练目标的差异限制了对协同头的单独归因。
