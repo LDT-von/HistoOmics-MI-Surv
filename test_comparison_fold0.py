@@ -136,6 +136,51 @@ class Fold0ComparisonTest(unittest.TestCase):
                 for got, want in zip(torch.autograd.grad(actual, inputs), torch.autograd.grad(expected, inputs)):
                     torch.testing.assert_close(got, want, rtol=1e-10, atol=1e-10)
 
+    def test_four_arm_epoch_curves_preserve_last_and_save_the_selected_weights(self):
+        with (patch.dict(compare.SETTINGS, epochs=2, num_patches=32, patch_chunk_size=32),
+              patch.dict(compare.ROUTED_SETTINGS, donors=3, ru_epochs=1, teacher_epochs=1),
+              redirect_stdout(io.StringIO())):
+            ordinary, ordinary_sha = self.plan()
+            curve_plan = self.root / 'curve_plan.json'
+            compare.write_new(curve_plan, compare.make_plan(
+                self.manifest, self.reference, self.ref_run, routed_validation_curves=True))
+            curve_sha = compare.digest(curve_plan)
+            with self.assertRaisesRegex(ValueError, 'four-arm'):
+                compare.run_model(curve_plan, curve_sha, compare.MIIB_MODEL, self.root / 'fifth')
+            def initialization(plan, sha, folder):
+                dest = self.root / folder
+                result = compare.run_model(plan, sha, compare.ROUTED_STAGE0, dest)
+                return dict(stage0=dest / 'checkpoint.pt', stage0_sha256=result['stage0_sha256'])
+
+            initial = initialization(curve_plan, curve_sha, 'curve_start')
+            ordinary_initial = initialization(ordinary, ordinary_sha, 'ordinary_start')
+            dirs = []
+            for arm in compare.ROUTED_MODELS:
+                dest = self.root / arm
+                dirs.append(dest)
+                report = compare.run_model(curve_plan, curve_sha, arm, dest, **initial)
+                points = report['validation_curve']
+                self.assertEqual([p['epoch'] for p in points], [1, 2])
+                for filename, point in (
+                    ('checkpoint_best_c.pt', max(points, key=lambda p: p['Harrell_C'])),
+                    ('checkpoint_min_nll.pt', min(points, key=lambda p: p['NLL'])),
+                ):
+                    saved = torch.load(dest / filename, weights_only=True)
+                    self.assertEqual(saved['epoch'], point['epoch'])
+                    self.assertEqual(saved['validation_point'], point)
+                    self.assertEqual(saved['stage0_sha256'], initial['stage0_sha256'])
+                if arm in ('routed_ru_aux', 'routed_s_miib'):
+                    control_dest = self.root / (arm + '_last_only')
+                    control = compare.run_model(ordinary, ordinary_sha, arm, control_dest, **ordinary_initial)
+                    self.assertEqual(control['last_validation'], report['last_validation'])
+                    self.assertEqual(control['training_schedule_sha256'], report['training_schedule_sha256'])
+                    self.assertEqual((dest / 'val_predictions_last.csv').read_bytes(),
+                                     (control_dest / 'val_predictions_last.csv').read_bytes())
+            summary = compare.summarize(dirs, self.root / 'summary.json')
+            self.assertEqual(len(summary['epoch_validation']['peaks']), 4)
+            self.assertTrue(all(row['epoch'] == 2 for row in summary['rows']))
+            self.assertTrue((self.root / 'summary_curves.png').is_file())
+
     def test_routed_continuations_share_stage0_and_use_final_epoch(self):
         with (patch.dict(compare.SETTINGS, num_patches=64, patch_chunk_size=64),
               patch.dict(compare.ROUTED_SETTINGS, donors=3),

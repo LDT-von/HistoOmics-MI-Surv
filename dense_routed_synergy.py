@@ -93,7 +93,7 @@ def routed_head_objective(head, batch, *, survival_loss, stage, teacher=None,
 
 
 def fit_routed_head(head, batches_for_epoch, *, epochs, lr, survival_loss, stage,
-                    teacher=None, weights=DEFAULT_SYNERGY_WEIGHTS, weight_decay=.0005):
+                    teacher=None, weights=DEFAULT_SYNERGY_WEIGHTS, weight_decay=.0005, after_epoch=None):
     """Fit one head. The caller supplies matched, 1-based epoch batches of frozen inputs."""
     if epochs < 1:
         raise ValueError('A routed training stage needs at least one epoch')
@@ -128,6 +128,8 @@ def fit_routed_head(head, batches_for_epoch, *, epochs, lr, survival_loss, stage
         history.append({'epoch': epoch, 'stage': stage, 'patients': patients, 'batches': batches,
                         'hsic_valid_patients': hsic_patients, 'entropy_valid_patients': entropy_patients,
                         **{key: total / patients for key, total in totals.items()}})
+        if after_epoch is not None:
+            after_epoch(epoch)
     optimizer.zero_grad(set_to_none=True)
     head.eval()
     if stage == 'teacher':

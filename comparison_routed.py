@@ -12,8 +12,9 @@ from cancer_parity_bag import BudgetedPatientBag
 from cancer_pathway_stream import patient_batches
 from cancer_rna import fit_rna_scaler, transform_rna
 from comparison_miib import MIIB_MODEL, MIIB_SETTINGS, fit_miib
+from comparison_routed_curves import summarize_curves
 from dense_routed_baseline import ROUTED_LOSS_WEIGHTS, RoutedBaseline, baseline_objective
-from dense_routed_runner import _encode, _state_digest, replay_routed, reserve_routed_reference
+from dense_routed_runner import _encode, _prediction, _state_digest, replay_routed, reserve_routed_reference
 from dense_routed_synergy import DEFAULT_SYNERGY_WEIGHTS, RoutedSynergy, fit_routed_head
 from parity_checkpoint_controls import INPUT_CONTROL_VERSION
 
@@ -34,7 +35,7 @@ RU_OBJECTIVE_NOTE = ('Shared R/U initialization uses patientwise NLL plus eight 
 
 
 def fit_baseline(model, rows_for_epoch, train, settings, likelihood, *, auxiliary, warmup=False,
-                 epoch_offset=0):
+                 epoch_offset=0, after_epoch=None):
     optimizer = torch.optim.AdamW(model.parameters(), lr=settings['lr'],
                                   weight_decay=settings['weight_decay'])
     model.train()
@@ -73,6 +74,8 @@ def fit_baseline(model, rows_for_epoch, train, settings, likelihood, *, auxiliar
             row['auxiliary_view_seed'] = seed
             row['auxiliary_terms'] = {name: total / len(train['rna']) for name, total in auxiliary_sums.items()}
         history.append(row)
+        if after_epoch is not None:
+            after_epoch(epoch)
         print(json.dumps({'stage': 'ru_warmup' if warmup else 'ru_continuation', **row}), flush=True)
     model.zero_grad(set_to_none=True)
     model.eval()
@@ -227,12 +230,59 @@ def run_routed(plan, plan_sha, arm, destination, device, runtime, smoke, stage0,
         raise ValueError('Shared stage-0 checkpoint differs from this plan, runtime, cohort or schedule')
     baseline.load_state_dict(shared['model_state'], strict=True)
     baseline_hash = _state_digest(baseline)
-    head_state = None
+    head = None
+    curve = []
+    best_c, lowest_nll = -float('inf'), float('inf')
+    cached_validation = last_score = None
+
+    def checkpoint_at(epoch):
+        return dict(**replay, model_state=baseline.state_dict(),
+                    student_state=head.state_dict() if head is not None else None,
+                    arm=arm.removeprefix('routed_') if head is not None else 'ru',
+                    epoch=epoch, plan_sha256=plan_sha, stage0_sha256=stage0_sha)
+
+    @torch.no_grad()
+    def observe(epoch):
+        nonlocal cached_validation, last_score, best_c, lowest_nll
+        baseline_training = baseline.training
+        head_training = head.training if head is not None else False
+        baseline.eval()
+        if head is not None:
+            head.eval()
+        try:
+            with torch.random.fork_rng(devices=[device] if device.type == 'cuda' else []):
+                views = cached_validation
+                if views is None:
+                    views = _encode(baseline, bags['val'], val_rna, chunk, size)
+                    if head is not None:  # The two students keep R/U fixed.
+                        cached_validation = views
+                logits = _prediction(views, head, device, size)['logits']
+                last_score = evaluate_logits(logits, labels['val'], reference, edges)
+        finally:
+            baseline.train(baseline_training)
+            if head is not None:
+                head.train(head_training)
+        metrics, _ = last_score
+        c, nll = metrics['c_index'], metrics['validation_nll']
+        row = dict(epoch=epoch, Harrell_C=c, NLL=nll)
+        curve.append(row)
+        for improved, name in ((c > best_c, 'best_c'), (nll < lowest_nll, 'min_nll')):
+            if improved:
+                path = destination / f'checkpoint_{name}.pt'
+                temporary = path.with_suffix('.tmp')
+                torch.save(dict(**checkpoint_at(epoch), validation_point=row), temporary)
+                temporary.replace(path)
+        best_c, lowest_nll = max(best_c, c), min(lowest_nll, nll)
+        print(json.dumps(dict(stage='continuation_validation', model=arm, **row)), flush=True)
+
+    curve_mode = plan.get('routed_validation_curves', False)
+    after_epoch = observe if curve_mode else None
     train['bags'] = fixed
     if arm in ('routed_ru_nll', 'routed_ru_aux'):
         auxiliary = arm == 'routed_ru_aux'
         history, parameters, scalars = fit_baseline(baseline, continuation, train, settings, likelihood,
-                                                    auxiliary=auxiliary, epoch_offset=ru_epochs)
+                                                    auxiliary=auxiliary, epoch_offset=ru_epochs,
+                                                    after_epoch=after_epoch)
         objective = 'patientwise NLL + 8 auxiliary losses' if auxiliary else 'patientwise NLL'
     else:
         baseline.requires_grad_(False).eval()
@@ -246,20 +296,19 @@ def run_routed(plan, plan_sha, arm, destination, device, runtime, smoke, stage0,
             teacher.requires_grad_(False).eval()
         teacher_hash = _state_digest(teacher) if teacher is not None else None
         history = fit_head(head, baseline, continuation, count, 'student', teacher=teacher,
-                           weights=routed['miib_weights'] if miib else (0., 0., 0.))
+                           weights=routed['miib_weights'] if miib else (0., 0., 0.), after_epoch=after_epoch)
         if (_state_digest(baseline) != baseline_hash
                 or (teacher is not None and _state_digest(teacher) != teacher_hash)):
             raise RuntimeError('Frozen R/U or teacher state changed during student training')
-        head_state = head.state_dict()
         parameters = [f'student.{name}' for name, _ in head.named_parameters()]
         scalars = sum(p.numel() for p in head.parameters())
         objective = 'patientwise NLL + MIIB' if miib else 'patientwise NLL'
     if [row['batches'] for row in history] != [len(b) for b in continuation]:
         raise RuntimeError('Routed arm did not consume the locked optimizer-step budget')
-    checkpoint = dict(**replay, model_state=baseline.state_dict(), student_state=head_state,
-                      arm=arm.removeprefix('routed_') if head_state is not None else 'ru',
-                      epoch=count, plan_sha256=plan_sha, stage0_sha256=stage0_sha)
-    metrics, survival = score(checkpoint)
+    checkpoint = checkpoint_at(count)
+    if curve_mode and len(curve) != count:
+        raise RuntimeError('Missing continuation validation epochs')
+    metrics, survival = last_score if curve_mode else score(checkpoint)
     check_inputs()
     if digest(stage0) != stage0_sha:
         raise ValueError('Shared stage-0 checkpoint changed during training')
@@ -274,6 +323,8 @@ def run_routed(plan, plan_sha, arm, destination, device, runtime, smoke, stage0,
                   teacher=shared['teacher'],
                   ru_warmup_validation=shared['ru_warmup_validation'],
                   history=history, wall_seconds=time.perf_counter() - started)
+    if curve_mode:
+        result.update(routed_validation_curves=True, validation_curve=curve)
     write_new(destination / 'report.json', result)
     return result
 
@@ -281,7 +332,11 @@ def run_routed(plan, plan_sha, arm, destination, device, runtime, smoke, stage0,
 def routed_summary(records, epochs):
     from comparison_fold0 import digest, json_hash
 
-    five_arm = any('comparison_models' in r for r in records)
+    curve_mode = any(r.get('routed_validation_curves') for r in records)
+    if curve_mode and any(r.get('routed_validation_curves') is not True or
+                          r.get('comparison_models') != list(ROUTED_MODELS) for r in records):
+        raise ValueError('All four reports must use the same validation-curve plan')
+    five_arm = not curve_mode and any('comparison_models' in r for r in records)
     arms = ROUTED_MODELS + (MIIB_MODEL,) if five_arm else ROUTED_MODELS
     if (sorted(r['model_id'] for r in records) != sorted(arms)
             or (five_arm and any(r.get('comparison_models') != list(arms) for r in records))):
@@ -308,6 +363,8 @@ def routed_summary(records, epochs):
         raise ValueError('Shared stage-0 checkpoint no longer matches its reported SHA256')
     by_arm = {r['model_id']: r for r in records}
     independent = {}
+    if curve_mode:
+        independent['epoch_validation'] = summarize_curves(records, epochs)
     if five_arm:
         miib = by_arm[MIIB_MODEL]
         ssl = miib.get('ssl_pretrain', {})

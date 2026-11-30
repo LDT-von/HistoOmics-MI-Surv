@@ -31,6 +31,7 @@ from cancer_dense_model import (DensePathwaySurvival, DensePathwayConfig, DENSE_
 from cancer_rna import fit_rna_scaler, transform_rna
 from cancer_stream_data import load_stream_manifest, stream_cohort_fingerprint
 from comparison_routed import ROUTED_MODELS, ROUTED_STAGE0, ROUTED_SETTINGS, run_routed, routed_summary
+from comparison_routed_curves import write_curve_outputs
 from comparison_miib import MIIB_MODEL, MIIB_SETTINGS
 
 
@@ -64,7 +65,7 @@ SOURCE_MODULES = ('comparison_fold0', 'comparison_camr', 'comparison_camr_offici
                   'cancer_metrics', 'cancer_stream_data', 'cancer_single_view', 'cancer_stream', 'decur_losses',
                   'cancer_dense_model', 'cancer_dense_tokens', 'cancer_parity_audit',
                   'comparison_morphid', 'cancer_morphid_model', 'morphid_probe',
-                  'comparison_routed', 'comparison_miib', 'dense_routed_runner', 'dense_routed_baseline',
+                  'comparison_routed', 'comparison_routed_curves', 'comparison_miib', 'dense_routed_runner', 'dense_routed_baseline',
                   'dense_routed_synergy',
                   'dense_transformer', 'dense_pairing', 'dense_cohort_routing', 'dense_three_score',
                   'dense_three_features', 'dense_three_training', 'dense_adaptive_three_features',
@@ -204,11 +205,13 @@ def hash_seed_state():
             'sampler_depends_on_python_hash': False}
 
 
-def make_plan(manifest, survival_reference, reference_run):
+def make_plan(manifest, survival_reference, reference_run, *, routed_validation_curves=False):
     cohort, reference, edges, report, file_hashes = load_inputs(manifest, survival_reference, reference_run)
     try:
         return {'protocol': PROTOCOL, 'settings': SETTINGS, 'available_models': list(MODELS),
-                'routed_settings': ROUTED_SETTINGS, 'routed_models': list(ROUTED_MODELS) + [MIIB_MODEL],
+                'routed_settings': ROUTED_SETTINGS,
+                'routed_validation_curves': routed_validation_curves,
+                'routed_models': list(ROUTED_MODELS) if routed_validation_curves else [*ROUTED_MODELS, MIIB_MODEL],
                 'miib_settings': MIIB_SETTINGS,
                 'full_model_config': asdict(full_config(report['model_kwargs'])),
                 'unavailable_models': UNAVAILABLE, 'inputs': input_metadata(cohort, reference, edges, report, file_hashes),
@@ -374,7 +377,11 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cpu', smoke=False, 
         raise ValueError('Plan SHA mismatch')
     plan = json.loads(Path(plan_path).read_text(encoding='utf-8'))
     # Rebuild and compare ALL inputs, code, settings and RNG signature before training.
-    actual = make_plan(plan['manifest'], plan['survival_reference'], plan['reference_run'])
+    curve_mode = plan.get('routed_validation_curves', False)
+    if curve_mode and model_id not in (*ROUTED_MODELS, ROUTED_STAGE0):
+        raise ValueError('The four-arm validation-curve plan accepts only stage-0 and its four continuations')
+    actual = make_plan(plan['manifest'], plan['survival_reference'], plan['reference_run'],
+                       routed_validation_curves=curve_mode)
     if actual != plan:
         raise ValueError('Plan no longer matches inputs/source/runtime/sampling settings')
     cohort, reference, edges, original_report, hashes = load_inputs(
@@ -641,6 +648,10 @@ def summarize(run_dirs, out):
         raise ValueError('Refuse missing or different protocol/loss versions; current patientwise V3 reports required')
     if any(r['model_id'] in ROUTED_MODELS + (MIIB_MODEL,) for r in records):
         result = routed_summary(records, SETTINGS['epochs'])
+        if 'epoch_validation' in result:
+            if Path(out).exists():
+                raise FileExistsError(out)
+            write_curve_outputs(out, result['epoch_validation'])
         write_new(out, result)
         return result
     if (any(r['smoke_only'] or r['epochs_completed'] != 30 or r['test_evaluated'] for r in records)
@@ -695,6 +706,8 @@ def main():
     p.add_argument('--manifest', required=True)
     p.add_argument('--survival-reference', required=True)
     p.add_argument('--reference-run', required=True)
+    p.add_argument('--routed-validation-curves', action='store_true',
+                   help='Plan the four routed continuations with validation after every epoch')
     p.add_argument('--out', required=True)
     p = sub.add_parser('run')
     p.add_argument('--plan', required=True)
@@ -715,7 +728,8 @@ def main():
     if Path(a.out).exists():
         raise FileExistsError(a.out)
     if a.action == 'plan':
-        write_new(a.out, make_plan(a.manifest, a.survival_reference, a.reference_run))
+        write_new(a.out, make_plan(a.manifest, a.survival_reference, a.reference_run,
+                                   routed_validation_curves=a.routed_validation_curves))
     elif a.action == 'run':
         run_model(a.plan, a.plan_sha256, a.model, a.out, a.device, a.smoke, a.epochs,
                   stage0=a.stage0, stage0_sha256=a.stage0_sha256)
