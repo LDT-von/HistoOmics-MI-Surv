@@ -31,6 +31,17 @@ current fold only**:
 Validation rows are only ever scored.  The outer test partition is rejected
 before any file is opened.
 
+Two protocols live side by side
+-------------------------------
+``load_fold`` implements the **legacy_val** protocol: a two-way split where the
+reported score is the maximum validation Harrell C over the training epochs,
+selected and reported on the same patients.  That maximum carries a selection
+bias, which is why this module also provides ``load_outer_test_fold`` for the
+**outer_test** protocol: a three-way split where the checkpoint is selected on
+the inner validation partition and the held-out outer test partition is
+scored exactly once.  The two loaders never share a code path, so enabling the
+outer test partition cannot silently change the legacy protocol.
+
 Patient splits are read from the manifest itself; the manifest is authoritative
 and is never rewritten.
 """
@@ -248,10 +259,205 @@ def load_fold(manifest, survival_reference, fold, *, path_views='single_view',
 
 
 def close_bags(cohort) -> None:
+    """Close the bags of a cohort mapping.
+
+    ``cohort`` may map a split name to a **list** of bags or to a **dict**
+    with a ``bags`` entry, so both the legacy two-way cohort and the
+    three-way outer-test cohort can be closed with the same call.
+    """
     for data in cohort.values():
-        for bag in data['bags']:
+        bags = data['bags'] if isinstance(data, dict) and 'bags' in data else data
+        for bag in bags:
             if hasattr(bag, 'close'):
                 bag.close()
+
+
+# --------------------------------------------------------------- outer_test
+@dataclass
+class OuterTestCohort:
+    """A three-way cohort: fit on train, select on val, score test once.
+
+    The three partitions keep their repository names (``train`` / ``val`` /
+    ``test``); the protocol roles are stated explicitly so that no reader can
+    confuse the inner validation partition with the outer test partition.
+    """
+    fold: int
+    manifest: str
+    survival_reference: str
+    train_ids: list
+    val_ids: list
+    test_ids: list
+    train_time: np.ndarray
+    train_event: np.ndarray
+    val_time: np.ndarray
+    val_event: np.ndarray
+    test_time: np.ndarray
+    test_event: np.ndarray
+    bin_edges: np.ndarray
+    train_labels: np.ndarray
+    val_labels: np.ndarray
+    test_labels: np.ndarray
+    rna_scaler: dict
+    train_rna: torch.Tensor
+    val_rna: torch.Tensor
+    test_rna: torch.Tensor
+    train_bags: list
+    val_bags: list
+    test_bags: list
+    input_sha256: dict = field(default_factory=dict)
+
+    @property
+    def patients(self) -> dict:
+        return {'train': len(self.train_ids), 'val': len(self.val_ids),
+                'test': len(self.test_ids)}
+
+    @property
+    def events(self) -> dict:
+        return {'train': int(self.train_event.sum()), 'val': int(self.val_event.sum()),
+                'test': int(self.test_event.sum())}
+
+    def metadata(self) -> dict:
+        return {
+            'fold': self.fold,
+            'manifest': self.manifest,
+            'survival_reference': self.survival_reference,
+            'patients': self.patients,
+            'events': self.events,
+            'bin_edges': [None if math.isinf(x) else float(x) for x in self.bin_edges],
+            'bin_edges_note': 'outer edges are +/-inf by construction',
+            'order_sha256': {name: json_hash(ids) for name, ids in
+                             (('train', self.train_ids), ('val', self.val_ids),
+                              ('test', self.test_ids))},
+            'labels_sha256': {
+                name: json_hash([times.tolist(), events.tolist()])
+                for name, times, events in
+                (('train', self.train_time, self.train_event),
+                 ('val', self.val_time, self.val_event),
+                 ('test', self.test_time, self.test_event))},
+            'rna_preprocessing': self.rna_scaler.get('rna_preprocessing'),
+            'input_sha256': self.input_sha256,
+            'partition_roles': {
+                'train': 'inner_train (fitted)',
+                'val': 'inner_val (model selection only)',
+                'test': 'outer_test (scored exactly once, never fitted or selected)'},
+            'fit_boundary': {
+                'bin_edges': 'train uncensored times only',
+                'rna_scaler': 'train rows only',
+                'validation_rows': 'scored only; never fitted',
+                'outer_test': 'loaded once for the final scoring; never fitted, never selected'},
+        }
+
+
+def read_outer_test_reference(path) -> dict:
+    """The double-precision reference of a three-way split.
+
+    Every partition is accepted here, because this protocol scores the outer
+    test partition exactly once.  The values still have to match the manifest
+    labels exactly, which is checked by the caller.
+    """
+    reference = {}
+    with Path(path).open(encoding='utf-8-sig', newline='') as handle:
+        for row in csv.DictReader(handle):
+            identity = row['patient_id'].strip()
+            split = row.get('split', 'train').strip().lower()
+            if not identity or identity in reference:
+                raise ValueError('Survival reference requires unique nonempty patient IDs')
+            if split not in ('train', 'val', 'test'):
+                raise ValueError('Survival reference must contain train/val/test rows only')
+            time, event = float(row['time']), float(row['event'])
+            if not math.isfinite(time) or time < 0 or event not in (0., 1.):
+                raise ValueError('Invalid double-precision survival reference')
+            reference[identity] = (split, time, event)
+    return reference
+
+
+def load_outer_test_fold(manifest, survival_reference, fold, *, path_views='single_view',
+                          rna_scale_policy='none'):
+    """Load a three-way cohort and fit every train-only quantity.
+
+    The survival bins and the RNA standardization are fitted on the **train**
+    rows only.  The ``val`` rows are loaded so the checkpoint can be selected
+    on them, and the ``test`` rows are loaded so the selected checkpoint can be
+    scored once.  Neither of the two held-out partitions contributes to any
+    fitted quantity.
+    """
+    if fold not in FOLDS:
+        raise ValueError(f'Unknown fold {fold}; expected one of {FOLDS}')
+    cohort = load_stream_manifest(manifest, path_views=path_views, include_test=True)
+    reference = read_outer_test_reference(survival_reference)
+    expected = {p for split in ('train', 'val', 'test') for p in cohort[split]['ids']}
+    if set(reference) != expected:
+        raise ValueError('Survival reference IDs differ from the manifest cohort')
+    for split in ('train', 'val', 'test'):
+        for index, identity in enumerate(cohort[split]['ids']):
+            row = reference[identity]
+            if row[0] != split:
+                raise ValueError('Survival reference split differs from the manifest')
+            if (row[2] != float(cohort[split]['event'][index])
+                    or not np.isclose(row[1], float(cohort[split]['time'][index]),
+                                      rtol=2e-7, atol=2e-6)):
+                raise ValueError('Survival reference labels differ from the manifest')
+
+    times = {split: np.array([reference[p][1] for p in cohort[split]['ids']])
+             for split in ('train', 'val', 'test')}
+    events = {split: np.array([reference[p][2] for p in cohort[split]['ids']])
+              for split in ('train', 'val', 'test')}
+
+    edges = dct_bin_edges(times['train'], events['train'], N_BINS)
+    scaler = fit_rna_scaler(cohort['train']['rna'], rna_scale_policy)
+    normalized = {split: transform_rna(data['rna'], scaler)
+                  for split, data in cohort.items()}
+
+    result = OuterTestCohort(
+        fold=fold,
+        manifest=str(Path(manifest).resolve()),
+        survival_reference=str(Path(survival_reference).resolve()),
+        train_ids=list(cohort['train']['ids']),
+        val_ids=list(cohort['val']['ids']),
+        test_ids=list(cohort['test']['ids']),
+        train_time=times['train'], train_event=events['train'],
+        val_time=times['val'], val_event=events['val'],
+        test_time=times['test'], test_event=events['test'],
+        bin_edges=edges,
+        train_labels=discretize_labels(times['train'], edges),
+        val_labels=discretize_labels(times['val'], edges),
+        test_labels=discretize_labels(times['test'], edges),
+        rna_scaler=scaler,
+        train_rna=normalized['train'], val_rna=normalized['val'],
+        test_rna=normalized['test'],
+        train_bags=list(cohort['train']['bags']),
+        val_bags=list(cohort['val']['bags']),
+        test_bags=list(cohort['test']['bags']),
+        input_sha256={
+            'manifest': sha256_file(manifest),
+            'survival_reference': sha256_file(survival_reference),
+            'cohort_input': stream_cohort_fingerprint(cohort, path_views),
+        },
+    )
+    return result
+
+
+def evaluate_outer_test(cohort, survival_bins, split) -> dict:
+    """Score one partition of a three-way cohort with the shared metric call.
+
+    The censoring reference is always the **training** partition, whichever
+    partition is being scored, so the number never depends on the held-out
+    rows themselves.
+    """
+    if split not in ('val', 'test'):
+        raise ValueError('Only the validation and outer test partitions are scored')
+    survival = np.asarray(survival_bins, dtype=np.float64)
+    times = cohort.val_time if split == 'val' else cohort.test_time
+    events = cohort.val_event if split == 'val' else cohort.test_event
+    labels = cohort.val_labels if split == 'val' else cohort.test_labels
+    result = parity_metrics(cohort.train_time, cohort.train_event,
+                             times, events, survival, cohort.bin_edges)
+    result['validation_nll'] = float(survival_loss(
+        torch.as_tensor(np.log(np.clip(1-survival, 1e-12, 1-1e-12))),
+        labels, events).mean())
+    if result['c_index'] is None:
+        raise ValueError(f'No defined Harrell C on the {split} partition; keep the error')
+    return result
 
 
 def materialize_bag(bag, num_patches=NUM_PATCHES, chunk_size=NUM_PATCHES):
