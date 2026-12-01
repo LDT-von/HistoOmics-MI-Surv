@@ -46,11 +46,16 @@ def arm_progress(run_dir, arm):
     rows = read_json_lines(run_dir / f'{arm}.log')
     if not rows:
         return None
-    latest = rows[-1]
-    history = latest.get('epoch_validation') or latest.get('validation') or {}
-    score = latest.get('c_index') or latest.get('Harrell_C')
-    return {'stage': arm, 'epoch': latest.get('epoch'), 'c_index': score,
-            'nll': latest.get('validation_nll') or latest.get('NLL')}
+    validated = [row for row in rows if 'Harrell_C' in row]
+    if not validated:
+        return None
+    latest = validated[-1]
+    return {'stage': arm, 'epoch': latest.get('epoch'),
+            'c_index': latest.get('Harrell_C'),
+            'nll': latest.get('NLL'),
+            'best_c': max(row.get('Harrell_C') for row in validated),
+            'best_epoch': max(validated, key=lambda row: row.get('Harrell_C')).get('epoch'),
+            'epochs_done': len(validated)}
 
 
 def summarize(run_dir):
@@ -109,8 +114,9 @@ def main():
         for arm in ARMS:
             progress = arm_progress(run_dir, arm)
             if progress:
-                print(f"  {arm:18s} epoch {progress['epoch']}  "
-                      f"C={progress['c_index']}  NLL={progress['nll']}")
+                print(f"  {arm:18s} epoch {progress['epoch']}/30  "
+                      f"C={progress['c_index']:.4f}  NLL={progress['nll']:.4f}  "
+                      f"best={progress['best_c']:.4f}@ep{progress['best_epoch']}")
         print()
 
     print(f'complete folds: {completed}/{len(fold_dirs)}')
