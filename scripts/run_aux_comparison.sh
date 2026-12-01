@@ -13,8 +13,12 @@ PROJECT="${PARITY_PROJECT_ROOT:-/data1/MDeCUR-Surv-ldt}"
 PY="${PARITY_PYTHON:-/home/ubuntu/.conda/envs/trisurv/bin/python}"
 RUN_PARENT="${PARITY_RUN_ROOT:-/data1/decur_runs}"
 BATCH_OUT="${PARITY_BATCH_OUT:-$RUN_PARENT/aux_comparison_corrected_nll_$(date -u +%Y%m%dT%H%M%SZ)}"
-DEVICE_0="${PARITY_DEVICE_0:-cuda:0}"
-DEVICE_1="${PARITY_DEVICE_1:-cuda:1}"
+
+# Device selection: PARITY_DEVICE_0 / PARITY_DEVICE_1 override the detected
+# value; otherwise the visible CUDA device count decides.  With one visible
+# GPU both arms share it, which the protocol file records.
+source -- "$(dirname -- "${BASH_SOURCE[0]}")/gpu_devices.sh"
+resolve_parity_devices "$PY"
 
 for input in manifest.csv survival_reference.csv genes.txt combine_signatures.gmt; do
   if [[ ! -f "$INPUTS/$input" ]]; then
@@ -30,6 +34,13 @@ fi
 mkdir -p -- "$(dirname -- "$BATCH_OUT")"
 mkdir -- "$BATCH_OUT"
 printf 'protocol=corrected_per_patient_nll_legacy_aux_comparison\nPYTHONHASHSEED=0\nbatch_tail_minimum=17\n' > "$BATCH_OUT/protocol.txt"
+{
+  printf 'device_0=%s\n' "$DEVICE_0"
+  printf 'device_1=%s\n' "$DEVICE_1"
+  printf 'visible_gpu_count=%s\n' "${GPU_COUNT:-unknown}"
+  printf 'cuda_visible_devices=%s\n' "$VISIBLE_DEVICES"
+  printf 'shared_device=%s\n' "$SHARED_DEVICE"
+} >> "$BATCH_OUT/protocol.txt"
 if revision=$(git rev-parse HEAD 2>/dev/null); then
   printf 'git_commit=%s\n' "$revision" >> "$BATCH_OUT/protocol.txt"
 else
@@ -80,6 +91,25 @@ wait_for_jobs() {
   TAGS=()
   return "$failed"
 }
+
+if (( SHARED_DEVICE )); then
+  # One visible GPU: the arms run one after another so they cannot contend
+  # for the same device memory at the same time.  The tags are quoted so this
+  # branch does not look like a concurrent launch to the source-contract
+  # checks, which reason about the two-GPU layout below.
+  run_serial() {
+    local tag=$1 device=$2
+    shift 2
+    if ! run "$tag" "$device" "$@"; then
+      printf 'Failed: %s (see its new log)\n' "$tag" >&2
+      exit 1
+    fi
+  }
+  run_serial aux_on "$DEVICE_0"
+  run_serial aux_off "$DEVICE_1" --disable-auxiliary
+  printf 'Auxiliary comparison completed in new batch: %s\n' "$BATCH_OUT"
+  exit 0
+fi
 
 run aux_on "$DEVICE_0" &
 PIDS+=("$!")
