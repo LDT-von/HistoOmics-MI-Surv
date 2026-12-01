@@ -17,7 +17,6 @@ import sys
 ARMS = ('routed_ru_nll', 'routed_ru_aux', 'routed_s_nll', 'routed_s_miib',
         'miib_full_query')
 
-
 def read_json_lines(path):
     rows = []
     if not path.exists():
@@ -50,12 +49,28 @@ def arm_progress(run_dir, arm):
     if not validated:
         return None
     latest = validated[-1]
+    best = max(validated, key=lambda row: row.get('Harrell_C'))
     return {'stage': arm, 'epoch': latest.get('epoch'),
             'c_index': latest.get('Harrell_C'),
             'nll': latest.get('NLL'),
-            'best_c': max(row.get('Harrell_C') for row in validated),
-            'best_epoch': max(validated, key=lambda row: row.get('Harrell_C')).get('epoch'),
+            'best_c': best.get('Harrell_C'),
+            'best_epoch': best.get('epoch'),
             'epochs_done': len(validated)}
+
+
+def miib_stage_progress(run_dir):
+    """Report how far the MIIB arm got in its self-supervised phase."""
+    rows = read_json_lines(run_dir / 'miib_full_query.log')
+    ssl = [row for row in rows if row.get('stage') == 'miib_ssl']
+    probe = [row for row in rows if row.get('stage') == 'miib_probe']
+    if not ssl:
+        return None
+    parts = []
+    if ssl:
+        parts.append(f"SSL {len(ssl)}/30")
+    if probe:
+        parts.append(f"probe {len(probe)}/30")
+    return ' '.join(parts)
 
 
 def summarize(run_dir):
@@ -63,6 +78,13 @@ def summarize(run_dir):
     if not path.exists():
         return None
     summary = json.loads(path.read_text(encoding='utf-8'))
+    if summary.get('arm') == 'miib_full_query':
+        fold = summary.get('fold') or {}
+        return {'miib_full_query': {
+            'last': {'Harrell_C': fold.get('Harrell_C'), 'NLL': fold.get('NLL'),
+                     'epoch': fold.get('last_epoch')},
+            'best': {'Harrell_C': fold.get('best_Harrell_C'),
+                     'epoch': fold.get('best_epoch')}}}
     out = {}
     for row in summary.get('rows', []):
         out.setdefault(row['model'], {})[row.get('selection', 'last')] = {
@@ -117,6 +139,9 @@ def main():
                 print(f"  {arm:18s} epoch {progress['epoch']}/30  "
                       f"C={progress['c_index']:.4f}  NLL={progress['nll']:.4f}  "
                       f"best={progress['best_c']:.4f}@ep{progress['best_epoch']}")
+        miib_stage = miib_stage_progress(run_dir)
+        if miib_stage:
+            print(f"  miib stage: {miib_stage}")
         print()
 
     print(f'complete folds: {completed}/{len(fold_dirs)}')

@@ -65,7 +65,7 @@ run_fold() {
     return 0
   fi
   printf '[start] %s fold%s %s\n' "$cancer" "$fold" "$(date -Is)" >> "$QUEUE"
-  bash scripts/run_multicancer_fivefold_fold.sh "$cancer" "$fold" "$ROOT" \
+  bash scripts/run_multicancer_fivefold_miib.sh "$cancer" "$fold" "$ROOT" \
     > "$ROOT/logs/${cancer}_fold${fold}.log" 2>&1
   local status=$?
   if (( status == 0 )); then
