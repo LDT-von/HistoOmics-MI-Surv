@@ -13,6 +13,7 @@ import math
 import os
 from pathlib import Path
 import platform
+import re
 import sys
 import time
 
@@ -45,6 +46,34 @@ CAMR_OFFICIAL_MODELS = ('camr_2m_official',)
 UNAVAILABLE = {'murrenet': 'Verified author implementation not available; no placeholder model.',
                'mohd': 'Verified author implementation and hierarchical input contract not available.'}
 PROTOCOL = 'blca_fold0_full_dense_patientwise_v3'
+
+
+def cohort_protocol(report, cohort):
+    """Build the protocol identifier for the cohort actually being compared.
+
+    The reference report records the split it was trained on, for example
+    ``5fold/blca/fold_0 (legacy_val)``.  The cancer and the fold are taken
+    from that string so the identifier cannot silently claim BLCA fold 0
+    while another cohort is being run.  A reference that does not name a
+    recognisable split keeps the historical BLCA identifier, which is the
+    only cohort the constant was ever written for.
+    """
+    split = str((report.get('protocol') or {}).get('split') or '')
+    match = re.search(r'5fold/([A-Za-z0-9_]+)/fold_(\d+)', split)
+    if not match:
+        return PROTOCOL
+    cancer, fold = match.group(1), match.group(2)
+    return f'{cancer}_fold{fold}_full_dense_patientwise_v3'
+
+
+def cohort_identity(report, cohort):
+    """Return the cancer and fold of the compared cohort, when it is known."""
+    split = str((report.get('protocol') or {}).get('split') or '')
+    match = re.search(r'5fold/([A-Za-z0-9_]+)/fold_(\d+)', split)
+    if not match:
+        return None, None
+    return match.group(1), int(match.group(2))
+
 SETTINGS = dict(fold=0, endpoint='DSS', time_unit='months', seed=3, epochs=30,
                 patient_batch_size=20, num_patches=4096, patch_chunk_size=4096,
                 n_bins=4, alpha_surv=.5, lr=5e-4, weight_decay=5e-4,
@@ -208,7 +237,12 @@ def hash_seed_state():
 def make_plan(manifest, survival_reference, reference_run, *, routed_validation_curves=False):
     cohort, reference, edges, report, file_hashes = load_inputs(manifest, survival_reference, reference_run)
     try:
-        return {'protocol': PROTOCOL, 'settings': SETTINGS, 'available_models': list(MODELS),
+        cancer, fold = cohort_identity(report, cohort)
+        return {'protocol': cohort_protocol(report, cohort),
+                'cohort': {'cancer': cancer, 'fold': fold,
+                           'reference_split': str((report.get('protocol') or {}).get('split') or '')},
+                'settings': {**SETTINGS, 'fold': fold if fold is not None else SETTINGS['fold']},
+                'available_models': list(MODELS),
                 'routed_settings': ROUTED_SETTINGS,
                 'routed_validation_curves': routed_validation_curves,
                 'routed_models': [*ROUTED_MODELS, MIIB_MODEL],
@@ -608,7 +642,9 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cpu', smoke=False, 
             torch.save({**common, 'model_state': state, 'epoch': epoch}, destination/f'checkpoint_{label}.pt')
         save_predictions(destination/'val_predictions_best.csv', cohort['val']['ids'], best_survival)
         save_predictions(destination/'val_predictions_last.csv', cohort['val']['ids'], survival)
-        result = {**common, 'protocol': PROTOCOL, 'smoke_only': smoke, 'test_evaluated': False,
+        result = {**common, 'protocol': plan['protocol'],
+                  'cohort': plan.get('cohort'),
+                  'smoke_only': smoke, 'test_evaluated': False,
                   'patients': plan['inputs']['patients'], 'events': plan['inputs']['events'],
                   'source_sha256': plan['source_sha256'], 'epochs_completed': count_epochs,
                   'training_sampling_sha256': sample_hash.hexdigest(), 'best_epoch': best_epoch,
@@ -641,8 +677,20 @@ def summarize(run_dirs, out):
     records = [json.loads((Path(d)/'report.json').read_text(encoding='utf-8')) for d in run_dirs]
     if not records or len({r['plan_sha256'] for r in records}) != 1:
         raise ValueError('Every compared model must use exactly the same input/protocol plan')
-    if any(r.get('protocol') != PROTOCOL
-           or r.get('loss_version') != DISCRETE_NLL_VERSION
+    # Every arm of one fold shares a single plan, so the protocol identifier
+    # is taken from the records themselves and must be identical across them.
+    # A fixed constant would reject any cohort other than the historical BLCA
+    # fold 0, but a merely self-consistent identifier would also accept a
+    # damaged or invented one, so the value is checked against the set of
+    # identifiers this protocol layer can legitimately produce.
+    protocols = {r.get('protocol') for r in records}
+    if len(protocols) != 1:
+        raise ValueError('Every compared model must use exactly the same protocol identifier')
+    protocol = protocols.pop()
+    if not isinstance(protocol, str) or not re.fullmatch(
+            r'[a-z0-9]+_fold\d+_full_dense_patientwise_v3', protocol):
+        raise ValueError('Refuse missing or different protocol/loss versions; current patientwise V3 reports required')
+    if any(r.get('loss_version') != DISCRETE_NLL_VERSION
            or not isinstance(r.get('settings'), dict)
            or r['settings'].get('loss_version') != DISCRETE_NLL_VERSION for r in records):
         raise ValueError('Refuse missing or different protocol/loss versions; current patientwise V3 reports required')
@@ -676,7 +724,8 @@ def summarize(run_dirs, out):
                          'AUC_legacy_times': m['iauc'], 'metric_times': m['metric_times'], 'errors': m['errors'],
                          'training_loss_version': record.get('training_loss_version'),
                          'finite_edge_audit': m.get('finite_edge_audit')})
-    result = {'protocol': PROTOCOL, 'plan_sha256': records[0]['plan_sha256'], 'rows': rows,
+    result = {'protocol': records[0].get('protocol'), 'cohort': records[0].get('cohort'),
+              'plan_sha256': records[0]['plan_sha256'], 'rows': rows,
               'main_method_present': any(r['model_id'] == DEFAULT_MODEL for r in records),
               'Harrell_C_rankings': {mode: [r['model'] for r in sorted(
                   [x for x in rows if x['selection'] == mode], key=lambda x: -x['Harrell_C'])]
