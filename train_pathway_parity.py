@@ -742,11 +742,18 @@ def main():
                 optimizer_steps = stats['optimizer_steps']
             else:
                 optimizer.zero_grad(set_to_none=True)
+                # numpy returns a scalar instead of a one element array when a
+                # single index is used, and torch.from_numpy rejects a scalar.
+                # A single patient tail batch therefore needs an explicit
+                # reshape.  The batch partition itself is unchanged, so the
+                # sampling order and the number of optimizer steps stay the
+                # same as in the validated reference run.
+                censorship_batch = np.asarray(censorship['train'])[indices.numpy()]
                 batch = {'bags': [train['bags'][i] for i in indices.tolist()],
                          'rna': normalized[indices].to(device),
                          'time': train['time'][indices].to(device), 'event': train['event'][indices].to(device),
                          'rna_mask': scaler['rna_mask'], 'label': labels['train'][indices],
-                         'censorship': torch.from_numpy(censorship['train'][indices]).float()}
+                         'censorship': torch.from_numpy(censorship_batch).float()}
                 if args.dense_transformer:
                     loss, stats = dense_transformer_objective(
                         model, batch, cfg, args.patch_chunk_size, args.seed*1000+epoch, epoch,
