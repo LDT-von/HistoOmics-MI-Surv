@@ -185,6 +185,50 @@ class MultiCancerManifestTest(unittest.TestCase):
             manifest = list(csv.DictReader((out / 'manifest.csv').open(encoding='utf-8')))
             self.assertEqual([r['patient_id'] for r in manifest], ['P1', 'P2', 'P3'])
 
+    def test_excluded_patient_is_removed_and_recorded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            clinical = root / 'clinical.csv'
+            split = root / 'split.csv'
+            rna = root / 'rna.csv'
+            features = root / 'features'
+            ids = ['P1', 'P2', 'P3']
+            write_clinical(clinical, ids)
+            write_split(split, ['P1', 'P2'], ['P3'])
+            write_rna(rna, ids)
+            make_features(features, ids)
+            out = root / 'out'
+            subprocess.run([sys.executable, str(BUILDER),
+                            '--clinical', str(clinical), '--split', str(split),
+                            '--rna', str(rna), '--feature-dir', str(features),
+                            '--out', str(out), '--exclude-patients', 'P2'],
+                           check=True, capture_output=True)
+            meta = json.loads((out / 'metadata.json').read_text(encoding='utf-8'))
+            self.assertEqual(meta['patients_excluded_by_request']['patients'], ['P2'])
+            manifest = list(csv.DictReader((out / 'manifest.csv').open(encoding='utf-8')))
+            self.assertEqual([r['patient_id'] for r in manifest], ['P1', 'P3'])
+
+    def test_excluding_an_unknown_patient_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            clinical = root / 'clinical.csv'
+            split = root / 'split.csv'
+            rna = root / 'rna.csv'
+            features = root / 'features'
+            ids = ['P1', 'P2', 'P3']
+            write_clinical(clinical, ids)
+            write_split(split, ['P1', 'P2'], ['P3'])
+            write_rna(rna, ids)
+            make_features(features, ids)
+            out = root / 'out'
+            result = subprocess.run([sys.executable, str(BUILDER),
+                                      '--clinical', str(clinical), '--split', str(split),
+                                      '--rna', str(rna), '--feature-dir', str(features),
+                                      '--out', str(out), '--exclude-patients', 'NOPE'],
+                                     capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+
+
 class CohortProtocolTest(unittest.TestCase):
     def test_protocol_follows_the_cohort_and_keeps_blca_fold0(self):
         blca = {'protocol': {'split': '5fold/blca/fold_0 (legacy_val)'}}

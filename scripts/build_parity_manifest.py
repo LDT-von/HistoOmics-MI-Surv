@@ -33,7 +33,7 @@ def sha256_file(path):
 
 def build(clinical_csv, split_csv, rna_csv, feature_dir, out_dir, endpoint='dss',
           split_columns=('train', 'val'), feature_suffix='.pt',
-          drop_patients_without_features=False):
+          drop_patients_without_features=False, exclude_patients=()):
     out = Path(out_dir)
     if out.exists() and any(out.iterdir()):
         raise FileExistsError(f'{out} already exists and is not empty')
@@ -95,6 +95,19 @@ def build(clinical_csv, split_csv, rna_csv, feature_dir, out_dir, endpoint='dss'
     clinical = clinical.dropna(subset=[label_column, censor_column, 'wsi'])
     clinical = clinical.drop_duplicates(subset=['case id'], keep='first')
     known = set(clinical['patient_id'].astype(str))
+    # A patient can be excluded on purpose, for example when a cached patch
+    # feature file exists but cannot be read because the archive is truncated.
+    # Such a patient is removed from every split, exactly like a patient
+    # without features, and the exclusion is recorded so the reason stays
+    # visible in the metadata instead of being silent.
+    excluded = {str(patient).strip() for patient in exclude_patients
+                if str(patient).strip()}
+    present_exclusions = sorted(excluded & known)
+    absent_exclusions = sorted(excluded - known)
+    if absent_exclusions:
+        raise ValueError(f'Excluded patients are not in the clinical table: {absent_exclusions}')
+    if excluded:
+        known -= excluded
     # A patient can lack the cached patch features for every slide they own.
     # Such a patient cannot enter a multimodal cohort at all, because there is
     # no pathology input to pair with the RNA.  The default keeps the original
@@ -206,6 +219,13 @@ def build(clinical_csv, split_csv, rna_csv, feature_dir, out_dir, endpoint='dss'
                      'features for their slides, so they cannot enter a multimodal cohort. '
                      'They are dropped from every split and are not counted as censored.'),
         },
+        'patients_excluded_by_request': {
+            'count': len(present_exclusions),
+            'patients': present_exclusions,
+            'note': ('These patients were excluded on purpose by the caller, for example '
+                     'because a cached patch feature file exists but cannot be read. '
+                     'They are removed from every split and are not counted as censored.'),
+        },
         'rna_source': str(Path(rna_csv).resolve()),
         'rna_sha256': sha256_file(rna_csv),
         'gene_count': len(genes),
@@ -241,10 +261,14 @@ def main():
                         help='Drop patients whose cached patch features are absent instead of '
                              'failing. The dropped patients and their missing slides are '
                              'recorded in the metadata.')
+    parser.add_argument('--exclude-patients', nargs='*', default=[],
+                        help='Patient identifiers to remove from every split on purpose, for '
+                             'example when a cached patch feature file exists but cannot be '
+                             'read. The excluded patients are recorded in the metadata.')
     args = parser.parse_args()
     metadata = build(args.clinical, args.split, args.rna, args.feature_dir, args.out,
                      args.endpoint, tuple(args.split_columns), args.feature_suffix,
-                     args.drop_patients_without_features)
+                     args.drop_patients_without_features, tuple(args.exclude_patients))
     print(json.dumps(metadata, indent=2, ensure_ascii=False))
 
 
