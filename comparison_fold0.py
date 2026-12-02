@@ -75,6 +75,7 @@ def cohort_identity(report, cohort):
     return match.group(1), int(match.group(2))
 
 SETTINGS = dict(fold=0, endpoint='DSS', time_unit='months', seed=3, epochs=30,
+                init_seed=3,
                 patient_batch_size=20, num_patches=4096, patch_chunk_size=4096,
                 n_bins=4, alpha_surv=.5, lr=5e-4, weight_decay=5e-4,
                 scheduler='CosineAnnealingLR(T_max=30)', rna_scale_policy='none',
@@ -234,14 +235,23 @@ def hash_seed_state():
             'sampler_depends_on_python_hash': False}
 
 
-def make_plan(manifest, survival_reference, reference_run, *, routed_validation_curves=False):
+def make_plan(manifest, survival_reference, reference_run, *, routed_validation_curves=False,
+              init_seed=None):
     cohort, reference, edges, report, file_hashes = load_inputs(manifest, survival_reference, reference_run)
     try:
         cancer, fold = cohort_identity(report, cohort)
+        settings = {**SETTINGS, 'fold': fold if fold is not None else SETTINGS['fold']}
+        if init_seed is not None:
+            # The initialization seed is a separate, recorded quantity.  The
+            # protocol seed stays fixed, so the donor reservation, the batch
+            # order and the patch sampling are unchanged and only the random
+            # initialization of the model differs.  That is what makes two
+            # runs with different initialization seeds comparable.
+            settings['init_seed'] = int(init_seed)
         return {'protocol': cohort_protocol(report, cohort),
                 'cohort': {'cancer': cancer, 'fold': fold,
                            'reference_split': str((report.get('protocol') or {}).get('split') or '')},
-                'settings': {**SETTINGS, 'fold': fold if fold is not None else SETTINGS['fold']},
+                'settings': settings,
                 'available_models': list(MODELS),
                 'routed_settings': ROUTED_SETTINGS,
                 'routed_validation_curves': routed_validation_curves,
@@ -415,7 +425,8 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cpu', smoke=False, 
     if curve_mode and not routed:
         raise ValueError('The validation-curve plan accepts stage-0, the four routed arms and independent MIIB')
     actual = make_plan(plan['manifest'], plan['survival_reference'], plan['reference_run'],
-                       routed_validation_curves=curve_mode)
+                       routed_validation_curves=curve_mode,
+                       init_seed=plan['settings'].get('init_seed'))
     if actual != plan:
         raise ValueError('Plan no longer matches inputs/source/runtime/sampling settings')
     cohort, reference, edges, original_report, hashes = load_inputs(
@@ -429,7 +440,10 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cpu', smoke=False, 
         if device.type == 'cuda':
             torch.zeros(1, device=device)
             torch.cuda.synchronize(device)
-        torch.manual_seed(3)
+        # The initialization seed is recorded in the plan and is the only
+        # quantity that differs between two runs that are meant to differ in
+        # their initialization.  The protocol seed stays fixed.
+        torch.manual_seed(plan['settings'].get('init_seed', SETTINGS['init_seed']))
         # warn_only=False is required, not optional: with warn_only=True PyTorch
         # keeps the non deterministic Flash Attention backward kernel
         # (flash_bwd_dq_dk_dv_loop_seqk_parallel_kernel), whose reduction order
@@ -764,6 +778,10 @@ def main():
     p.add_argument('--reference-run', required=True)
     p.add_argument('--routed-validation-curves', action='store_true',
                    help='Validate all five comparison arms after each supervised training epoch')
+    p.add_argument('--init-seed', type=int, default=None,
+                   help='Random initialization seed recorded in the plan; the protocol seed '
+                        'and therefore the cohort, the batch order and the patch sampling '
+                        'stay fixed. Defaults to the protocol seed.')
     p.add_argument('--out', required=True)
     p = sub.add_parser('run')
     p.add_argument('--plan', required=True)
@@ -785,7 +803,8 @@ def main():
         raise FileExistsError(a.out)
     if a.action == 'plan':
         write_new(a.out, make_plan(a.manifest, a.survival_reference, a.reference_run,
-                                   routed_validation_curves=a.routed_validation_curves))
+                                   routed_validation_curves=a.routed_validation_curves,
+                                   init_seed=a.init_seed))
     elif a.action == 'run':
         run_model(a.plan, a.plan_sha256, a.model, a.out, a.device, a.smoke, a.epochs,
                   stage0=a.stage0, stage0_sha256=a.stage0_sha256)

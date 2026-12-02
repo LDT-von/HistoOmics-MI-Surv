@@ -2,6 +2,26 @@
 
 Implements the concat, single-block MIIB encoder and cosine-diversity objective
 used by the local MIIB-full-query BLCA adapter (Wen et al., arXiv:2611.07718).
+
+The attention is written out explicitly in float32 instead of calling
+``nn.MultiheadAttention``.  The reason is determinism, not speed:
+``nn.MultiheadAttention`` dispatches to Flash Attention on this GPU, whose
+backward reduces dq/dk/dv along the sequence in parallel
+(``flash_bwd_dq_dk_dv_loop_seqk_parallel_kernel``).  The reduction order then
+follows the thread schedule, so two runs of the same code, the same plan and
+the same data produce attention gradients that differ in their last bits.  The
+measured divergence was up to 7.6e-06 per step, which the training budget
+amplified into a 0.11 difference in the validation concordance.  See
+``MIIB_ATTENTION_NONDETERMINISM_20261201.md``.
+
+Writing the attention out has a second benefit here.  The block reads only the
+CLS row of the attention output, so the other query rows cannot influence the
+result and carry no gradient.  Computing just the CLS row is therefore
+mathematically identical to the dense form, and it turns an O(L^2) attention
+into an O(L) one over 4096 pathology tokens plus 17 RNA tokens.
+
+The float32 path is also what the objective asks for: the SSL loss already
+runs its entropy estimate in float64.
 """
 import json
 import math
@@ -18,7 +38,71 @@ MIIB_SETTINGS = dict(heads=8, view_noise=.20, entropy_weight=.01, diversity_marg
                      ssl_lr=3e-4, ssl_weight_decay=.01, probe_l2=.05,
                      ssl_epochs=30, selection='prespecified_last',
                      encoding='full UNI width; RNA packed in gene order with final-token zero padding',
-                     prediction='frozen joint fusion CLS followed by a linear discrete-hazard probe')
+                     prediction='frozen joint fusion CLS followed by a linear discrete-hazard probe',
+                     attention='explicit float32 CLS-row attention; no Flash Attention dispatch',
+                     attention_precision='float32',
+                     attention_backend='explicit_matmul')
+
+
+class ExplicitMultiheadAttention(nn.Module):
+    """Multi-head attention written out in float32, reading only the CLS row.
+
+    The parameter set and the initialization match
+    ``nn.MultiheadAttention`` exactly, so a state dict of this module can be
+    loaded into ``nn.MultiheadAttention`` and the other way round.  Only the
+    forward computation differs: it evaluates the query rows that are asked
+    for, in float32, with the standard ``1/sqrt(head_dim)`` scaling and the
+    standard softmax over the key axis.
+
+    ``query_length`` selects how many leading query rows are computed.  The
+    MIIB block reads only the CLS row, which is row 0.
+    """
+
+    def __init__(self, width, heads, query_length=1):
+        super().__init__()
+        if width % heads:
+            raise ValueError('The attention width must be divisible by the head count')
+        self.width = width
+        self.heads = heads
+        self.head_dim = width // heads
+        self.query_length = query_length
+        self.in_proj_weight = nn.Parameter(torch.empty(3 * width, width))
+        self.in_proj_bias = nn.Parameter(torch.empty(3 * width))
+        self.out_proj = nn.Linear(width, width)
+        self._reset_parameters()
+
+    def _reset_parameters(self):
+        # The same order and the same distributions as
+        # ``nn.MultiheadAttention._reset_parameters``.
+        nn.init.xavier_uniform_(self.in_proj_weight)
+        if self.in_proj_bias is not None:
+            nn.init.constant_(self.in_proj_bias, 0.)
+        nn.init.constant_(self.out_proj.bias, 0.)
+
+    def forward(self, tokens):
+        """Return the attention output for the leading query rows."""
+        if tokens.dim() != 3:
+            raise ValueError('The attention expects a [batch, tokens, width] tensor')
+        batch, length, width = tokens.shape
+        if width != self.width:
+            raise ValueError('The attention width does not match the token width')
+        rows = min(self.query_length, length)
+        # The autocast wrapper is bypassed for this module on purpose: the
+        # attention has to run in float32, and autocast would otherwise cast
+        # the projections to bfloat16.
+        with torch.autocast(device_type=tokens.device.type, enabled=False):
+            x = tokens.to(torch.float32)
+            qkv = F.linear(x, self.in_proj_weight, self.in_proj_bias)
+            query, key, value = qkv.chunk(3, dim=-1)
+            shape = (batch, length, self.heads, self.head_dim)
+            query = query.view(shape)[:, :rows].transpose(1, 2)
+            key = key.view(shape).transpose(1, 2)
+            value = value.view(shape).transpose(1, 2)
+            scores = torch.matmul(query, key.transpose(-2, -1)) * math.sqrt(1.0 / float(self.head_dim))
+            weights = torch.softmax(scores, dim=-1)
+            attended = torch.matmul(weights, value)
+            attended = attended.transpose(1, 2).reshape(batch, rows, width)
+            return F.linear(attended, self.out_proj.weight, self.out_proj.bias)
 
 
 class FullQueryPool(nn.Module):
@@ -27,7 +111,7 @@ class FullQueryPool(nn.Module):
     def __init__(self, width, heads):
         super().__init__()
         self.cls = nn.Parameter(torch.randn(1, 1, width))
-        self.attention = nn.MultiheadAttention(width, heads, batch_first=True)
+        self.attention = ExplicitMultiheadAttention(width, heads, query_length=1)
         self.before_attention = nn.LayerNorm(width)
         self.before_mlp = nn.LayerNorm(width)
         self.fc = nn.Linear(width, 4 * width)
@@ -40,7 +124,7 @@ class FullQueryPool(nn.Module):
     def forward(self, tokens):
         tokens = torch.cat((self.cls.expand(len(tokens), -1, -1), tokens), dim=1)
         normalized = self.before_attention(tokens)
-        attended, _ = self.attention(normalized, normalized, normalized, need_weights=False)
+        attended = self.attention(normalized)
         cls = (tokens + attended)[:, 0]
         # The MLP is tokenwise. Discarded tokens cannot affect the CLS after attention.
         activation = self.fc(self.before_mlp(cls))
