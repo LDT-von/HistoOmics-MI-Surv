@@ -40,18 +40,12 @@ TRAJECTORIES = (
     ('strict mode (0.616482)',
      '/data1/decur_runs/STRICT_MIIB_VERIFY_20261202/run_a',
      'warn_only=False, Flash Attention'),
-    ('explicit float32, init seed 3 (0.659271)',
+    ('explicit float32 (0.659271)',
      '/data1/decur_runs/ARM5_RETRAIN_20261202/seed3_run1',
-     'warn_only=False, explicit float32 attention'),
-    ('explicit float32, init seed 17 (0.593502)',
-     '/data1/decur_runs/ARM5_RETRAIN_20261202/seed17_run3',
-     'warn_only=False, explicit float32 attention'),
-    ('explicit float32, init seed 29 (0.572900)',
-     '/data1/decur_runs/ARM5_RETRAIN_20261202/seed29_run4',
      'warn_only=False, explicit float32 attention'),
 )
 
-COLORS = ('#2E5C8A', '#7A9BB8', '#8A8A8A', '#B5341F', '#D4703A', '#E0A030')
+COLORS = ('#2E5C8A', '#7A9BB8', '#8A8A8A', '#B5341F')
 
 
 def read_curve(directory):
