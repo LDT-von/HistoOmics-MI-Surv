@@ -430,14 +430,21 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cpu', smoke=False, 
             torch.zeros(1, device=device)
             torch.cuda.synchronize(device)
         torch.manual_seed(3)
-        torch.use_deterministic_algorithms(True, warn_only=True)
+        # warn_only=False is required, not optional: with warn_only=True PyTorch
+        # keeps the non deterministic Flash Attention backward kernel
+        # (flash_bwd_dq_dk_dv_loop_seqk_parallel_kernel), whose reduction order
+        # follows the thread schedule. The forward output and the loss stay bit
+        # identical while the attention gradient diverges by ~1e-6, which over
+        # the training budget moves the validation concordance by ~0.11.
+        # See MIIB_ATTENTION_NONDETERMINISM_20261201.md.
+        torch.use_deterministic_algorithms(True, warn_only=False)
         torch.backends.cudnn.benchmark = False
         torch.backends.cudnn.deterministic = True
         torch.backends.cuda.matmul.allow_tf32 = False
         torch.backends.cudnn.allow_tf32 = False
         runtime = {'device': str(device), 'cuda_name': torch.cuda.get_device_name(device) if device.type == 'cuda' else None,
                    'cublas_workspace_config': os.environ.get('CUBLAS_WORKSPACE_CONFIG'),
-                   'deterministic_algorithms': 'warn_only', 'tf32': False}
+                   'deterministic_algorithms': 'strict', 'tf32': False}
         bags = {s: [BudgetedPatientBag(b, SETTINGS['num_patches'],
                                       'train' if s == 'train' else 'eval', SETTINGS['seed'])
                     for b in d['bags']] for s, d in cohort.items()}

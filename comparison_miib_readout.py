@@ -3,6 +3,7 @@ import argparse
 import csv
 import json
 import math
+import os
 from pathlib import Path
 
 import torch
@@ -138,7 +139,13 @@ def run(source, destination, device):
             or settings['loss_version'] != DISCRETE_NLL_VERSION):
         raise ValueError('Expected the archived 30-epoch BLCA fold0 protocol')
     torch.manual_seed(settings['seed'])
-    torch.use_deterministic_algorithms(True, warn_only=True)
+    # Strict determinism for the same reason as the training entry points.
+    # The readout itself only fits a linear probe and replays frozen
+    # checkpoints, so it never touches the attention backward; the switch is
+    # kept so that this entry point cannot silently reintroduce a non
+    # deterministic kernel if the readout is extended.
+    # See MIIB_ATTENTION_NONDETERMINISM_20261201.md.
+    torch.use_deterministic_algorithms(True, warn_only=False)
     torch.backends.cudnn.benchmark = False
     torch.backends.cudnn.deterministic = True
     torch.backends.cuda.matmul.allow_tf32 = False
@@ -229,6 +236,11 @@ def run(source, destination, device):
             writer.writerows(dict(**r, provenance='this_run') for r in rows)
         write_new(destination / 'summary.json', dict(
             protocol=plan['protocol'], source_run=str(source), source_sha256=hashes, device=str(device),
+            runtime={'device': str(device),
+                     'cuda_name': torch.cuda.get_device_name(device)
+                     if device.type == 'cuda' else None,
+                     'cublas_workspace_config': os.environ.get('CUBLAS_WORKSPACE_CONFIG'),
+                     'deterministic_algorithms': 'strict', 'tf32': False},
             patients=plan['inputs']['patients'], **observed, validation_selection='prespecified_last',
             probe=dict(optimizer='AdamW', lr=settings['lr'], weight_decay=settings['weight_decay'],
                        l2=plan['miib_settings']['probe_l2'], initialization='zeros', distillation=False),

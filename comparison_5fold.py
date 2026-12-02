@@ -351,7 +351,11 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cuda', smoke=False,
             torch.zeros(1, device=torch_device)
             torch.cuda.synchronize(torch_device)
         torch.manual_seed(SETTINGS['seed'])
-        torch.use_deterministic_algorithms(True, warn_only=True)
+        # Strict determinism: warn_only=True would keep the non deterministic
+        # Flash Attention backward kernel, so the same five fold run could
+        # produce a different concordance on a second execution.
+        # See MIIB_ATTENTION_NONDETERMINISM_20261201.md.
+        torch.use_deterministic_algorithms(True, warn_only=False)
         torch.backends.cudnn.benchmark = False
         torch.backends.cudnn.deterministic = True
         torch.backends.cuda.matmul.allow_tf32 = False
@@ -465,6 +469,11 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cuda', smoke=False,
             'best_epoch': best_epoch, 'last_epoch': count_epochs,
             'best_validation': best_metrics, 'last_validation': last_metrics,
             'history': history,
+            'runtime': {'device': str(torch_device),
+                        'cuda_name': torch.cuda.get_device_name(torch_device)
+                        if torch_device.type == 'cuda' else None,
+                        'cublas_workspace_config': os.environ.get('CUBLAS_WORKSPACE_CONFIG'),
+                        'deterministic_algorithms': 'strict', 'tf32': False},
             'parameters': sum(p.numel() for p in model.parameters())
                          if hasattr(model, 'parameters') else None,
             'wall_seconds': time.perf_counter()-started,

@@ -371,7 +371,10 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cuda', smoke=False,
             torch.zeros(1, device=torch_device)
             torch.cuda.synchronize(torch_device)
         torch.manual_seed(SETTINGS['seed'])
-        torch.use_deterministic_algorithms(True, warn_only=True)
+        # Strict determinism: warn_only=True would keep the non deterministic
+        # Flash Attention backward kernel and make the outer test score depend
+        # on the thread schedule. See MIIB_ATTENTION_NONDETERMINISM_20261201.md.
+        torch.use_deterministic_algorithms(True, warn_only=False)
         torch.backends.cudnn.benchmark = False
         torch.backends.cudnn.deterministic = True
         torch.backends.cuda.matmul.allow_tf32 = False
@@ -380,7 +383,7 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cuda', smoke=False,
                    'cuda_name': torch.cuda.get_device_name(torch_device)
                    if torch_device.type == 'cuda' else None,
                    'cublas_workspace_config': os.environ.get('CUBLAS_WORKSPACE_CONFIG'),
-                   'deterministic_algorithms': 'warn_only', 'tf32': False}
+                   'deterministic_algorithms': 'strict', 'tf32': False}
 
         gene_names = load_gene_names(plan['files']['genes'], cohort.train_rna.shape[1])
         pathway = read_pathway_mapping(plan['files']['genes'], plan['files']['gmt'],
