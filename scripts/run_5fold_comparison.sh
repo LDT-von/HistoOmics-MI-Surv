@@ -22,7 +22,7 @@ set -o noclobber
 export PYTHONHASHSEED=0
 
 INPUTS="${COMPARISON_INPUTS_ROOT:-/data1/decur_runs/PARITY_DCT_FOLD0}"
-PROJECT="${COMPARISON_PROJECT_ROOT:-/data1/MDeCUR-Surv-ldt}"
+PROJECT="${COMPARISON_PROJECT_ROOT:-/data1/HistoOmics-MI-Surv}"
 PY="${COMPARISON_PYTHON:-/home/ubuntu/.conda/envs/trisurv/bin/python}"
 RUN_PARENT="${COMPARISON_RUN_ROOT:-/data1/decur_runs}"
 BATCH_OUT="${COMPARISON_BATCH_OUT:-$RUN_PARENT/onefold_comparison_$(date -u +%Y%m%dT%H%M%SZ)}"

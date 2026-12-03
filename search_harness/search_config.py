@@ -21,7 +21,7 @@ Environment variables:
 import os
 from pathlib import Path
 
-REPO = Path(os.environ.get('SEARCH_REPO', '/data1/MDeCUR-Surv-ldt'))
+REPO = Path(os.environ.get('SEARCH_REPO', '/data1/HistoOmics-MI-Surv'))
 RUN = Path(os.environ.get('SEARCH_RUN_DIR',
                           '/data1/decur_runs/PATHWAY_HYPERPARAM_SEARCH_20261112'))
 FOLD_DIR = Path(os.environ.get('SEARCH_FOLD_DIR',

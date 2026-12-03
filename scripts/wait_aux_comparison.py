@@ -29,7 +29,7 @@ while time.time() < DEADLINE:
         break
     time.sleep(120)
 
-subprocess.run([sys.executable, '/data1/MDeCUR-Surv-ldt/scripts/summarize_parity_controls.py'],
+subprocess.run([sys.executable, '/data1/HistoOmics-MI-Surv/scripts/summarize_parity_controls.py'],
                check=False)
 for tag in ('aux_on', 'aux_off'):
     path = BASE/f'{tag}/report.json'

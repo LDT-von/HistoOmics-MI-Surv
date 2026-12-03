@@ -9,7 +9,7 @@ set -o noclobber
 export PYTHONHASHSEED=0
 
 INPUTS="${PARITY_INPUTS_ROOT:-/data1/decur_runs/PARITY_DCT_FOLD0}"
-PROJECT="${PARITY_PROJECT_ROOT:-/data1/MDeCUR-Surv-ldt}"
+PROJECT="${PARITY_PROJECT_ROOT:-/data1/HistoOmics-MI-Surv}"
 PY="${PARITY_PYTHON:-/home/ubuntu/.conda/envs/trisurv/bin/python}"
 RUN_PARENT="${PARITY_RUN_ROOT:-/data1/decur_runs}"
 BATCH_OUT="${PARITY_BATCH_OUT:-$RUN_PARENT/parity_controls_corrected_nll_$(date -u +%Y%m%dT%H%M%SZ)}"

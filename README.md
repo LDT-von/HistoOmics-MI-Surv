@@ -1,4 +1,4 @@
-# MDeCUR-Surv：病理 WSI＋RNA 生存预测
+# HistoOmics-MI-Surv：病理 WSI＋RNA 生存预测
 
 **新增候选方法 MorphID-Surv（2026-11-16）**：用户已选定冻结无标签形态表示与非线性核岭预测残差。独立实现为 `cancer_morphid_model.py`，探针工具为 `morphid_probe.py`。它不改变原Dense默认入口，尚无患者结果；定义、API和固定反例见 [MORPHID_SURVIVAL_PROTOCOL_20261116.md](MORPHID_SURVIVAL_PROTOCOL_20261116.md)。当前模型定义文件共8个：原框架3个依赖模块＋MorphID1个＋外部适配器4个。
 

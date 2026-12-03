@@ -8,7 +8,7 @@ import re
 import subprocess
 from pathlib import Path
 
-REPO = Path('/data1/MDeCUR-Surv-ldt')
+REPO = Path('/data1/HistoOmics-MI-Surv')
 REFS = ['main', '4e0f3f5']  # main carries arm 4/5, 4e0f3f5 carries arms 6-14
 
 STDLIB = set('''argparse ast asyncio base64 collections copy csv dataclasses datetime enum
