@@ -59,7 +59,22 @@ def arm_progress(run_dir, arm):
 
 
 def miib_stage_progress(run_dir):
-    """Report how far the MIIB arm got in its self-supervised phase."""
+    """Report how far the MIIB arm got in its self-supervised phase.
+
+    The two budgets are read from the fold's own plan, because the
+    supervised budget is a plan property and the self-supervised budget
+    lives in the plan's MIIB settings.  They are not the same number and
+    neither is hard coded here.
+    """
+    plan_path = run_dir / 'plan.json'
+    ssl_budget = probe_budget = None
+    if plan_path.exists():
+        try:
+            plan = json.loads(plan_path.read_text(encoding='utf-8'))
+            ssl_budget = (plan.get('miib_settings') or {}).get('ssl_epochs')
+            probe_budget = plan.get('settings', {}).get('epochs')
+        except (OSError, json.JSONDecodeError):
+            pass
     rows = read_json_lines(run_dir / 'miib_full_query.log')
     ssl = [row for row in rows if row.get('stage') == 'miib_ssl']
     probe = [row for row in rows if row.get('stage') == 'miib_probe']
@@ -67,9 +82,9 @@ def miib_stage_progress(run_dir):
         return None
     parts = []
     if ssl:
-        parts.append(f"SSL {len(ssl)}/30")
+        parts.append(f"SSL {len(ssl)}/{ssl_budget}" if ssl_budget else f"SSL {len(ssl)}")
     if probe:
-        parts.append(f"probe {len(probe)}/30")
+        parts.append(f"probe {len(probe)}/{probe_budget}" if probe_budget else f"probe {len(probe)}")
     return ' '.join(parts)
 
 

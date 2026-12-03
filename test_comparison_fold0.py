@@ -101,6 +101,44 @@ class Fold0ComparisonTest(unittest.TestCase):
         self.assertEqual(plan['settings']['loss_version'], 'patientwise_clamped_discrete_v1')
         self.assertIn('murrenet', plan['unavailable_models'])
 
+    def test_the_epoch_budget_travels_with_the_plan(self):
+        """The supervised budget is a plan property, not a runner default.
+
+        The multi-cancer five fold protocol runs the sixth arm for 35
+        supervised epochs after 30 self supervised epochs, while the
+        historical single fold protocol used 30 of each.  The budget
+        therefore cannot live in a module constant: it has to be recorded
+        in the plan, and the runner has to verify the plan it is given
+        against a freshly built plan that carries the same budget.
+        """
+        default = compare.make_plan(self.manifest, self.reference, self.ref_run)
+        self.assertEqual(default['settings']['epochs'], compare.SETTINGS['epochs'])
+
+        for budget in (1, 35, 90):
+            with self.subTest(epochs=budget):
+                plan = compare.make_plan(self.manifest, self.reference, self.ref_run, epochs=budget)
+                self.assertEqual(plan['settings']['epochs'], budget)
+                # The self supervised budget is a separate quantity and the
+                # supervised budget must not disturb it.
+                self.assertEqual(plan['miib_settings']['ssl_epochs'],
+                                 compare.MIIB_SETTINGS['ssl_epochs'])
+                self.assertEqual(plan['miib_settings'], compare.MIIB_SETTINGS)
+
+        # The runner rebuilds the plan and compares it byte for byte, so the
+        # budget must survive that round trip.  A plan whose budget cannot be
+        # rebuilt is refused before any training starts.
+        path = self.root / 'budget_plan.json'
+        compare.write_new(path, compare.make_plan(self.manifest, self.reference, self.ref_run, epochs=35))
+        rebuilt = compare.make_plan(self.manifest, self.reference, self.ref_run,
+                                    init_seed=json.loads(path.read_text(encoding='utf-8'))['settings'].get('init_seed'),
+                                    epochs=json.loads(path.read_text(encoding='utf-8'))['settings'].get('epochs'))
+        self.assertEqual(rebuilt, json.loads(path.read_text(encoding='utf-8')))
+
+        for bad in (0, -1, 2.5, '35', True):
+            with self.subTest(epochs=bad):
+                with self.assertRaises(ValueError):
+                    compare.make_plan(self.manifest, self.reference, self.ref_run, epochs=bad)
+
     def test_full_query_miib_objective_and_embedding_gradients(self):
         # Reference bandwidth uses the ascending order statistic. The score is
         # detached before it is multiplied by the embeddings, as in the vMF loss.

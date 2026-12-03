@@ -123,7 +123,7 @@ def main():
     summary = {
         'arm': 'miib_full_query',
         'source_root': str(root.resolve()),
-        'selection': 'prespecified final epoch (30) per fold',
+        'selection': f"prespecified final epoch ({fold_rows[0]['epochs_completed']}) per fold",
         'aggregation_note': ('Fold level values are averaged with equal weight per fold; '
                              'patients are never pooled, so a fold with a larger validation '
                              'cohort does not receive more weight. The per fold rows and the '

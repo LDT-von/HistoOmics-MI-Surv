@@ -1,19 +1,30 @@
 #!/usr/bin/env bash
-# Run the MIIB full-query arm for one cancer and one fold of the multi-cancer
-# five-fold protocol.
+# Run the sixth arm (full-query MIIB) from scratch for one cancer and one fold.
 #
-# The MIIB arm is the strongest arm of the five-arm comparison on the
-# validated BLCA fold 0 reference (Harrell C 0.7021 at the prespecified final
-# epoch, against 0.6712 for the second best arm).  It is also self-contained:
-# it starts from random weights, pretrains the fusion encoder with the
-# self-supervised objectives and then trains the frozen-fusion survival probe.
-# It does not consume the stage-0 checkpoint or any of the routed arms.
+# "From scratch" means the whole two-stage arm is trained inside this job:
 #
-# The plan still needs the completed legacy parity reference run for the SAME
-# fold, because the reference supplies the model configuration, the train
-# fitted bin edges and the cohort input fingerprint.  A reference that already
-# exists is reused, so an interrupted queue can be restarted without paying
-# for the reference run twice.
+#   stage 1  self-supervised pretraining of the joint fusion encoder
+#            (MIIB_SETTINGS['ssl_epochs'] epochs)
+#   stage 2  the frozen fusion CLS read-out, a linear discrete-hazard probe
+#            (the plan's supervised epoch budget)
+#
+# Nothing is reused from an earlier run.  The encoder starts from random
+# weights and the read-out starts from a zero-initialized probe, so the
+# reported score belongs to this fold's own training.
+#
+# The legacy parity reference run is NOT an input to this arm and NOT a
+# checkpoint the arm consumes.  It is required only because the comparison
+# plan records the reference report's model configuration, the train-fitted
+# bin edges and the cohort input fingerprint.  The plan refuses to start
+# when the current source no longer matches the plan, so the plan is always
+# regenerated here.
+#
+# The attention policy is the explicit float32 CLS-row attention that the
+# main branch uses.  The legacy nn.MultiheadAttention dispatches to Flash
+# Attention on this GPU, whose backward reduces dq/dk/dv along the sequence
+# in parallel, so the reduction order follows the thread schedule and two
+# runs of the same code can differ.  The explicit attention is deterministic
+# under torch.use_deterministic_algorithms(True).
 #
 # Usage:
 #   bash scripts/run_multicancer_fivefold_miib.sh <cancer> <fold> [output_root]
@@ -23,6 +34,8 @@
 #   INPUTS   input root with the fold inputs  (default /data1/decur_runs/MULTICANCER_5FOLD_INPUTS)
 #   DEVICE   CUDA device                      (default cuda:0)
 #   GMT      pathway GMT                       (default the BLCA reference copy)
+#   EPOCHS   supervised epoch budget          (default 35)
+#   SKIP_REFERENCE  reuse an existing reference run instead of retraining it
 set -euo pipefail
 
 if (( $# < 2 )); then
@@ -35,6 +48,7 @@ PY=${PY:-/data1/venv_cu128/bin/python}
 INPUTS=${INPUTS:-/data1/decur_runs/MULTICANCER_5FOLD_INPUTS}
 DEVICE=${DEVICE:-cuda:0}
 GMT=${GMT:-/data1/decur_runs/PARITY_DCT_FOLD0/combine_signatures.gmt}
+EPOCHS=${EPOCHS:-35}
 ROOT=${3:-/data1/decur_runs/MULTICANCER_5FOLD_RUNS}
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -77,6 +91,9 @@ raise SystemExit(0)
 PYCHECK
 then
   echo "[$cancer fold$fold] reference run already complete, reusing it"
+elif [[ "${SKIP_REFERENCE:-0}" == "1" ]]; then
+  echo "[$cancer fold$fold] reference run is incomplete and SKIP_REFERENCE=1" >&2
+  exit 2
 else
   echo "[$cancer fold$fold] reference run"
   "$PY" train_pathway_parity.py \
@@ -102,6 +119,7 @@ echo "[$cancer fold$fold] plan"
 # plan is written beside it and then moved into place.
 "$PY" comparison_fold0.py plan \
   --routed-validation-curves \
+  --epochs "$EPOCHS" \
   --manifest "$src/manifest.csv" \
   --survival-reference "$src/survival_reference.csv" \
   --reference-run "$out/reference" \
@@ -110,7 +128,7 @@ mv "$out/plan.json.new" "$out/plan.json"
 plan_sha=$(sha256sum "$out/plan.json" | cut -d ' ' -f 1)
 common=(--plan "$out/plan.json" --plan-sha256 "$plan_sha" --device "$DEVICE")
 
-echo "[$cancer fold$fold] miib_full_query"
+echo "[$cancer fold$fold] miib_full_query (from scratch: SSL then frozen-CLS probe)"
 "$PY" -u comparison_fold0.py run "${common[@]}" --model miib_full_query \
   --out "$out/miib_full_query" > "$out/miib_full_query.log" 2>&1
 
