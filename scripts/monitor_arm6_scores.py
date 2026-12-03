@@ -206,6 +206,7 @@ def main():
         # one fold ahead of the fold that is currently running.
         planned = planned_tasks(root) or len(fold_dirs)
         print(f'complete folds: {len(results)}/{planned}')
+        sys.stdout.flush()
 
         if not args.follow:
             return 0
@@ -215,6 +216,7 @@ def main():
         print()
         time.sleep(args.interval)
         print('\033[2J\033[H', end='')
+        sys.stdout.flush()
 
 
 if __name__ == '__main__':
