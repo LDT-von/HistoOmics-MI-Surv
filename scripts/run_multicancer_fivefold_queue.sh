@@ -86,6 +86,15 @@ run_fold() {
   return $status
 }
 
+# A fold that is already complete must not consume a worker slot.  The skip
+# happens inside run_fold, so the slot accounting below is done before the
+# background job starts: only a fold that really has to run is counted.
+needs_run() {
+  local cancer=$1 fold=$2
+  [[ -f "$ROOT/${cancer}_fold${fold}/summary.json" ]] && return 1
+  return 0
+}
+
 if (( DRY_RUN )); then
   for task in "${tasks[@]}"; do
     echo "would run: ${task}"
@@ -98,6 +107,10 @@ next=0
 failed=()
 for task in "${tasks[@]}"; do
   read -r cancer fold <<< "$task"
+  if ! needs_run "$cancer" "$fold"; then
+    printf '[skip] %s fold%s already complete\n' "$cancer" "$fold" >> "$QUEUE"
+    continue
+  fi
   device=${DEVICE_LIST[$((next % ${#DEVICE_LIST[@]}))]}
   run_fold "$cancer" "$fold" "$device" &
   running=$((running+1))
