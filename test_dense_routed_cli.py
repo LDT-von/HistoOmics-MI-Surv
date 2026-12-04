@@ -12,7 +12,7 @@ import torch
 import train_pathway_parity as runner
 from cancer_parity import discrete_nll, parity_metrics
 from comparison_synthetic import write_synthetic_cohort
-from test_three_branch_cached_cli import SyntheticSlide, encode_fixture, read_csv
+from cached_view_fixtures import SyntheticSlide, encode_fixture, read_csv
 from test_uni_views import RECIPE, fixture, write_csv
 from uni_views.core import extract_slide, inspect_slides
 
@@ -57,7 +57,7 @@ def _run_paired(root, source, beta):
     assert set(report['validation']) == {'ru', 's_nll', 's_miib'}
     assert report['controls']['miib_weights'] == [.05, .005, .0005]
     assert report['controls']['beta'] == beta
-    assert report['controls']['three_branch_path_views'] == source
+    assert report['controls']['routed_path_views'] == source
     assert len(report['history']['ru'][0]['batches']) == 4
     assert report['teacher_mean_coordinate_variance'] > 0
     cached = source == 'image_d4'

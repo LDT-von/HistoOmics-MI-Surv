@@ -11,7 +11,10 @@
 > 不覆盖旧检查点、预测、日志或下表数字；是否启动由用户决定，本轮不自动展开训练或五折。
 > 该说明针对已定位的本仓库实现，不据此推断其他仓库或不同损失实现也有同一漏洞。
 
-> **2026-11-14 默认主方法更新**：当前 `train_pathway_parity.py` 默认完整dense模型及全部辅助。下面记录的是原始参考/历史aux-off实验；历史架构复现还须显式 `--legacy-architecture`，不把aux-off作为主方法。新的一折同协议比较、评估时间对齐审计及服务器命令见 `FULL_DENSE_TOKEN_PROTOCOL_20261114.md`。
+> **2026-12-04 更新**：Dense 架构家族已整体删除，`FULL_DENSE_TOKEN_PROTOCOL_20261114.md` 随之删除。
+> 当前 `train_pathway_parity.py` 的默认模型是 `PathwayLocalSurvival`（`cancer_pathway.py`），保留原 11 项辅助目标；
+> `--legacy-architecture` 仅作历史拼写保留，不再切换模型，也不必显式指定。
+> 下面记录的是原始参考/历史aux-off实验。新的一折同协议比较、评估时间对齐审计及服务器命令见 `PROMPT_SERVER_BLUCA_FOLD0_RANKING.md`。
 
 本文件说明本仓库的 `train_pathway_parity.py` 采用的**参考协议**：切分、生存终点、
 时间离散化、损失、patch 预算、RNA 预处理、计分口径与模型选择规则。

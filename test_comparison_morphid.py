@@ -131,7 +131,7 @@ class MorphIDAdapterTest(unittest.TestCase):
     def test_morphid_schedule_matches_the_other_arms(self):
         path, sha = self.plan()
         reports = []
-        for model_id in ('mdecur_dense_aux_off', 'morphid'):
+        for model_id in ('camr_2m', 'morphid'):
             with redirect_stdout(io.StringIO()):
                 reports.append(compare.run_model(path, sha, model_id, self.root/model_id, smoke=True))
         self.assertEqual(reports[0]['training_sampling_sha256'], reports[1]['training_sampling_sha256'])
@@ -172,7 +172,7 @@ class MorphIDAdapterTest(unittest.TestCase):
     def test_summary_accepts_a_morphid_arm_and_ranks_it(self):
         path, sha = self.plan()
         runs = []
-        for model_id in ('mdecur_dense_aux_off', 'morphid'):
+        for model_id in ('camr_2m', 'morphid'):
             out = self.root/f'run_{model_id}'
             with redirect_stdout(io.StringIO()):
                 compare.run_model(path, sha, model_id, out, smoke=True)
@@ -182,7 +182,7 @@ class MorphIDAdapterTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'incomplete/smoke'):
             compare.summarize(runs, self.root/'smoke_summary.json')
         # Build a complete pair by rewriting only the guard fields.
-        for model_id, best_c, last_c in (('mdecur_dense_aux_off', .73, .70), ('morphid', .72, .71)):
+        for model_id, best_c, last_c in (('camr_2m', .73, .70), ('morphid', .72, .71)):
             out = self.root/f'full_{model_id}'
             out.mkdir()
             metric = lambda c: {'c_index': c, 'c_index_ipcw': .51, 'validation_nll': .9,
@@ -195,11 +195,11 @@ class MorphIDAdapterTest(unittest.TestCase):
                 'training_sampling_sha256': 'equal', 'training_schedule_sha256': 'same-order',
                 'optimizer_steps': 450, 'best_epoch': 20, 'last_epoch': 30,
                 'best_validation': metric(best_c), 'last_validation': metric(last_c)})
-        result = compare.summarize([self.root/'full_mdecur_dense_aux_off',
+        result = compare.summarize([self.root/'full_camr_2m',
                                      self.root/'full_morphid'], self.root/'summary.json')
         self.assertEqual(result['Harrell_C_rankings']['best'],
-                         ['mdecur_dense_aux_off', 'morphid'])
-        self.assertEqual(result['Harrell_C_rankings']['last'], ['morphid', 'mdecur_dense_aux_off'])
+                         ['camr_2m', 'morphid'])
+        self.assertEqual(result['Harrell_C_rankings']['last'], ['morphid', 'camr_2m'])
 
     def test_metadata_states_the_frozen_design_limits(self):
         arm = MorphIDArm(6, 8, bins=4, clusters=2, latent_dim=4)

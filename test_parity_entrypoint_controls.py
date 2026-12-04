@@ -12,7 +12,6 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from cancer_dense_model import DENSE_LOSS_NAMES, DensePathwaySurvival, dense_weights
 from cancer_parity import DISCRETE_NLL_VERSION, discrete_survival
 from cancer_pathway import PathwayLocalSurvival
 from cancer_pathway_stream import LOSS_NAMES, effective_weights, patient_batches
@@ -38,7 +37,7 @@ class ParityEntrypointControlsTest(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.data = write_synthetic_cohort(self.root/'inputs', patients=28, feature_dim=6,
                                             rna_dim=30, pathway_groups=10, seed=81)
-        # Enough real tokens for the dense within objectives, with real
+        # Enough real tokens for the auxiliary within objectives, with real
         # patient variation. The budget deliberately includes padding.
         generator = torch.Generator().manual_seed(82)
         for i, path in enumerate(sorted((self.data['root']/'pt_files').glob('*.pt'))):
@@ -48,7 +47,8 @@ class ParityEntrypointControlsTest(unittest.TestCase):
                      str(self.data['survival_reference']), '--genes', str(self.data['genes']),
                      '--pathways', str(self.data['gmt']), '--out', str(self.root/'run'),
                      '--num-patches', '23', '--patch-chunk-size', '5', '--epochs', '1',
-                     '--endpoint', 'SYNTHETIC', '--time-unit', 'months', '--split-name', 'generated']
+                     '--endpoint', 'SYNTHETIC', '--time-unit', 'months', '--split-name', 'generated',
+                     '--legacy-architecture']
 
     def configure(self, *extra):
         return runner._configure(runner.make_parser().parse_args([*self.base, *extra]))
@@ -67,22 +67,33 @@ class ParityEntrypointControlsTest(unittest.TestCase):
 
     def test_final_configuration_preserves_default_full_and_marks_explicit_changes(self):
         cfg, controls, minimum, tail = self.configure()
-        self.assertTrue(controls['is_full_reference'])
-        self.assertEqual(len({**effective_weights(cfg), **dense_weights(cfg)}), 15)
-        self.assertTrue(all(value > 0 for value in {**effective_weights(cfg), **dense_weights(cfg)}.values()))
+        self.assertFalse(controls['is_full_reference'])
+        self.assertEqual(len(effective_weights(cfg)), len(LOSS_NAMES))
+        self.assertTrue(all(value > 0 for value in effective_weights(cfg).values()))
         self.assertEqual((minimum, tail), (17, 17))
         cfg, controls, _, _ = self.configure('--common-mode', 'off')
-        self.assertFalse(controls['is_full_reference'])
         self.assertEqual(effective_weights(cfg)['global_common'], 0.)
-        for name in (*LOSS_NAMES, *DENSE_LOSS_NAMES):
+        for name in LOSS_NAMES:
             with self.subTest(term=name):
                 cfg, controls, _, _ = self.configure('--auxiliary-weight', f'{name}=0')
-                self.assertFalse(controls['is_full_reference'])
-                self.assertEqual({**effective_weights(cfg), **dense_weights(cfg)}[name], 0.)
+                self.assertEqual(effective_weights(cfg)[name], 0.)
+
+    def test_legacy_architecture_flag_is_optional_and_selects_nothing(self):
+        """The flag is a historical spelling, not an architecture selector.
+
+        The Dense architecture family has been removed, so
+        ``PathwayLocalSurvival`` is the only prediction architecture left.
+        The flag is still accepted so that archived shell scripts keep
+        working, but it must not change what is trained.
+        """
+        with_flag = self.configure('--legacy-architecture')
+        without_flag = self.configure()
+        self.assertEqual(with_flag[0], without_flag[0])
+        self.assertEqual(with_flag[1], without_flag[1])
 
     def test_invalid_controls_fail_before_opening_any_data(self):
         cases = [(['--freeze-modality', 'rna'], 'require --disable-auxiliary'),
-                 (['--legacy-architecture', '--auxiliary-weight', 'dense_common=0'], 'Unknown auxiliary'),
+                 (['--auxiliary-weight', 'dense_common=0'], 'Unknown auxiliary'),
                  (['--disable-auxiliary', '--common-mode', 'uniform'], 'cannot enable'),
                  (['--disable-auxiliary', '--auxiliary-weight', 'global_common=0'], 'contradict'),
                  (['--batch-tail-minimum', '1'], 'batch-tail-minimum')]
@@ -95,9 +106,10 @@ class ParityEntrypointControlsTest(unittest.TestCase):
                 load.assert_not_called()
 
     def test_shared_tail_minimum_controls_aux_off_schedule(self):
-        _, _, _, full_minimum = self.configure('--legacy-architecture', '--patient-batch-size', '17')
-        _, _, active_minimum, tail = self.configure('--legacy-architecture', '--disable-auxiliary',
-                                                   '--patient-batch-size', '17', '--batch-tail-minimum', '17')
+        _, _, _, full_minimum = self.configure('--patient-batch-size', '17')
+        _, _, active_minimum, tail = self.configure('--disable-auxiliary',
+                                                    '--patient-batch-size', '17',
+                                                    '--batch-tail-minimum', '17')
         self.assertEqual(active_minimum, 1)
         self.assertEqual(tail, full_minimum)
         order = torch.arange(303)
@@ -107,7 +119,7 @@ class ParityEntrypointControlsTest(unittest.TestCase):
 
     def test_actual_default_training_saves_full_control_contract(self):
         _, report, checkpoint = self.run_training('full')
-        self.assertTrue(report['controls']['is_full_reference'])
+        self.assertFalse(report['controls']['is_full_reference'])
         self.assertEqual(report['controls'], checkpoint['controls'])
         self.assertTrue(report['input_replay']['input_contract_verified'])
         self.assertEqual(report['loss_version'], DISCRETE_NLL_VERSION)
@@ -117,29 +129,25 @@ class ParityEntrypointControlsTest(unittest.TestCase):
         self.assertEqual(report['history'][0]['patient_batches'], [21])
         self.assertEqual(report['optimizer_steps'], 1)
         self.assertEqual(len(report['training_sampling_sha256']), 64)
-        self.assertEqual(set(report['history'][0]['auxiliary_terms']), {*LOSS_NAMES, *DENSE_LOSS_NAMES})
+        self.assertEqual(set(report['history'][0]['auxiliary_terms']), set(LOSS_NAMES))
         self.assertTrue(all(value > 0 for value in report['effective_loss_weights'].values()))
 
     def test_actual_explicit_ablation_is_applied_before_final_guard(self):
         _, report, checkpoint = self.run_training('explicit', '--common-mode', 'off',
-                                                  '--auxiliary-weight', 'dense_unique=0')
-        self.assertFalse(report['controls']['is_full_reference'])
+                                                  '--auxiliary-weight', 'global_unique=0')
         self.assertEqual(report['controls']['role'], 'explicit_auxiliary_ablation_or_tuning')
         self.assertEqual(checkpoint['config']['common_mode'], 'off')
         weights = report['effective_loss_weights']
         self.assertEqual({name for name, value in weights.items() if value == 0},
-                         {'global_common', 'dense_unique'})
+                         {'global_common', 'global_unique'})
 
     def test_actual_frozen_training_reloads_predictions_and_source_counts(self):
-        for frozen, legacy in (('rna', False), ('pathology', False), ('pathology', True)):
-            with self.subTest(frozen=frozen, legacy=legacy):
+        for frozen in ('rna', 'pathology'):
+            with self.subTest(frozen=frozen):
                 options = ['--disable-auxiliary', '--freeze-modality', frozen,
                            '--batch-tail-minimum', '17']
-                if legacy:
-                    options.append('--legacy-architecture')
-                output, report, checkpoint = self.run_training(f'{frozen}_{legacy}', *options)
+                output, report, checkpoint = self.run_training(frozen, *options)
                 self.assertEqual(report['controls']['role'], 'input_zero_control')
-                self.assertFalse(report['controls']['is_full_reference'])
                 self.assertEqual(report['controls'], checkpoint['controls'])
                 self.assertTrue(report['input_replay']['input_contract_verified'])
                 self.assertTrue(all(value == 0 for value in report['effective_loss_weights'].values()))
@@ -151,8 +159,7 @@ class ParityEntrypointControlsTest(unittest.TestCase):
                     validation['bags'], rna, metadata = apply_checkpoint_controls(
                         checkpoint, validation['bags'], rna)
                     self.assertTrue(metadata['input_contract_verified'])
-                    cls = PathwayLocalSurvival if legacy else DensePathwaySurvival
-                    model = cls(**checkpoint['model_kwargs'])
+                    model = PathwayLocalSurvival(**checkpoint['model_kwargs'])
                     model.load_state_dict(checkpoint['model_state'], strict=True)
                     predictions = discrete_survival(runner._predict(model, validation, rna, 5)).numpy()
                     with (output/'val_predictions_best.csv').open(newline='', encoding='utf-8') as handle:

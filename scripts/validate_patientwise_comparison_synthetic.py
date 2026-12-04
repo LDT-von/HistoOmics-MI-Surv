@@ -1,4 +1,4 @@
-"""Run the three-arm V3 pipeline on generated mixed-censoring CPU inputs.
+"""Run the comparison pipeline on generated mixed-censoring CPU inputs.
 
 This engineering receipt is not a patient experiment or an independent test of
 prognostic benefit. It performs 30 optimizer epochs per arm, then reconstructs
@@ -23,12 +23,12 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import comparison_fold0 as compare
-from cancer_dense_model import DensePathwaySurvival
 from cancer_parity import discretize_labels, dct_bin_edges, _json_float
 from cancer_parity_bag import BudgetedPatientBag
 from cancer_rna import fit_rna_scaler, transform_rna
 from cancer_stream_data import load_stream_manifest, stream_cohort_fingerprint
 from comparison_camr import CAMR2M
+from comparison_camr_official import CAMR2MOfficial
 
 
 def write_inputs(root):
@@ -116,7 +116,7 @@ def validate(output, generated_root=None):
         reports = []
         replays = []
         state_checks = []
-        arms = ('mdecur_full_dense', 'mdecur_dense_aux_off', 'camr_2m')
+        arms = ('camr_2m', 'camr_2m_official')
         for arm in arms:
             run_path = case.root/arm
             print(f'Starting {arm}; progress log: {log_path}', flush=True)
@@ -136,12 +136,30 @@ def validate(output, generated_root=None):
                 for selection in ('best', 'last'):
                     checkpoint = torch.load(run_path/f'checkpoint_{selection}.pt',
                                             map_location='cpu', weights_only=True)
-                    model = (DensePathwaySurvival(**original['model_kwargs']) if arm in compare.DENSE_MODELS
+                    model = (CAMR2MOfficial(cohort['train']['bags'][0].feature_dim,
+                                            cohort['train']['rna'].shape[1], bins=4)
+                             if arm in compare.CAMR_OFFICIAL_MODELS
                              else CAMR2M(cohort['train']['bags'][0].feature_dim,
                                          cohort['train']['rna'].shape[1], bins=4))
                     model.load_state_dict(checkpoint['model_state'])
+                    baseline_holder = None
+                    if arm in compare.CAMR_OFFICIAL_MODELS:
+                        # The official arm scores through a Breslow proportional-hazards
+                        # projection whose baseline is fitted on the training fold.
+                        # The training bags are resampled with the checkpoint's own
+                        # epoch seed, because that is the patch set the fitted
+                        # baseline was computed from during the run.
+                        train_normalized = transform_rna(cohort['train']['rna'], scaler)
+                        train_bags = [BudgetedPatientBag(b, 4096, 'train', 3)
+                                      for b in cohort['train']['bags']]
+                        for bag in train_bags:
+                            bag.resample(3000+int(checkpoint['epoch']))
+                        levels = compare.camr_official_baseline(model, train_bags, train_normalized,
+                                                               reference, edges, torch.device('cpu'))
+                        baseline_holder = {'levels': levels}
                     metrics, survival = compare.evaluate(arm, model, cohort['val'], bags,
-                                                          normalized, labels, reference, edges, 'cpu')
+                                                          normalized, labels, reference, edges, 'cpu',
+                                                          baseline_holder)
                     with (run_path/f'val_predictions_{selection}.csv').open(newline='', encoding='utf-8') as handle:
                         saved = list(csv.DictReader(handle))
                     expected = np.array([[float(row[f'survival_bin_{i}']) for i in range(4)]

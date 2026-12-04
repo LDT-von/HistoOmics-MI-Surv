@@ -1,5 +1,37 @@
 # 癌症代码仓库的会话接续
 
+**2026-12-04 Dense 架构家族已整体删除（用户明确要求）**：用户指示"把dense全部删掉，这些不是
+我们的工作，是其他网络架构的，之前想融合，现在不想了，全部删掉dense部分代码文件"。
+
+删除的源码：`cancer_dense_model.py`、`cancer_dense_tokens.py`、`cancer_dense_independent.py`、
+`dense_transformer.py`、`dense_pairing.py`、`dense_three_features.py`、`dense_three_score.py`、
+`dense_three_training.py`、`dense_adaptive_three_features.py`、`dense_adaptive_three_training.py`、
+`dense_screened.py`、`dense_cohort_routing.py`、`dense_calibration_protocol.py`。
+删除的测试：`test_cancer_dense_*`（3 个）、`test_dense_*`（5 个）、`test_three_branch_cached_cli.py`。
+删除的脚本：`scripts/check_dense_matching_null.py`、`check_dense_transformer_ablation.py`、
+`check_full_dense_independent_synthetic.py`、`check_interaction_candidate_synthetic.py`、
+`check_token_cooperation_synthetic.py`、`diagnose_dense_estimability_generated.py`。
+删除的文档：`FULL_DENSE_TOKEN_PROTOCOL_20261114.md`、`THREE_METHODS_DESIGN_20261116.md`。
+
+**保留**：`dense_routed_baseline.py` / `dense_routed_synergy.py` / `dense_routed_runner.py`
+（属 MIIB/Transformer 路由基线这条线，不是 Dense 架构家族）。它们原先从 Dense 模块 import
+19 项零件（`TokenTransformer`、`AdaptiveDimensionPartition`、`encode_patch_windows`、
+`pathway_pairing_scores`、`excess_gate`、`_alignment`、`_kernel_dependence`、`_entropy_loss` 等），
+已抽到新文件 **`routed_shared.py`**；迁移前后逐位一致（19 项 max |diff| 全为 0.0），
+由 `scripts/check_routed_migration_equivalence.py` 从删除前的 Git revision 复原原件复核。
+合成夹具（原在被删脚本里）抽到 `scripts/synthetic_routed_fixtures.py`，
+共享测试夹具抽到 `cached_view_fixtures.py`。
+
+**主方法回退**：`train_pathway_parity.py` 默认架构由 `DensePathwaySurvival` 改为
+`PathwayLocalSurvival`（`cancer_pathway.py`），**11 项原辅助保留，4 项 dense token 辅助随架构移除**。
+`comparison_fold0.py` 删除 `mdecur_full_dense` / `mdecur_dense_aux_off` 两臂，默认臂改为 `camr_2m`；
+`comparison_outer_test.py` 的项目臂改名为 `mdecur_pathway`（同一 `PathwayLocalSurvival`）。
+协议标识符 `blca_fold0_full_dense_patientwise_v3` **未改**（历史结果需要它才能对齐）。
+全仓库 `python -m pytest -q` → **502 passed, 1 skipped, 3 failed**；3 个失败是
+`test_miib_arm5_attention.py`（2）与 `test_strict_determinism.py`（1）的 **sm_120 CUDA 环境问题**，
+在删除前的 HEAD 上一模一样失败，**不是本次回归**。
+**本批没有任何患者训练、没有 CUDA、没有新的临床数字**；所有证据都是 CPU 合成/回归测试。
+
 **2026-11-17 RTX 5090 (sm_120) 的 GPU 已可用（新增独立 venv，不动既有 conda）**：
 见 [`GPU_ENV_SM120_20261117.md`](GPU_ENV_SM120_20261117.md)。`torch 2.6.0+cu124` 只到 sm_90，
 装 `torch 2.8.0+cu128` 到**独立 venv `/data1/venv_cu128`** 后两张 5090 均识别 `cap=(12,0)`，
@@ -53,7 +85,7 @@ MorphID 是冻结式设计：形态基底与患者轴交叉拟合探针在**训�
 
 **MorphID 当前授权路线（2026-11-16）**：用户明确选择非线性核岭＋预测残差，以及先冻结无标签形态/探针表示。新增独立 `cancer_morphid_model.py` 和 `morphid_probe.py`，仅head用生存标签；不继承旧相关辅助，不改原Dense。读取 `MORPHID_SURVIVAL_PROTOCOL_20261116.md`，不要恢复原稿的硬投影/线性S1/低R²即独立等错误判据。只有CPU生成数据机制证据，无患者或服务器执行授权。
 
-**2026-11-16 目录精简**：先读 `README.md` 与父目录 `WORKSPACE_LAYOUT.md`。当前完整主方法依赖 `cancer_dense_model.py` → `cancer_pathway.py` → `cancer_model.py`；共享损失在 `decur_losses.py`。早期 `model.py/pipeline.py/synthetic_study.py`、RNA-only/WSI-only 独立基线及旧ridge入口已删除。原型专用测试已移除，仍需的损失数学检查在 `test_decur_losses.py`。四种官方对照仍位于父目录 `papers/comparators/`。旧原型/单模态描述仅作历史；不恢复已删除入口，不因目录整理自动训练或推送。
+**2026-11-16 目录精简**：先读 `README.md` 与父目录 `WORKSPACE_LAYOUT.md`。当时完整主方法依赖 `cancer_dense_model.py` → `cancer_pathway.py` → `cancer_model.py`；共享损失在 `decur_losses.py`。（**2026-12-04 更新**：`cancer_dense_model.py` 及其整个 Dense 家族已删除，主方法回到 `cancer_pathway.py` → `cancer_model.py`。）早期 `model.py/pipeline.py/synthetic_study.py`、RNA-only/WSI-only 独立基线及旧ridge入口已删除。原型专用测试已移除，仍需的损失数学检查在 `test_decur_losses.py`。四种官方对照仍位于父目录 `papers/comparators/`。旧原型/单模态描述仅作历史；不恢复已删除入口，不因目录整理自动训练或推送。
 
 **2026-11-16 逐患者 V3 接续修复**：当前交接入口为 `PATIENTWISE_V3_HANDOFF_20261116.md`。实际 `train_pathway_parity.main()` 已接通 `_configure` 与冻结重放，默认保留11＋4辅助，保存 controls/预算/chunk/loss版本/输入哈希，共同尾批进入实际批次；比较汇总拒绝旧/缺失协议及NLL版本、不同schedule或主更新步数。最终CPU回归334 passed、3 skipped（本地缺DCT参考仓库），19份源码/测试/脚本已冻结。三臂各30轮的最终生成数据结果及发布状态以 `results/patientwise_release_validation_20261116.json` 和实时Git为准。本线程仅本地修复/验证/普通push与交接，只BLCA fold0；下方五折手册为其他历史任务的代码能力，不构成本次五折/患者执行授权。
 
@@ -95,7 +127,7 @@ MorphID 是冻结式设计：形态基底与患者轴交叉拟合探针在**训�
 
 如果只复制／打开本子仓库而父目录文件不存在，至少先读 `CANCER_MODEL_README.md`、`START_UNI_VIEWS.md`、`uni_views/README.md`、`uni_views/VALIDATION.json`。这些文件不包含完整的DenseTwins讨论；需要取得整个工作区交接，不能假装已看过。
 
-- 当前主模型是 `cancer_dense_model.py: DensePathwaySurvival`；它依赖 `cancer_pathway.py` 和 `cancer_model.py` 的基础组件，共享损失来自 `decur_losses.py`。
+- 当前主模型是 `cancer_pathway.py: PathwayLocalSurvival`；它依赖 `cancer_model.py` 的基础组件，共享损失来自 `decur_losses.py`。（**2026-12-04 更新**：`cancer_dense_model.py: DensePathwaySurvival` 已按用户要求删除。）
 - 已实现：同patch图像双视图的冻结UNI v1提取，及`--path-views cached_uni`缓存接入。此模式保留全部patch，要求同次提取的reference＋A/B。
 - 2026-11-09 后续已实现逐patch局部相关目标（`--lambda-local`，要求cached_uni）、预测与辅助投影分离（`--prediction-space encoder`）、病理／RNA独立within系数。完整公式、论文及开关见 `LOCAL_GLOBAL_IMPLEMENTATION.md`。默认保留历史投影预测、局部项关闭。
 - 后续已实现 `--training-backend stream`，包括lazy H5、患者小批量、checkpointed patch分块与完整局部中心矩。见 `STREAM_TRAINING.md`。固定患者batch下分块与完整计算在容差内一致；患者minibatch会改变相关统计覆盖范围，不能称与原全队列目标完全等价。

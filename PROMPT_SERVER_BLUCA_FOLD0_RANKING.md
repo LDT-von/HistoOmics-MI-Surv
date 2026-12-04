@@ -1,4 +1,12 @@
-# 提示词：服务器端拉取并运行 BLCA fold0 单折对照（项目臂 6 条 ＋ 上游对照臂 4 条）
+# 提示词：服务器端拉取并运行 BLCA fold0 单折对照（项目臂 4 条 ＋ 上游对照臂 4 条）
+
+> ⚠️ **2026-12-04 更新：Dense 架构家族已整体删除，本提示词的项目臂清单已过时。**
+> `mdecur_full_dense` 与 `mdecur_dense_aux_off` 两条臂**已不存在**
+> （`cancer_dense_model.py` 等 13 个 dense 源文件、8 个测试、6 个脚本、2 个文档已删）。
+> `comparison_fold0.py` 现在的臂清单是 `camr_2m` / `camr_2m_official` / `morphid` /
+> `morphid_no_interaction`，默认臂是 `camr_2m`。本文件其余部分作为**历史记录**保留，
+> 其中 §0.2 的臂表、§3 的模型清单和 §4/§6 的命令**在跑之前必须按新清单改写**。
+> 协议标识符 `blca_fold0_full_dense_patientwise_v3` 未改，历史结果仍可对齐。
 
 > **本文件副本**：`Conditional_DeCUR_Surv/PROMPT_SERVER_BLUCA_FOLD0_RANKING.md`（与工作区根目录
 > 的 `PROMPT_服务器端BLCA_fold0排名运行.md` 内容相同）。放在仓库内是为了让服务器

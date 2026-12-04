@@ -250,7 +250,7 @@ class CohortProtocolTest(unittest.TestCase):
             root = Path(tmp)
             run = root / 'run'
             run.mkdir()
-            report = {'model_id': 'mdecur_full_dense', 'plan_sha256': 'same',
+            report = {'model_id': 'camr_2m', 'plan_sha256': 'same',
                       'protocol': 'totally_made_up',
                       'loss_version': compare.SETTINGS['loss_version'],
                       'settings': dict(compare.SETTINGS)}
@@ -264,7 +264,7 @@ class CohortProtocolTest(unittest.TestCase):
             first, second = root / 'a', root / 'b'
             first.mkdir()
             second.mkdir()
-            base = {'model_id': 'mdecur_full_dense', 'plan_sha256': 'same',
+            base = {'model_id': 'camr_2m', 'plan_sha256': 'same',
                     'loss_version': compare.SETTINGS['loss_version'],
                     'settings': dict(compare.SETTINGS)}
             (first / 'report.json').write_text(json.dumps(

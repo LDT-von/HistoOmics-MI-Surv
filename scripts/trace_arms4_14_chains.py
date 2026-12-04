@@ -60,7 +60,7 @@ if __name__ == '__main__':
     interesting = ['comparison_morphid', 'comparison_camr', 'comparison_camr_official',
                    'comparison_sources', 'comparison_miib', 'comparison_routed',
                    'cancer_morphid_model', 'morphid_probe', 'dense_routed_baseline',
-                   'dense_three_features', 'cancer_parity', 'cancer_dense_model',
+                   'routed_shared', 'cancer_parity',
                    'comparison_ru_miib_suite', 'comparison_ru_miib_runner',
                    'comparison_miib_readout', 'comparison_fold0']
     found, paths = chain_to_targets(interesting)

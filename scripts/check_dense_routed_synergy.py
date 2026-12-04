@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT))
 
 from dense_routed_baseline import ROUTED_LOSS_WEIGHTS, RoutedBaseline, baseline_objective
 from dense_routed_synergy import RoutedSynergy, fit_routed_head
-from scripts.check_dense_transformer_ablation import (
+from scripts.synthetic_routed_fixtures import (
     BATCH, CHUNK, DONORS, GENE_GROUPS, PATCHES, SCENARIOS, SEEDS, TEST, TRAIN,
     cohort, metrics, nll,
 )
@@ -41,10 +41,9 @@ def state_digest(model):
 
 
 def source_hashes():
-    paths = ('dense_routed_baseline.py', 'dense_routed_synergy.py', 'dense_transformer.py',
-             'dense_adaptive_three_features.py', 'dense_adaptive_three_training.py', 'dense_pairing.py',
-             'dense_three_training.py', 'cancer_parity.py', 'scripts/check_dense_routed_synergy.py',
-             'scripts/check_dense_transformer_ablation.py', 'scripts/check_interaction_candidate_synthetic.py')
+    paths = ('dense_routed_baseline.py', 'dense_routed_synergy.py', 'routed_shared.py',
+             'cancer_parity.py', 'scripts/check_dense_routed_synergy.py',
+             'scripts/synthetic_routed_fixtures.py')
     return {path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in paths}
 
 

@@ -1,27 +1,28 @@
 # HistoOmics-MI-Surv：病理 WSI＋RNA 生存预测
 
-**新增候选方法 MorphID-Surv（2026-11-16）**：用户已选定冻结无标签形态表示与非线性核岭预测残差。独立实现为 `cancer_morphid_model.py`，探针工具为 `morphid_probe.py`。它不改变原Dense默认入口，尚无患者结果；定义、API和固定反例见 [MORPHID_SURVIVAL_PROTOCOL_20261116.md](MORPHID_SURVIVAL_PROTOCOL_20261116.md)。当前模型定义文件共8个：原框架3个依赖模块＋MorphID1个＋外部适配器4个。
+**新增候选方法 MorphID-Surv（2026-11-16）**：用户已选定冻结无标签形态表示与非线性核岭预测残差。独立实现为 `cancer_morphid_model.py`，探针工具为 `morphid_probe.py`。它不改变原默认入口，尚无患者结果；定义、API和固定反例见 [MORPHID_SURVIVAL_PROTOCOL_20261116.md](MORPHID_SURVIVAL_PROTOCOL_20261116.md)。当前模型定义文件共7个：原框架2个依赖模块＋MorphID1个＋外部适配器4个。
 
-当前主方法是完整 dense-token 框架，默认保留原 11 项辅助目标和 4 项 dense 辅助目标。
-主训练入口是 [train_pathway_parity.py](train_pathway_parity.py)，单折比较入口是 [comparison_fold0.py](comparison_fold0.py)。
+**2026-12-04 Dense 架构家族已整体删除**：用户明确要求删除全部 dense 代码文件（属于其它网络架构，原先的融合设想已放弃）。删除范围包括 `cancer_dense_model.py`、`cancer_dense_tokens.py`、`cancer_dense_independent.py`、`dense_transformer.py`、`dense_pairing.py`、`dense_three_*`、`dense_adaptive_three_*`、`dense_screened.py`、`dense_cohort_routing.py`、`dense_calibration_protocol.py` 及配套测试与脚本，以及 `FULL_DENSE_TOKEN_PROTOCOL_20261114.md`、`THREE_METHODS_DESIGN_20261116.md`。
+`dense_routed_*`（MIIB/Transformer 路由基线，属另一条线）**保留**，其共享零件已抽到 `routed_shared.py`，迁移前后 19 项原语逐位一致（max |diff| = 0.0，见 `scripts/check_routed_migration_equivalence.py`）。
+主方法回到 `PathwayLocalSurvival`（`cancer_pathway.py`）＋原 11 项辅助目标；**没有** 4 项 dense token 辅助。
 
 ## 现在保留的模型文件
 
-原Dense与外部对照保留 **7 个模型定义文件**：原框架3个依赖模块＋4个对照适配器；本次新增MorphID一个主模型文件，共8个。
-原框架对应1个方法，MorphID为新增的1个冻结机制候选；另有4个外部对照。底层模块不应当作三个独立方法重复计数。
+原框架与外部对照保留 **6 个模型定义文件**：原框架2个依赖模块＋4个对照适配器；MorphID为新增的1个冻结机制候选。原框架对应1个方法，另有4个外部对照。底层模块不应当作多个独立方法重复计数。
 
 | 文件 | 作用 |
 |---|---|
 | [cancer_morphid_model.py](cancer_morphid_model.py) | 新增 MorphIDSurvival：冻结形态、交叉拟合预测残差与独立生存头 |
 | [comparison_morphid.py](comparison_morphid.py) | MorphID 的单折比较适配器（薄封装，非独立模型定义） |
 | [comparison_camr_official.py](comparison_camr_official.py) | CAMR 上游生存契约臂：有界标量 Cox 头＋连续偏似然（薄封装，非独立模型定义） |
-| [cancer_dense_model.py](cancer_dense_model.py) | 当前完整主模型 DensePathwaySurvival，包含 token 预测分支和 dense 目标 |
-| [cancer_pathway.py](cancer_pathway.py) | 主模型使用的通路编码、局部匹配和融合基础层 |
+| [cancer_pathway.py](cancer_pathway.py) | 主模型 PathwayLocalSurvival：通路编码、局部匹配和融合基础层 |
 | [cancer_model.py](cancer_model.py) | 上层实际复用的病理 MIL、RNA 编码和生存头基础层 |
 | [comparison_camr.py](comparison_camr.py) | CAMR 双模态适配 |
 | [comparison_pibd.py](comparison_pibd.py) | PIBD 双模态适配 |
 | [comparison_deref.py](comparison_deref.py) | DeReF 双模态适配 |
 | [comparison_dimaf.py](comparison_dimaf.py) | DIMAF 双模态适配 |
+
+另有两个**不属于 dense 架构家族**的路由基线文件：`dense_routed_baseline.py`、`dense_routed_synergy.py`、`dense_routed_runner.py`（MIIB/Transformer 两尺度 common/private 路线）与共享零件 `routed_shared.py`。
 
 [decur_losses.py](decur_losses.py) 只存共享辅助损失，不定义独立生存模型。
 RNA-only、WSI-only、早期 masked-mean 原型及其训练流水线已按用户要求删除。
@@ -41,8 +42,8 @@ MurreNet/MoHD 没有可验证的本地实现，不列为已下载模型。
 
 ## 当前可用入口
 
-- `train_pathway_parity.py`：完整主模型默认入口。
-- `comparison_fold0.py`：full dense、同架构 aux-off、CAMR、**CAMR 官方生存契约**、**MorphID（含无交互消融）** 的共同单折计划；aux-off 是同一架构消融，MorphID 两臂是同一模型的交互项消融。
+- `train_pathway_parity.py`：完整主模型默认入口（`PathwayLocalSurvival`）。
+- `comparison_fold0.py`：CAMR、**CAMR 官方生存契约**、**MorphID（含无交互消融）** 的共同单折计划；MorphID 两臂是同一模型的交互项消融。
 - `comparison_5fold.py`：四个多模态对照适配器的共享驱动；可按指定 fold 单独计划/执行。RNA-only、WSI-only 已移除。
 - `comparison_merge.py`：把**项目臂**（`comparison_fold0.py`）与**上游对照臂**（`comparison_5fold.py`，同一 fold 0）合成一张排名表。它不信任任何 runner 报出的指标，而是从两边保存的生存矩阵**用同一套代码重算**所有指标，并核对两份 plan 描述的是同一批患者。`camr_2m` 在两个 runner 各跑一次，作为**桥接臂**量化跨 runner 偏移。
 - `scripts/fetch_upstream_comparators.sh`：在服务器上按固定 commit 拉取 `papers/comparators/` 下的四个上游仓库并校验逐文件 SHA256（这些第三方树**不在本仓库内**）。
@@ -127,7 +128,7 @@ MurreNet/MoHD 没有可验证的本地实现，不列为已下载模型。
 行/列语义与批次结构由 `scripts/audit_rna_matrix_semantics.py` 单独检查（两个脚本并存）。
 
 清理改变了源码清单和模块路径，因此需要重新生成 plan；旧 plan 的源码哈希守卫会拒绝直接复用。
-离散目标仍为 `patientwise_clamped_discrete_v1`，模型计算和 15 项默认辅助系数未调整。
+离散目标仍为 `patientwise_clamped_discrete_v1`。**2026-12-04 dense 架构家族删除后，辅助目标由 15 项回到原 11 项**（4 项 dense token 辅助随架构一并移除）。
 旧广播漏洞训练出的权重不能靠重评分修复；验证选轮分数不属于独立测试。
 token 交互不等于严格 PID synergy，bulk RNA 与 patch 的软匹配不是实测空间表达对应。
 

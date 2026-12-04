@@ -18,12 +18,7 @@ from parity_checkpoint_controls import INPUT_CONTROL_VERSION
 
 def routed_config(args, cfg):
     unused = (args.auxiliary_weight or args.disable_auxiliary or args.freeze_modality != 'none'
-              or any(getattr(args, key) is not None for key in (
-                  'common_mode', 'dense_token_ssl_weight', 'dense_transformer_pairing_threshold',
-                  'dense_transformer_allocation', 'dense_cohort_calibration_fraction', 'dense_decomposition',
-                  'dense_calibration_strata', 'dense_calibration_donors', 'dense_calibration_score',
-                  'dense_calibration_patches', 'dense_screen_pathways', 'three_branch_interaction',
-                  'three_branch_alignment', 'three_branch_warmup', 'three_branch_path_views')))
+              or args.common_mode is not None)
     if unused:
         raise ValueError('The routed three-arm comparison uses its own donor, view, and auxiliary options')
     def default(value, fallback):
@@ -31,7 +26,7 @@ def routed_config(args, cfg):
     weights = default(args.routed_miib_weights, DEFAULT_SYNERGY_WEIGHTS)
     controls = dict(role='dense_routed_synergy', input_control_version=INPUT_CONTROL_VERSION,
                     is_full_reference=False, frozen_modality='none', shuffled_train_labels=args.shuffle_train_labels,
-                    three_branch_path_views=default(args.routed_path_views, 'image_d4'),
+                    routed_path_views=default(args.routed_path_views, 'image_d4'),
                     donors=default(args.routed_donors, 8),
                     ru_epochs=default(args.routed_baseline_epochs, 5), student_epochs=args.epochs,
                     teacher_epochs=default(args.routed_teacher_epochs, 5), miib_weights=list(weights),
@@ -130,7 +125,7 @@ def train_routed(args, controls, tail, train, fixed_train, validation, normalize
     kwargs = dict(path_dim=train['bags'][0].feature_dim, rna_dim=normalized.shape[1],
                   pathway_indices=[p['indices'] for p in pathway_mapping['pathways']], bins=args.n_bins,
                   hidden=16, local_dim=8, local_common=4, pairing_reference_size=len(donor_ids),
-                  path_views=controls['three_branch_path_views'])
+                  path_views=controls['routed_path_views'])
     torch.manual_seed(seed)
     baseline = RoutedBaseline(**kwargs).to(device)
     baseline.rna_noise_mask.copy_(scaler['rna_mask'])
@@ -138,7 +133,7 @@ def train_routed(args, controls, tail, train, fixed_train, validation, normalize
     optimizer = torch.optim.AdamW(baseline.parameters(), lr=args.lr, weight_decay=args.weight_decay)
     train_labels = {'label': labels['train'], 'censorship': torch.as_tensor(censorship['train']).float()}
     print(json.dumps({'stage': 'ru', 'patients': len(ids), 'reference_patients': len(donor_ids),
-                      'path_views': controls['three_branch_path_views'], 'beta': controls['beta']}), flush=True)
+                      'path_views': controls['routed_path_views'], 'beta': controls['beta']}), flush=True)
 
     def likelihood(logits, batch):
         return discrete_nll(logits, batch['label'], batch['censorship'], alpha=args.alpha_surv)

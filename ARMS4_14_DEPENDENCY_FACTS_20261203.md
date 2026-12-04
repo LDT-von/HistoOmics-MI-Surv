@@ -43,7 +43,8 @@ test_ru_miib_interaction.py        (278 行)  契约测试
 种子：`comparison_fold0` `comparison_routed` `comparison_miib` `comparison_miib_readout`
 `comparison_ru_miib_*`（4 个）`comparison_routed_curves` `comparison_epoch_stats`
 
-**闭包内本地模块 45 个**，即项目大半身：
+**闭包内本地模块 45 个**，即项目大半身（**2026-12-04 更新：dense 架构家族已整体删除，
+下列清单里带删除线的 8 个模块已不存在，其依赖改由 `routed_shared.py` 承担**）：
 
 ```
 cancer_model            cancer_morphid_model      cancer_parity
@@ -59,9 +60,9 @@ comparison_ru_miib_interaction  comparison_ru_miib_runner
 comparison_ru_miib_source       comparison_ru_miib_suite
 comparison_ru_miib_views
 dense_routed_baseline   dense_routed_runner       dense_routed_synergy
-dense_three_features    dense_three_score         dense_three_training
-dense_transformer       dense_adaptive_three_features  dense_adaptive_three_training
-dense_cohort_routing    dense_pairing
+routed_shared           ~~dense_three_features~~  ~~dense_three_score~~  ~~dense_three_training~~
+~~dense_transformer~~   ~~dense_adaptive_three_features~~  ~~dense_adaptive_three_training~~
+~~dense_cohort_routing~~    ~~dense_pairing~~
 decur_losses            morphid_probe             parity_checkpoint_controls
 ```
 
@@ -104,6 +105,9 @@ from cancer_pathway_stream import (PathwayConfig, pathway_stream_forward, patien
 
 ## 5. 当前运行状态（记录于 2026-12-03 08:1x）
 
+> **2026-12-04 更新**：这三个 PID 现已全部不存在（`ps` 查询为空），五折进程已结束。
+> 本节记录的是当时的快照。
+
 | PID | 进程 | 影响 |
 | --- | --- | --- |
 | 372659 | `train_pathway_parity.py ... blca_fold3/reference` | import `cancer_parity` `cancer_dense_model` `dense_three_features` 等 |
@@ -114,9 +118,9 @@ from cancer_pathway_stream import (PathwayConfig, pathway_stream_forward, patien
 
 ### 重要边界
 
-- ❌ **不能删**：`cancer_parity*` `cancer_dense_model` `cancer_pathway*` `dense_three_features`
-  `dense_routed_*` `comparison_miib*` `comparison_fold0` `comparison_routed*`
-  `decur_losses` `cancer_rna` 等 45 个闭包模块
+- ❌ **不能删**：`cancer_parity*` `cancer_pathway*` `dense_routed_*` `routed_shared`
+  `comparison_miib*` `comparison_fold0` `comparison_routed*`
+  `decur_losses` `cancer_rna` 等闭包模块
 - ❌ **不能删**：臂 10–14 的 5 个 `comparison_ru_miib_*.py`（只在 `4e0f3f5` 分支）
 - ❌ **不能删**：`comparison_camr.py` `comparison_camr_official.py` `comparison_morphid.py`
   `cancer_morphid_model.py` `morphid_probe.py`（除非选方案 B/C）

@@ -1,5 +1,9 @@
 # BLCA fold 0 的十臂对照：结果、分数为何偏高、以及该留什么模型
 
+> ⚠️ **2026-12-04 更新：本文记录的是 dense 架构家族时期的归档结果。**
+> `mdecur_full_dense` 与 `mdecur_dense_aux_off` 两条臂及其架构**已整体删除**，
+> 本文数字**不可复现**、也**不代表**当前代码的行为。保留本文件仅供历史对照。
+
 **日期**：2026-11-17
 **协议**：`blca_1fold_dss_uni_v1_p4096_dnll_v1`（BLCA legacy split fold 0；DSS 终点；4 个离散风险 bin；4096 patch；patientwise 离散似然）
 **批次**：`/data1/decur_runs/BLCA_FOLD0_RANKING_20261116`

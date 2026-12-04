@@ -24,11 +24,7 @@ from cancer_parity import (_json_float, dct_bin_edges, discretize_labels, discre
                            discrete_survival, dct_risk, parity_metrics, DISCRETE_NLL_VERSION)
 from comparison_camr_official import COX_PARTIAL_LIKELIHOOD_VERSION
 from cancer_parity_bag import BudgetedPatientBag
-from cancer_pathway_stream import (PathwayConfig, pathway_stream_forward, patient_batches,
-                                   minimum_batch_size, validate_config, effective_weights)
-from cancer_dense_model import (DensePathwaySurvival, DensePathwayConfig, DENSE_LOSS_NAMES,
-                                dense_pathway_objective, dense_weights, disable_all_auxiliary,
-                                require_full_auxiliary)
+from cancer_pathway_stream import (PathwayConfig, patient_batches, validate_config)
 from cancer_rna import fit_rna_scaler, transform_rna
 from cancer_stream_data import load_stream_manifest, stream_cohort_fingerprint
 from comparison_routed import ROUTED_MODELS, ROUTED_STAGE0, ROUTED_SETTINGS, run_routed, routed_summary
@@ -36,10 +32,9 @@ from comparison_routed_curves import write_curve_outputs
 from comparison_miib import MIIB_MODEL, MIIB_SETTINGS
 
 
-DEFAULT_MODEL = 'mdecur_full_dense'
-MODELS = (DEFAULT_MODEL, 'mdecur_dense_aux_off', 'camr_2m', 'camr_2m_official',
+DEFAULT_MODEL = 'camr_2m'
+MODELS = (DEFAULT_MODEL, 'camr_2m_official',
           'morphid', 'morphid_no_interaction')
-DENSE_MODELS = (DEFAULT_MODEL, 'mdecur_dense_aux_off')
 MORPHID_MODELS = ('morphid', 'morphid_no_interaction')
 CAMR_MODELS = ('camr_2m', 'camr_2m_official')
 CAMR_OFFICIAL_MODELS = ('camr_2m_official',)
@@ -93,22 +88,19 @@ SOURCE_MODULES = ('comparison_fold0', 'comparison_camr', 'comparison_camr_offici
                   'cancer_parity', 'cancer_parity_bag',
                   'cancer_pathway', 'cancer_pathway_stream', 'cancer_model', 'cancer_rna',
                   'cancer_metrics', 'cancer_stream_data', 'cancer_single_view', 'cancer_stream', 'decur_losses',
-                  'cancer_dense_model', 'cancer_dense_tokens', 'cancer_parity_audit',
+                  'cancer_parity_audit',
                   'comparison_morphid', 'cancer_morphid_model', 'morphid_probe',
-                  'comparison_routed', 'comparison_routed_curves', 'comparison_miib', 'dense_routed_runner', 'dense_routed_baseline',
-                  'dense_routed_synergy',
-                  'dense_transformer', 'dense_pairing', 'dense_cohort_routing', 'dense_three_score',
-                  'dense_three_features', 'dense_three_training', 'dense_adaptive_three_features',
-                  'dense_adaptive_three_training', 'parity_checkpoint_controls')
+                  'comparison_routed', 'comparison_routed_curves', 'comparison_miib',
+                  'dense_routed_runner', 'dense_routed_baseline',
+                  'dense_routed_synergy', 'routed_shared',
+                  'parity_checkpoint_controls')
 
 
 def full_config(kwargs):
     dimensions = {key: kwargs[key] for key in ('hidden', 'common', 'local_dim', 'local_common',
                                               'interaction_strength', 'match_temperature')}
-    cfg = DensePathwayConfig(**dimensions, epochs=30, patience=31, lr=5e-4, weight_decay=5e-4,
-                             seed=3, rna_scale_policy='none')
-    require_full_auxiliary(cfg)
-    return cfg
+    return PathwayConfig(**dimensions, epochs=30, patience=31, lr=5e-4, weight_decay=5e-4,
+                         seed=3, rna_scale_policy='none')
 
 
 def digest(path):
@@ -303,10 +295,6 @@ def clone_state(model):
 
 
 def forward(model_id, model, bags, rna, indices, device):
-    if model_id in DENSE_MODELS:
-        output = pathway_stream_forward(model, [bags[i] for i in indices], rna.to(device),
-                                        chunk_size=4096, view_source='feature_noise', checkpoint_chunks=True)
-        return {'logits': output['log_rates']}
     if model_id in MORPHID_MODELS:
         # MorphID reads the streaming bag directly and keeps its frozen
         # components on CPU, so the RNA is passed without a device move.
@@ -484,19 +472,7 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cpu', smoke=False, 
         normalized = {s: transform_rna(d['rna'], scaler) for s, d in cohort.items()}
         # A common schedule, including tail merging, is used even for aux-off/CAMR.
         patient_batches(torch.arange(len(bags['train'])), SETTINGS['patient_batch_size'], minimum)
-        if model_id in DENSE_MODELS:
-            model = DensePathwaySurvival(**original_report['model_kwargs']).to(device)
-            if model_id == 'mdecur_dense_aux_off':
-                cfg = disable_all_auxiliary(cfg)
-            else:
-                require_full_auxiliary(cfg)
-            metadata = {**model.adaptation_metadata(),
-                        'auxiliary_weights': {**effective_weights(cfg), **dense_weights(cfg, 5)},
-                        'auxiliary_config': asdict(cfg),
-                        'ablation': model_id == 'mdecur_dense_aux_off'}
-            main_parameters = list(model.parameters())
-            d_optimizer = None
-        elif model_id in MORPHID_MODELS:
+        if model_id in MORPHID_MODELS:
             from comparison_morphid import MorphIDArm
             model = MorphIDArm(plan['inputs']['path_dim'], plan['inputs']['rna_dim'], bins=4,
                                interaction=(model_id == 'morphid'))
@@ -542,24 +518,7 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cpu', smoke=False, 
             epoch_optimizer_steps = epoch_discriminator_steps = 0
             for number, selected in enumerate(batches):
                 indices = selected.tolist()
-                if model_id in DENSE_MODELS:
-                    batch = {'bags': [bags['train'][i] for i in indices],
-                             'rna': normalized['train'][selected].to(device),
-                             'time': cohort['train']['time'][selected].to(device),
-                             'event': cohort['train']['event'][selected].to(device),
-                             'rna_mask': scaler['rna_mask'], 'label': labels['train'][selected].to(device),
-                             'censorship': torch.tensor(1-reference['train'][1][indices], device=device)}
-                    def likelihood(logits, current):
-                        return discrete_nll(logits, current['label'], current['censorship'], alpha=.5)
-                    loss, stats, components = dense_pathway_objective(
-                        model, batch, cfg, 4096, 3_000_000+epoch*1000+number, epoch,
-                        survival_loss=likelihood, return_components=True)
-                    batch_stats.append(stats)
-                    if model_id == DEFAULT_MODEL:
-                        required = set(effective_weights(cfg)) | set(DENSE_LOSS_NAMES)
-                        if stats['common_skipped'] or not required.issubset(components):
-                            raise FloatingPointError('Full-model auxiliary missing/skipped; refuse silent disabling')
-                elif model_id in MORPHID_MODELS:
+                if model_id in MORPHID_MODELS:
                     # The head consumes cached patient-level out-of-fold
                     # features.  The batch composition and the optimizer step
                     # count stay identical to the other arms so that the
@@ -610,13 +569,6 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cpu', smoke=False, 
                 loss.backward()
                 if any(p.grad is not None and not torch.isfinite(p.grad).all() for p in main_parameters):
                     raise FloatingPointError('Nonfinite parameter gradient')
-                if model_id in DENSE_MODELS:
-                    gradient_records.append({name: math.sqrt(sum(float(p.grad.detach().double().square().sum())
-                        for p in module.parameters() if p.grad is not None)) for name, module in
-                        (('local_path_projector', model.local_path_projector),
-                         ('local_rna_projector', model.local_rna_projector),
-                         ('decomposition_head', model.decomposition_head),
-                         ('token_cooperation', model.token_cooperation))})
                 optimizer.step()
                 epoch_optimizer_steps += 1
                 for name, value in components.items():

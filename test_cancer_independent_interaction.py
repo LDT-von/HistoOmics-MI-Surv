@@ -3,9 +3,40 @@ from io import BytesIO
 import unittest
 
 import torch
+from torch import nn
 
-from cancer_dense_model import CenteredTokenInteraction
 from cancer_independent_interaction import IndependentCenteredInteraction
+
+
+class CenteredTokenInteraction(nn.Module):
+    """Local reference oracle for the previously Dense-owned interaction.
+
+    Kept here as a known-answer oracle so this test no longer depends on the
+    removed Dense architecture family.
+    """
+
+    def __init__(self, dimension, hidden, bins, momentum=.05):
+        super().__init__()
+        self.path = nn.Linear(dimension, hidden, bias=False)
+        self.rna = nn.Linear(dimension, hidden, bias=False)
+        self.head = nn.Linear(hidden, bins, bias=False)
+        self.momentum = momentum
+        self.register_buffer('path_reference', torch.zeros(dimension))
+        self.register_buffer('rna_reference', torch.zeros(dimension))
+        self.register_buffer('training_reference_updates', torch.tensor(0, dtype=torch.long))
+
+    def forward(self, path, rna):
+        if path.ndim != 3 or path.shape != rna.shape:
+            raise ValueError('Matching [patients,tokens,private_dimension] inputs required')
+        if self.training:
+            with torch.no_grad():
+                self.path_reference.lerp_(path.detach().mean((0, 1)), self.momentum)
+                self.rna_reference.lerp_(rna.detach().mean((0, 1)), self.momentum)
+                self.training_reference_updates.add_(1)
+        # clone protects saved backward values from later buffer mutation.
+        p = self.path(path-self.path_reference.detach().clone())
+        r = self.rna(rna-self.rna_reference.detach().clone())
+        return self.head((p*r).mean(1))
 
 
 class IndependentInteractionTest(unittest.TestCase):

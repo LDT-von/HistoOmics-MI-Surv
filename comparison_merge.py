@@ -2,10 +2,9 @@
 
 Two runners produce the two groups of arms:
 
-* ``comparison_fold0.py`` runs the project arms (``mdecur_full_dense``,
-  ``mdecur_dense_aux_off``, ``camr_2m``, ``camr_2m_official``,
-  ``morphid``, ``morphid_no_interaction``) under protocol
-  ``blca_fold0_full_dense_patientwise_v3``.
+* ``comparison_fold0.py`` runs the project arms (``camr_2m``,
+  ``camr_2m_official``, ``morphid``, ``morphid_no_interaction``) under
+  protocol ``blca_fold0_full_dense_patientwise_v3``.
 * ``comparison_5fold.py`` runs the upstream comparator arms (``pibd_2m``,
   ``camr_2m``, ``deref_2m``, ``dimaf_2m``) under protocol
   ``blca_1fold_dss_uni_v1_p4096_dnll_v1``.  The upstream arms are run on the
@@ -62,7 +61,7 @@ from comparison_5fold import PROTOCOL_VERSION as FIVEFOLD_PROTOCOL_VERSION
 from comparison_epoch_stats import epoch_statistics, noise_null
 from comparison_fold0 import PROTOCOL as FOLD0_PROTOCOL
 
-FOLD0_RUNS = ('mdecur_full_dense', 'mdecur_dense_aux_off', 'camr_2m',
+FOLD0_RUNS = ('camr_2m',
                'camr_2m_official', 'morphid', 'morphid_no_interaction')
 UPSTREAM_RUNS = ('pibd_2m', 'camr_2m', 'deref_2m', 'dimaf_2m')
 BRIDGE_ARM = 'camr_2m'

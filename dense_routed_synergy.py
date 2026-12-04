@@ -5,9 +5,8 @@ import math
 import torch
 from torch import nn
 
-from dense_adaptive_three_training import _alignment, _kernel_dependence, _HSIC_MIN_PATIENTS
-from dense_three_training import _entropy_loss
-from dense_transformer import TokenTransformer
+from routed_shared import (TokenTransformer, _alignment, _entropy_loss, _kernel_dependence,
+                           _HSIC_MIN_PATIENTS)
 
 
 DEFAULT_SYNERGY_WEIGHTS = (.05, .005, .0005)

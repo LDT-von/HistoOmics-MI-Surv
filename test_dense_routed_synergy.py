@@ -8,7 +8,7 @@ from torch.nn import functional as F
 
 from cancer_parity import discrete_nll, discrete_survival
 from dense_routed_synergy import RoutedSynergy, fit_routed_head, routed_head_objective
-from dense_transformer import TokenTransformer
+from routed_shared import TokenTransformer
 
 
 @pytest.fixture(autouse=True)

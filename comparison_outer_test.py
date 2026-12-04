@@ -4,8 +4,8 @@ This runner replaces the two-runner arrangement (``comparison_fold0.py`` plus
 ``comparison_5fold.py``) for the ``outer_test`` protocol.  It runs **five
 arms on one fold** under one plan, one batch schedule and one metric call:
 
-    mdecur_full_dense   the project method, complete version (all 11 legacy and
-                        all 4 dense auxiliary objectives enabled)
+    mdecur_pathway        the project method, complete version (all legacy
+                        auxiliary objectives enabled)
     pibd_2m              PIBD, upstream classes executed unchanged
     camr_2m              CAMR, upstream classes executed unchanged
     deref_2m             DeReF, upstream classes executed unchanged
@@ -59,11 +59,10 @@ from cancer_parity import (discrete_nll, discrete_survival, dct_risk,
                            parity_metrics, DISCRETE_NLL_VERSION)
 from cancer_parity_audit import audit_parity_metrics
 from cancer_parity_bag import BudgetedPatientBag
-from cancer_pathway import read_pathway_mapping
+from cancer_pathway import PathwayLocalSurvival, read_pathway_mapping
 from cancer_pathway_stream import (PathwayConfig, pathway_stream_forward, patient_batches,
-                                   minimum_batch_size, validate_config, effective_weights)
-from cancer_dense_model import (DensePathwaySurvival, DensePathwayConfig, DENSE_LOSS_NAMES,
-                                dense_pathway_objective, dense_weights, require_full_auxiliary)
+                                   minimum_batch_size, validate_config, effective_weights,
+                                   pathway_objective)
 from cancer_rna import fit_rna_scaler, transform_rna
 from cancer_stream_data import load_stream_manifest, stream_cohort_fingerprint
 from comparison_protocol import (ALPHA_SURV, ENDPOINT, FOLDS, N_BINS, NUM_PATCHES, PROTOCOL,
@@ -71,7 +70,7 @@ from comparison_protocol import (ALPHA_SURV, ENDPOINT, FOLDS, N_BINS, NUM_PATCHE
                                  evaluate_outer_test, sha256_file)
 
 PROTOCOL = 'blca_outer_test_dss_uni_v1_p4096_dnll_v1'
-METHOD_MODEL = 'mdecur_full_dense'
+METHOD_MODEL = 'mdecur_pathway'
 COMPARATOR_MODELS = ('pibd_2m', 'camr_2m', 'deref_2m', 'dimaf_2m')
 MODELS = (METHOD_MODEL,) + COMPARATOR_MODELS
 
@@ -95,8 +94,7 @@ SOURCE_MODULES = ('comparison_outer_test', 'comparison_protocol', 'comparison_so
                   'cancer_parity', 'cancer_parity_audit', 'cancer_parity_bag',
                   'cancer_pathway', 'cancer_pathway_stream', 'cancer_model', 'cancer_rna',
                   'cancer_metrics', 'cancer_stream_data', 'cancer_single_view',
-                  'cancer_stream', 'decur_losses', 'cancer_dense_model',
-                  'cancer_dense_tokens')
+                  'cancer_stream', 'decur_losses')
 
 PATHWAY_SOURCES = {
     'pibd': 'protocol GMT (combine_signatures) mapped by exact gene symbol',
@@ -238,13 +236,12 @@ def make_plan(fold, manifest, survival_reference, genes_path, gmt_path,
 
 
 # ------------------------------------------------------------------- models
-def full_dense_config():
+def full_pathway_config():
     """The complete version of the project method: every auxiliary is on."""
-    cfg = DensePathwayConfig(hidden=16, common=8, local_dim=8, local_common=4,
-                             interaction_strength=.2, match_temperature=.2,
-                             epochs=30, patience=31, lr=5e-4, weight_decay=5e-4,
-                             seed=3, rna_scale_policy='none')
-    require_full_auxiliary(cfg)
+    cfg = PathwayConfig(hidden=16, common=8, local_dim=8, local_common=4,
+                        interaction_strength=.2, match_temperature=.2,
+                        epochs=30, patience=31, lr=5e-4, weight_decay=5e-4,
+                        seed=3, rna_scale_policy='none')
     return cfg
 
 
@@ -253,16 +250,15 @@ def build_model(model_id, cohort, gene_names, pathway, deref, device, cfg):
     path_dim = cohort.train_bags[0].feature_dim
     rna_dim = cohort.train_rna.shape[1]
     if model_id == METHOD_MODEL:
-        model = DensePathwaySurvival(path_dim=path_dim, rna_dim=rna_dim,
+        model = PathwayLocalSurvival(path_dim=path_dim, rna_dim=rna_dim,
                                      pathway_indices=[item['indices'] for item in
                                                       pathway['pathways']],
                                      hidden=cfg.hidden, common=cfg.common,
                                      local_dim=cfg.local_dim, local_common=cfg.local_common,
                                      bins=N_BINS, interaction_strength=cfg.interaction_strength,
                                      match_temperature=cfg.match_temperature).to(device)
-        return model, {**model.adaptation_metadata(),
-                       'arm': model_id,
-                       'auxiliary_weights': {**effective_weights(cfg), **dense_weights(cfg, 5)},
+        return model, {'arm': model_id,
+                       'auxiliary_weights': effective_weights(cfg),
                        'auxiliary_config': asdict(cfg),
                        'is_complete_version': True,
                        'ablation': False}
@@ -389,7 +385,7 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cuda', smoke=False,
         pathway = read_pathway_mapping(plan['files']['genes'], plan['files']['gmt'],
                                        cohort.train_rna.shape[1])
         deref = load_deref_groups(plan['files']['deref_signatures'], gene_names)
-        cfg = full_dense_config()
+        cfg = full_pathway_config()
         model, metadata = build_model(model_id, cohort, gene_names, pathway, deref,
                                       torch_device, cfg)
 
@@ -457,11 +453,11 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cuda', smoke=False,
                         return discrete_nll(logits, current['label'], current['censorship'],
                                             alpha=ALPHA_SURV)
 
-                    loss, stats, components = dense_pathway_objective(
-                        model, batch, cfg, SETTINGS['patch_chunk_size'],
-                        3_000_000+epoch*1000+number, epoch,
+                    loss, stats, components = pathway_objective(
+                        model, batch, None, cfg, SETTINGS['patch_chunk_size'],
+                        'feature_noise', 3_000_000+epoch*1000+number,
                         survival_loss=likelihood, return_components=True)
-                    required = set(effective_weights(cfg)) | set(DENSE_LOSS_NAMES)
+                    required = set(effective_weights(cfg))
                     if stats['common_skipped'] or not required.issubset(components):
                         raise FloatingPointError(
                             'Full-model auxiliary missing/skipped; refuse silent disabling')

@@ -94,9 +94,11 @@ class Fold0ComparisonTest(unittest.TestCase):
         self.assertEqual(plan['settings']['epochs'], 30)
         self.assertEqual(plan['inputs']['patients'], {'train': 20, 'val': 4})
         self.assertEqual(plan['inputs']['bin_edges'], self.original['bin_edges'])
-        self.assertEqual(plan['available_models'][0], 'mdecur_full_dense')
+        self.assertEqual(plan['available_models'][0], 'camr_2m')
         self.assertEqual(plan['routed_models'][-1], compare.MIIB_MODEL)
-        self.assertTrue(all(plan['full_model_config'][name] > 0 for name in compare.DENSE_LOSS_NAMES))
+        self.assertTrue(all(plan['full_model_config'][name] > 0
+                            for name in ('global_path_within', 'global_rna_within',
+                                         'global_common', 'global_unique')))
         self.assertEqual(plan['settings']['patient_batch_size'], 20)
         self.assertEqual(plan['settings']['loss_version'], 'patientwise_clamped_discrete_v1')
         self.assertIn('murrenet', plan['unavailable_models'])
@@ -404,8 +406,6 @@ class Fold0ComparisonTest(unittest.TestCase):
         self.assertEqual(len({r['training_schedule_sha256'] for r in reports}), 1)
         self.assertEqual({r['optimizer_steps'] for r in reports}, {1})
         # Only the adversarial CAMR arm updates a discriminator.
-        self.assertEqual(by_model['mdecur_full_dense']['discriminator_optimizer_steps'], 0)
-        self.assertEqual(by_model['mdecur_dense_aux_off']['discriminator_optimizer_steps'], 0)
         self.assertEqual(by_model['camr_2m']['discriminator_optimizer_steps'], 1)
         camr = by_model['camr_2m']
         self.assertIn('adversarial', camr['history'][0]['train_terms'])
@@ -418,16 +418,16 @@ class Fold0ComparisonTest(unittest.TestCase):
         self.assertFalse(official['metadata']['upstream_risk_set_helper_reused'])
         # Every arm still shares the sampling, the schedule and the step count.
         self.assertEqual(official['training_sampling_sha256'],
-                         by_model['mdecur_full_dense']['training_sampling_sha256'])
+                         by_model['camr_2m']['training_sampling_sha256'])
         self.assertEqual(official['training_schedule_sha256'],
-                         by_model['mdecur_full_dense']['training_schedule_sha256'])
+                         by_model['camr_2m']['training_schedule_sha256'])
         # The projection must produce a finite, monotone survival matrix.
         best = official['best_validation']
         self.assertIsNotNone(best['c_index'])
         self.assertEqual(best['errors'], [])
-        self.assertEqual(len(by_model['mdecur_full_dense']['history'][0]['train_terms']), 16)
-        self.assertEqual(by_model['mdecur_dense_aux_off']['history'][0]['train_terms'].keys(), {'survival'})
-        self.assertIn('finite_edge_audit', by_model['mdecur_full_dense']['best_validation'])
+        for arm in ('camr_2m', 'camr_2m_official', 'morphid', 'morphid_no_interaction'):
+            self.assertIn('survival', by_model[arm]['history'][0]['train_terms'])
+        self.assertIn('finite_edge_audit', by_model['camr_2m']['best_validation'])
         with self.assertRaisesRegex(ValueError, 'incomplete/smoke'):
             compare.summarize([self.root/m for m in compare.MODELS], self.root/'summary.json')
 
@@ -483,12 +483,12 @@ class Fold0ComparisonTest(unittest.TestCase):
 
         with patch.object(compare, 'load_inputs', side_effect=change_between_reads):
             with self.assertRaisesRegex(ValueError, 'between plan verification'):
-                compare.run_model(path, sha, 'mdecur_dense_aux_off', self.root/'raced')
+                compare.run_model(path, sha, 'camr_2m', self.root/'raced')
         self.assertFalse((self.root/'raced').exists())
 
     def test_summary_reports_both_selections_and_does_not_choose_per_metric_peak(self):
         runs = []
-        for model, best_c, last_c in [('mdecur_dense_aux_off', .73, .70), ('camr_2m', .72, .71)]:
+        for model, best_c, last_c in [('camr_2m', .73, .70), ('camr_2m_official', .72, .71)]:
             out = self.root/model
             out.mkdir()
             metric = lambda c: {'c_index': c, 'c_index_ipcw': .51, 'validation_nll': .9,
@@ -502,8 +502,8 @@ class Fold0ComparisonTest(unittest.TestCase):
                 'best_epoch': 20, 'last_epoch': 30, 'best_validation': metric(best_c), 'last_validation': metric(last_c)})
             runs.append(out)
         result = compare.summarize(runs, self.root/'summary.json')
-        self.assertEqual(result['Harrell_C_rankings']['best'], ['mdecur_dense_aux_off', 'camr_2m'])
-        self.assertEqual(result['Harrell_C_rankings']['last'], ['camr_2m', 'mdecur_dense_aux_off'])
+        self.assertEqual(result['Harrell_C_rankings']['best'], ['camr_2m', 'camr_2m_official'])
+        self.assertEqual(result['Harrell_C_rankings']['last'], ['camr_2m_official', 'camr_2m'])
         self.assertEqual([r['epoch'] for r in result['rows']], [20, 30, 20, 30])
         with self.assertRaises(FileExistsError):
             compare.summarize(runs, self.root/'summary.json')
@@ -526,7 +526,7 @@ class Fold0ComparisonTest(unittest.TestCase):
     def test_summary_refuses_missing_or_stale_patientwise_versions(self):
         run = self.root/'version_guard'
         run.mkdir()
-        valid = {'model_id': 'mdecur_full_dense', 'plan_sha256': 'same',
+        valid = {'model_id': 'camr_2m', 'plan_sha256': 'same',
                  'protocol': compare.PROTOCOL, 'loss_version': compare.SETTINGS['loss_version'],
                  'settings': dict(compare.SETTINGS)}
         for field in ('protocol', 'loss_version', 'settings.loss_version'):
@@ -617,7 +617,7 @@ class Fold0ComparisonTest(unittest.TestCase):
                            capture_output=True, text=True, env=env)
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertTrue((output/'report.json').exists())
-        self.assertEqual(json.loads((output/'report.json').read_text())['model_id'], 'mdecur_full_dense')
+        self.assertEqual(json.loads((output/'report.json').read_text())['model_id'], 'camr_2m')
 
 
 if __name__ == '__main__':
