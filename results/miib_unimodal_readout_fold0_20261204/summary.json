@@ -1,0 +1,380 @@
+{
+  "protocol": "blca_fold0_full_dense_patientwise_v3",
+  "cancer": "BLCA",
+  "fold": 0,
+  "source_run": "/data1/decur_runs/ROUTED_FIVE_ARM_CURVES_FOLD0_20261130_154931_rtvT11",
+  "source_sha256": {
+    "plan.json": "c9fa46d586a0d9e4111072935db75f4ab079e509fe938d80fbef2e298f71fba9",
+    "miib_full_query/checkpoint_last.pt": "cafaa2a1fb9757b3d249360bb312be738afc2c1e96caf04154c76eed6df294f4",
+    "stage0/checkpoint.pt": "f8fc12fc4fbde0e6694c5155add8fc9402f56dbc09876560855248b240323935"
+  },
+  "device": "cuda:0",
+  "cuda_name": "NVIDIA GeForce RTX 5090",
+  "cublas_workspace_config": ":4096:8",
+  "deterministic_algorithms": "strict (warn_only=False)",
+  "torch_version": "2.8.0+cu128",
+  "endpoint": "DSS",
+  "time_unit": "months",
+  "loss_version": "patientwise_clamped_discrete_v1",
+  "head": "zero-initialised nn.Linear -> 4 discrete hazards",
+  "optimizer": "AdamW(lr=0.0005, weight_decay=0.0005)",
+  "supervised_epochs": 35,
+  "reported_epoch": 35,
+  "selection_rule": "prespecified last epoch (35); no validation-based epoch selection",
+  "l2_selection": "deterministic 5-fold inner split of the 295 fit patients; out-of-fold Harrell C at epoch 35; identical grid and budget for every group",
+  "l2_grid": [
+    0.0,
+    0.005,
+    0.02,
+    0.05,
+    0.2,
+    0.5,
+    1.0,
+    2.0
+  ],
+  "patients": {
+    "train_fit_patients": 295,
+    "donor_patients": 8,
+    "validation_patients": 77
+  },
+  "rna_standardization": "upstream whole-cohort z-score (rna_scale_policy=none); no train-fold refit",
+  "evaluation": "BLCA fold 0 development validation fold (77 patients); the outer test split is never read",
+  "implementation": {
+    "comparison_fold0": "9ed3776117bca03aa838377c14dbd2f90743dff93ca99a006318084fe15f7cfa",
+    "comparison_camr": "3f1ad2a727f07964d068364bfd49fc79ff22f856905160b88341fb80cd04fe00",
+    "comparison_camr_official": "f47aae30cbe02b7674c0ba69056167712f6e49024a6fb6bff1d6defa243f8465",
+    "cancer_parity": "e6b8bf27184581fe0d3f8e803757f9b2a00c9b96b9591df0291a6902260e090a",
+    "cancer_parity_bag": "40119297e664b91e064452a7aa9aa6cea42cb8f4e21085cd7317601c25550444",
+    "cancer_pathway": "704065c9ec1838a28de0dc3cd787ea08d7d508fb1d51a374c31526fad9267314",
+    "cancer_pathway_stream": "8ef343f81bca0248b719625d06f38f6628a2b61300c65d2b1d7d930548733857",
+    "cancer_model": "6b39f2660a6fcf1dababeb4c54ec64d03d5fbe0d426fe4d4d4634295234073ab",
+    "cancer_rna": "4b198c0b01275c15e4c1e4493a5b2131bba002cdb5a49133b3de523f649a3cca",
+    "cancer_metrics": "1f1651b7477da4decca1c7c9f2d8105ad2a860131d07ec3bdb522acf813f2b8c",
+    "cancer_stream_data": "1d3e8d9b6c42d4c96e65d20b9389d1fec1dd8ec500b947c5d1c0e0b05ab043ad",
+    "cancer_single_view": "77c7d4a77072d56237def3d345c72b6668f7542fe20ee664aca807779fd9cfb1",
+    "cancer_stream": "95d9753a205d3b0d06aec92da5d8bbf61232d4fc63f234b6e2e19edfc505c6ad",
+    "decur_losses": "5f2e86c1ccb68c8de8521dcdb54929f39d1c561d17f4bfbc633d567cfee8bdaa",
+    "cancer_dense_model": "02c461298c1459afb3c236fbc725bdc1c6e61c7aa03e105df749c35833583996",
+    "cancer_dense_tokens": "8b523a4d3e59a6fc02eea015e2d4b6d75d22cf6d3c984b4ec7f40a53ce941930",
+    "cancer_parity_audit": "ec57a670ba717e7752858e89aeaa6c2151d415220e0f235cfec9c09ffe891294",
+    "comparison_morphid": "e242f439b0be19fa5953162e150d86d86b91f9c317dc67012fe5af54fe7e98f5",
+    "cancer_morphid_model": "18716ba708d63c3e99d8b56a065ce67a339c2830a98bb1b65717ff6e5bc71df8",
+    "morphid_probe": "668e4f43e862b869400fda9758f1efd511cf8f1c36b08284657ea4355983f409",
+    "comparison_routed": "18d5e74d36a1838a360eedfede2ab69db4c0a097a0aad8186c57bc53a1b1c431",
+    "comparison_routed_curves": "5ef35b0ea2e052e1d471ac7d61973a8cd77262b37a12df12c7f5457e720e836e",
+    "comparison_miib": "d919bc4d8e022a5bfe87551ba81164ee308b77d7a1c2e53f9c4b644eee0f3470",
+    "dense_routed_runner": "6463c9b85de2288fc8b1bed09364ca8684ef089b0acf5b60d7ae0828c2483eb6",
+    "dense_routed_baseline": "ce4170a58dbe418dee8e634608f72c871a3cf09e3cd547ca451ac8cb2dd1363c",
+    "dense_routed_synergy": "ac5b9e9715ee6583a216538e10063b6ff2d132fd6b2896d3c0b04d9a87422ae1",
+    "dense_transformer": "1208089fee8ead57e4d2e51ec70e550b2415c8bcfa62547b149f667938e8787f",
+    "dense_pairing": "d9c971d2fcacb955647878ef2359bbcc2237b244a2ce52650880ed920e728f3a",
+    "dense_cohort_routing": "a7982af3b0146ef37fd443f2da58afc12e78d8ebcd725d05b5f9734386cc9507",
+    "dense_three_score": "1ef9047d7b2fa7c693a386404599cb5d96400639b660887dd9123683d6fbe466",
+    "dense_three_features": "dd10ddc5e301b6b45c7644b52420d381ecf152912cbc03b29c051444f776a6ea",
+    "dense_three_training": "e60f02da8cc3f1605dd25b9b11155147322e398df9280b460af860f81ac4268b",
+    "dense_adaptive_three_features": "9fc3830a3e371e73617073f0b5ab85cd026c50ad477286dce0fa46f496fe0c59",
+    "dense_adaptive_three_training": "8e69e4b06e976b4d0b4f2ae1397fffd8c39e3ed061d4a2f5265be2c234945357",
+    "parity_checkpoint_controls": "1bb31b8c78afc9175740cae45e7adf8df61e7a7bdea6e2ded85d515ea78363f5",
+    "miib_unimodal_readout": "8e00cb166fad8fd7e8c0398fece6349ccb14172654296047538f0f5c3936c7c4"
+  },
+  "replay_check_arm5": {
+    "gate": "arm-5 archived probe on group D features",
+    "observed_c_index": 0.7020602218700476,
+    "observed_validation_nll": 0.8861962556838989,
+    "archived_c_index": 0.7020602218700476,
+    "archived_validation_nll": 0.8861962556838989,
+    "delta_c_index": 0.0,
+    "delta_validation_nll": 0.0,
+    "bitwise_equal_c": true,
+    "bitwise_equal_nll": true
+  },
+  "replay_check_arm6": {
+    "gate": "arm-6 procedure (35 epochs, probe_l2=0.05) on group D features",
+    "observed_c_index": 0.6996830427892234,
+    "observed_validation_nll": 0.8718783855438232,
+    "archived_c_index": 0.6996830427892234,
+    "archived_validation_nll": 0.8718783855438232,
+    "delta_c_index": 0.0,
+    "delta_validation_nll": 0.0,
+    "bitwise_equal_c": true,
+    "bitwise_equal_nll": true
+  },
+  "rows": [
+    {
+      "group": "A",
+      "model": "raw_rna_linear_head",
+      "input_dim": 17025,
+      "trainable_parameters": 68104,
+      "optimizer_steps": 490,
+      "selected_l2": 0.5,
+      "Harrell_C": 0.7480190174326465,
+      "NLL": 1.255125880241394,
+      "Harrell_C_archived_l2": 0.679080824088748,
+      "NLL_archived_l2": 1.3585872650146484,
+      "selection": {
+        "grid": [
+          {
+            "l2": 0.0,
+            "inner_oof_c_index": 0.5589041095890411,
+            "inner_oof_validation_nll": 2.0285940170288086
+          },
+          {
+            "l2": 0.005,
+            "inner_oof_c_index": 0.5611673615247171,
+            "inner_oof_validation_nll": 1.9336998462677002
+          },
+          {
+            "l2": 0.02,
+            "inner_oof_c_index": 0.5654556283502085,
+            "inner_oof_validation_nll": 1.7296534776687622
+          },
+          {
+            "l2": 0.05,
+            "inner_oof_c_index": 0.5775461584276355,
+            "inner_oof_validation_nll": 1.5303153991699219
+          },
+          {
+            "l2": 0.2,
+            "inner_oof_c_index": 0.590946992257296,
+            "inner_oof_validation_nll": 1.2626824378967285
+          },
+          {
+            "l2": 0.5,
+            "inner_oof_c_index": 0.6050029779630732,
+            "inner_oof_validation_nll": 1.2557519674301147
+          },
+          {
+            "l2": 1.0,
+            "inner_oof_c_index": 0.579273377010125,
+            "inner_oof_validation_nll": 1.138380765914917
+          },
+          {
+            "l2": 2.0,
+            "inner_oof_c_index": 0.5955926146515783,
+            "inner_oof_validation_nll": 1.0600546598434448
+          }
+        ],
+        "selected_l2": 0.5,
+        "inner_oof_c_index": 0.6050029779630732
+      }
+    },
+    {
+      "group": "B",
+      "model": "rna_only_fusion_cls",
+      "input_dim": 1024,
+      "trainable_parameters": 4100,
+      "optimizer_steps": 490,
+      "selected_l2": 0.0,
+      "Harrell_C": 0.6735340729001584,
+      "NLL": 0.9462077021598816,
+      "Harrell_C_archived_l2": 0.6735340729001584,
+      "NLL_archived_l2": 0.9149121642112732,
+      "selection": {
+        "grid": [
+          {
+            "l2": 0.0,
+            "inner_oof_c_index": 0.6485407980941036,
+            "inner_oof_validation_nll": 0.8599460124969482
+          },
+          {
+            "l2": 0.005,
+            "inner_oof_c_index": 0.6484812388326385,
+            "inner_oof_validation_nll": 0.857674241065979
+          },
+          {
+            "l2": 0.02,
+            "inner_oof_c_index": 0.6482430017867779,
+            "inner_oof_validation_nll": 0.8519439697265625
+          },
+          {
+            "l2": 0.05,
+            "inner_oof_c_index": 0.6466944609886838,
+            "inner_oof_validation_nll": 0.844043493270874
+          },
+          {
+            "l2": 0.2,
+            "inner_oof_c_index": 0.6330553901131626,
+            "inner_oof_validation_nll": 0.8308812975883484
+          },
+          {
+            "l2": 0.5,
+            "inner_oof_c_index": 0.6123287671232877,
+            "inner_oof_validation_nll": 0.827734112739563
+          },
+          {
+            "l2": 1.0,
+            "inner_oof_c_index": 0.5942823108993448,
+            "inner_oof_validation_nll": 0.8288706541061401
+          },
+          {
+            "l2": 2.0,
+            "inner_oof_c_index": 0.5746873138773079,
+            "inner_oof_validation_nll": 0.8324422836303711
+          }
+        ],
+        "selected_l2": 0.0,
+        "inner_oof_c_index": 0.6485407980941036
+      }
+    },
+    {
+      "group": "C",
+      "model": "wsi_only_fusion_cls",
+      "input_dim": 1024,
+      "trainable_parameters": 4100,
+      "optimizer_steps": 490,
+      "selected_l2": 0.0,
+      "Harrell_C": 0.6053882725832013,
+      "NLL": 0.9486734867095947,
+      "Harrell_C_archived_l2": 0.6315372424722663,
+      "NLL_archived_l2": 0.9114848375320435,
+      "selection": {
+        "grid": [
+          {
+            "l2": 0.0,
+            "inner_oof_c_index": 0.6534246575342466,
+            "inner_oof_validation_nll": 0.8961476683616638
+          },
+          {
+            "l2": 0.005,
+            "inner_oof_c_index": 0.6527099463966647,
+            "inner_oof_validation_nll": 0.8927055597305298
+          },
+          {
+            "l2": 0.02,
+            "inner_oof_c_index": 0.651340083382966,
+            "inner_oof_validation_nll": 0.8838081955909729
+          },
+          {
+            "l2": 0.05,
+            "inner_oof_c_index": 0.644907683144729,
+            "inner_oof_validation_nll": 0.870802640914917
+          },
+          {
+            "l2": 0.2,
+            "inner_oof_c_index": 0.6311494937462776,
+            "inner_oof_validation_nll": 0.8445282578468323
+          },
+          {
+            "l2": 0.5,
+            "inner_oof_c_index": 0.6152471709350804,
+            "inner_oof_validation_nll": 0.8331753611564636
+          },
+          {
+            "l2": 1.0,
+            "inner_oof_c_index": 0.5995235259082787,
+            "inner_oof_validation_nll": 0.8304287195205688
+          },
+          {
+            "l2": 2.0,
+            "inner_oof_c_index": 0.5842167957117331,
+            "inner_oof_validation_nll": 0.8324082493782043
+          }
+        ],
+        "selected_l2": 0.0,
+        "inner_oof_c_index": 0.6534246575342466
+      }
+    },
+    {
+      "group": "D",
+      "model": "joint_fusion_cls",
+      "input_dim": 1024,
+      "trainable_parameters": 4100,
+      "optimizer_steps": 490,
+      "selected_l2": 0.0,
+      "Harrell_C": 0.6687797147385103,
+      "NLL": 0.8961824774742126,
+      "Harrell_C_archived_l2": 0.6996830427892234,
+      "NLL_archived_l2": 0.8718783855438232,
+      "selection": {
+        "grid": [
+          {
+            "l2": 0.0,
+            "inner_oof_c_index": 0.653603335318642,
+            "inner_oof_validation_nll": 0.8732836842536926
+          },
+          {
+            "l2": 0.005,
+            "inner_oof_c_index": 0.6525908278737343,
+            "inner_oof_validation_nll": 0.8699026107788086
+          },
+          {
+            "l2": 0.02,
+            "inner_oof_c_index": 0.6522930315664086,
+            "inner_oof_validation_nll": 0.8616784811019897
+          },
+          {
+            "l2": 0.05,
+            "inner_oof_c_index": 0.648302561048243,
+            "inner_oof_validation_nll": 0.8510869145393372
+          },
+          {
+            "l2": 0.2,
+            "inner_oof_c_index": 0.6344848123883264,
+            "inner_oof_validation_nll": 0.8350322246551514
+          },
+          {
+            "l2": 0.5,
+            "inner_oof_c_index": 0.6180464562239428,
+            "inner_oof_validation_nll": 0.8313252329826355
+          },
+          {
+            "l2": 1.0,
+            "inner_oof_c_index": 0.601131625967838,
+            "inner_oof_validation_nll": 0.8326486349105835
+          },
+          {
+            "l2": 2.0,
+            "inner_oof_c_index": 0.5783799880881477,
+            "inner_oof_validation_nll": 0.8362152576446533
+          }
+        ],
+        "selected_l2": 0.0,
+        "inner_oof_c_index": 0.653603335318642
+      }
+    }
+  ],
+  "paired_deltas": [
+    {
+      "comparison": "A - B",
+      "metric": "Harrell_C",
+      "A": 0.7480190174326465,
+      "B": 0.6735340729001584,
+      "delta": 0.0744849445324881
+    },
+    {
+      "comparison": "A - B",
+      "metric": "NLL",
+      "A": 1.255125880241394,
+      "B": 0.9462077021598816,
+      "delta": 0.30891817808151245
+    },
+    {
+      "comparison": "B - D",
+      "metric": "Harrell_C",
+      "B": 0.6735340729001584,
+      "D": 0.6687797147385103,
+      "delta": 0.004754358161648153
+    },
+    {
+      "comparison": "B - D",
+      "metric": "NLL",
+      "B": 0.9462077021598816,
+      "D": 0.8961824774742126,
+      "delta": 0.050025224685668945
+    },
+    {
+      "comparison": "C - D",
+      "metric": "Harrell_C",
+      "C": 0.6053882725832013,
+      "D": 0.6687797147385103,
+      "delta": -0.06339144215530901
+    },
+    {
+      "comparison": "C - D",
+      "metric": "NLL",
+      "C": 0.9486734867095947,
+      "D": 0.8961824774742126,
+      "delta": 0.05249100923538208
+    }
+  ]
+}

@@ -134,3 +134,19 @@ token 交互不等于严格 PID synergy，bulk RNA 与 patch 的软匹配不是�
 
 本次只是本地文件整理与接口检查，没有启动患者训练、服务器任务或五折运行。
 更完整的目录索引、删除项目和恢复备份位置见父目录 [WORKSPACE_LAYOUT.md](../WORKSPACE_LAYOUT.md)。
+
+**BLCA fold 0 的 MIIB 冻结读出与「解冻 Fusion」续训（2026-12-04 / 2026-12-05）**：
+[MIIB_UNIMODAL_READOUT_FOLD0_20261204.md](MIIB_UNIMODAL_READOUT_FOLD0_20261204.md)。
+要点（**全部来自 77 人开发验证折，outer test 从未读取**）：
+①四组冻结读出里最清楚的是**联合 Fusion CLS 相对 WSI-only 有可见收益**
+（C−D = +0.0634，bootstrap 95% CI 不跨 0，C-index 与 NLL 同向）；
+②"原始 RNA 排序更好"方向明确但**差值对正则方案高度敏感**（按训练折选 L2 时 A−B = +0.0745，
+CI 跨零；统一 L2 = 0.05 后缩到 +0.0055），**不能锁定"RNA 经 MIIB 后变难读"**；
+③"冻结 vs 只微调 Fusion"从同一份 `cafaa2a1` 权重、同一零初始化头起点分叉，
+两个注意力后端各 3 次重复共 6 次测量**方向完全一致：解冻让分数变差**
+（ΔC = +0.065 ~ +0.067，Δ NLL ≈ −0.66），但 77 人的 CI 跨零（P(Δ≤0) ≈ 0.16），
+且该差值混合了"解冻"与"加了 3073 倍参数容量"（Fusion 12,599,296 vs 头 4,100），
+**本批没有参数匹配对照臂**。
+产物：`results/miib_unimodal_readout_fold0_20261204/`、
+`results/miib_continuation_frozen_vs_unfrozen_20261205/`；
+脚本已收进 `scripts/`（`miib_unimodal_readout.py`、`miib_continuation_frozen_vs_unfrozen.py` 等）。

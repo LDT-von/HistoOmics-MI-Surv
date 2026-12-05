@@ -1,0 +1,140 @@
+{
+  "attention": "legacy",
+  "supervised_epochs": 10,
+  "encoder_lr": 5e-05,
+  "head_lr": 0.0005,
+  "repeats": 3,
+  "source_run": "/data1/decur_runs/ROUTED_FIVE_ARM_CURVES_FOLD0_20261130_154931_rtvT11",
+  "miib_sha256": "cafaa2a1fb9757b3d249360bb312be738afc2c1e96caf04154c76eed6df294f4",
+  "device": "cuda:1",
+  "protocol": "blca_fold0_full_dense_patientwise_v3",
+  "endpoint": "DSS",
+  "time_unit": "months",
+  "loss_version": "patientwise_clamped_discrete_v1",
+  "arm_frozen_c_index": [
+    0.7123613312202852,
+    0.7123613312202852,
+    0.7123613312202852
+  ],
+  "arm_unfrozen_c_index": [
+    0.6473851030110935,
+    0.6465927099841522,
+    0.6465927099841522
+  ],
+  "frozen_c_index_mean": 0.7123613312202851,
+  "unfrozen_c_index_mean": 0.6468568409931327,
+  "frozen_c_index_spread": 0.0,
+  "unfrozen_c_index_spread": 0.0007923930269413404,
+  "delta_c_index_per_repeat": [
+    0.06497622820919169,
+    0.06576862123613303,
+    0.06576862123613303
+  ],
+  "repeats_detail": [
+    {
+      "repeat": 0,
+      "frozen": {
+        "final": {
+          "epoch": 10,
+          "Harrell_C": 0.7123613312202852,
+          "NLL": 0.8573461771011353
+        },
+        "curve": [
+          {
+            "epoch": 10,
+            "Harrell_C": 0.7123613312202852,
+            "NLL": 0.8573461771011353
+          }
+        ],
+        "steps": 140
+      },
+      "unfrozen_fusion": {
+        "final": {
+          "epoch": 10,
+          "Harrell_C": 0.6473851030110935,
+          "NLL": 1.5129115581512451
+        },
+        "curve": [
+          {
+            "epoch": 10,
+            "Harrell_C": 0.6473851030110935,
+            "NLL": 1.5129115581512451
+          }
+        ],
+        "steps": 140
+      },
+      "delta_c_index": 0.06497622820919169,
+      "delta_nll": -0.6555653810501099
+    },
+    {
+      "repeat": 1,
+      "frozen": {
+        "final": {
+          "epoch": 10,
+          "Harrell_C": 0.7123613312202852,
+          "NLL": 0.8573461771011353
+        },
+        "curve": [
+          {
+            "epoch": 10,
+            "Harrell_C": 0.7123613312202852,
+            "NLL": 0.8573461771011353
+          }
+        ],
+        "steps": 140
+      },
+      "unfrozen_fusion": {
+        "final": {
+          "epoch": 10,
+          "Harrell_C": 0.6465927099841522,
+          "NLL": 1.5146723985671997
+        },
+        "curve": [
+          {
+            "epoch": 10,
+            "Harrell_C": 0.6465927099841522,
+            "NLL": 1.5146723985671997
+          }
+        ],
+        "steps": 140
+      },
+      "delta_c_index": 0.06576862123613303,
+      "delta_nll": -0.6573262214660645
+    },
+    {
+      "repeat": 2,
+      "frozen": {
+        "final": {
+          "epoch": 10,
+          "Harrell_C": 0.7123613312202852,
+          "NLL": 0.8573461771011353
+        },
+        "curve": [
+          {
+            "epoch": 10,
+            "Harrell_C": 0.7123613312202852,
+            "NLL": 0.8573461771011353
+          }
+        ],
+        "steps": 140
+      },
+      "unfrozen_fusion": {
+        "final": {
+          "epoch": 10,
+          "Harrell_C": 0.6465927099841522,
+          "NLL": 1.5128229856491089
+        },
+        "curve": [
+          {
+            "epoch": 10,
+            "Harrell_C": 0.6465927099841522,
+            "NLL": 1.5128229856491089
+          }
+        ],
+        "steps": 140
+      },
+      "delta_c_index": 0.06576862123613303,
+      "delta_nll": -0.6554768085479736
+    }
+  ]
+}

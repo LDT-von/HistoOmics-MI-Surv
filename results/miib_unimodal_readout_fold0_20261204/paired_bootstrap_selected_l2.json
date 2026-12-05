@@ -1,0 +1,42 @@
+{
+  "setting": "selected_l2",
+  "patients": 77,
+  "bootstrap_resamples": 10000,
+  "valid_resamples": {
+    "A-B": 10000,
+    "B-D": 10000,
+    "C-D": 10000
+  },
+  "point_estimates": {
+    "A": 0.7480190174326465,
+    "B": 0.6735340729001584,
+    "C": 0.6053882725832013,
+    "D": 0.6687797147385103
+  },
+  "paired_deltas": {
+    "A-B": {
+      "delta_c_index": 0.0744849445324881,
+      "bootstrap_mean": 0.07412836409723121,
+      "ci95_low": -0.009362101177196188,
+      "ci95_high": 0.1579456104432687,
+      "p_delta_le_zero": 0.0403,
+      "fraction_delta_gt_zero": 0.9597
+    },
+    "B-D": {
+      "delta_c_index": 0.004754358161648153,
+      "bootstrap_mean": 0.004750607226049007,
+      "ci95_low": -0.09244482345900658,
+      "ci95_high": 0.10828148262057614,
+      "p_delta_le_zero": 0.4741,
+      "fraction_delta_gt_zero": 0.5259
+    },
+    "C-D": {
+      "delta_c_index": -0.06339144215530901,
+      "bootstrap_mean": -0.06359996847652125,
+      "ci95_low": -0.1286060858824119,
+      "ci95_high": -0.005304489264801665,
+      "p_delta_le_zero": 0.9845,
+      "fraction_delta_gt_zero": 0.0155
+    }
+  }
+}

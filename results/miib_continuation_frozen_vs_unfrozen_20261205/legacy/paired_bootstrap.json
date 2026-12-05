@@ -1,0 +1,49 @@
+{
+  "run": "/data1/decur_runs/MIIB_CONTINUATION_LEGACY_20261205",
+  "attention": "legacy",
+  "supervised_epochs": 10,
+  "patients": 77,
+  "bootstrap_resamples": 10000,
+  "per_repeat": [
+    {
+      "repeat": 0,
+      "frozen_c_index": 0.7123613312202852,
+      "unfrozen_c_index": 0.6473851030110935,
+      "delta_c_index_frozen_minus_unfrozen": 0.06497622820919169,
+      "bootstrap_mean": 0.06579271648122396,
+      "ci95_low": -0.0621624260852844,
+      "ci95_high": 0.2078721592353448,
+      "p_delta_le_zero": 0.1668
+    },
+    {
+      "repeat": 1,
+      "frozen_c_index": 0.7123613312202852,
+      "unfrozen_c_index": 0.6465927099841522,
+      "delta_c_index_frozen_minus_unfrozen": 0.06576862123613303,
+      "bootstrap_mean": 0.06731078533758002,
+      "ci95_low": -0.062767689736692,
+      "ci95_high": 0.21345667477979058,
+      "p_delta_le_zero": 0.1606
+    },
+    {
+      "repeat": 2,
+      "frozen_c_index": 0.7123613312202852,
+      "unfrozen_c_index": 0.6465927099841522,
+      "delta_c_index_frozen_minus_unfrozen": 0.06576862123613303,
+      "bootstrap_mean": 0.06761020056589748,
+      "ci95_low": -0.0611985288364635,
+      "ci95_high": 0.2076142957784335,
+      "p_delta_le_zero": 0.1607
+    }
+  ],
+  "frozen_c_index_mean": 0.7123613312202851,
+  "unfrozen_c_index_mean": 0.6468568409931327,
+  "frozen_c_index_spread": 0.0,
+  "unfrozen_c_index_spread": 0.0007923930269413404,
+  "delta_c_index_per_repeat": [
+    0.06497622820919169,
+    0.06576862123613303,
+    0.06576862123613303
+  ],
+  "note": "the frozen arm is the reference; a positive delta means freezing is better. Compare |delta| against unfrozen_c_index_spread, the arm's own run-to-run noise floor."
+}
