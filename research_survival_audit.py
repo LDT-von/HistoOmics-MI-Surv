@@ -64,7 +64,7 @@ def run():
     except ValueError:
         nan_rejected = True
     files = ('research_survival_audit.py', 'cancer_survival_diagnostics.py', 'cancer_metrics.py',
-             'cancer_model.py', 'model.py', 'cancer_pathway_stream.py', 'train_pathway.py')
+             'cancer_model.py', 'decur_losses.py')
     return {'evidence': 'known-answer CPU synthetic audit; no patient data or server access',
             'probability_saturation': saturation_case(), 'crossing_hazards': crossing_case(),
             'random_stream': rng_case(), 'nan_horizon_rejected': nan_rejected,

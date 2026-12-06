@@ -46,7 +46,7 @@ from cancer_parity import (discrete_nll, discrete_survival, dct_bin_edges, dct_r
                            parity_metrics, DISCRETE_NLL_VERSION)
 from cancer_parity_audit import audit_parity_metrics
 from cancer_parity_bag import BudgetedPatientBag
-from cancer_pathway import read_pathway_mapping
+from pathway_mapping import read_pathway_mapping
 from comparison_protocol import (ALPHA_SURV, ENDPOINT, FOLDS, N_BINS, NUM_PATCHES,
                                  PROTOCOL, SHARED_SETTINGS, TIME_UNIT,
                                  close_bags, evaluate_predictions, load_fold,
@@ -57,7 +57,7 @@ PROTOCOL_VERSION = 'onefold_comparison_v1_single_fold'
 SOURCE_MODULES = ('comparison_5fold', 'comparison_sources', 'comparison_protocol', 'comparison_camr',
                   'comparison_pibd', 'comparison_deref', 'comparison_dimaf',
                   'decur_losses', 'cancer_parity', 'cancer_parity_audit',
-                  'cancer_parity_bag', 'cancer_pathway', 'cancer_rna',
+                  'cancer_parity_bag', 'pathway_mapping', 'cancer_rna',
                   'cancer_stream_data', 'cancer_single_view', 'cancer_metrics')
 
 MULTIMODAL_MODELS = ('pibd_2m', 'camr_2m', 'deref_2m', 'dimaf_2m')

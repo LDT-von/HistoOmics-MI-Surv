@@ -23,6 +23,7 @@ checkpoints/
 uni_view_outputs/
 
 # Local tooling and editor state.
+.codegraph/
 .venv/
 venv/
 .pytest_cache/

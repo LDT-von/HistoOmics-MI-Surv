@@ -1,3 +1,5 @@
+当前主项目为 **HistoOmics-MI-Surv**（MIIB 编码器固定，仅训练生存预测头）。Routed common/private 和 PathwayLocalSurvival 已按用户指示移除。下方早期项目记录是历史背景，当前入口以 README 为准。
+
 # 癌症代码仓库的会话接续
 
 **2026-12-04 Dense 架构家族已整体删除（用户明确要求）**：用户指示"把dense全部删掉，这些不是

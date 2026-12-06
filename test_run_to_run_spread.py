@@ -74,6 +74,8 @@ class RunToRunSpread(unittest.TestCase):
 
     def test_the_arm_consumes_no_checkpoint_from_another_arm(self):
         """The full query arm must stay independent of the routed arms."""
+        if not (ARCHIVE / 'miib_full_query' / 'report.json').is_file():
+            self.skipTest('the archived MIIB run is not on this machine')
         report = load(ARCHIVE / 'miib_full_query')
         self.assertIsNone(report['stage0_sha256'])
         for arm in ('routed_ru_nll', 'routed_s_nll', 'routed_ru_aux', 'routed_s_miib'):
@@ -82,6 +84,8 @@ class RunToRunSpread(unittest.TestCase):
 
     def test_the_plan_carries_the_training_fingerprints(self):
         """Everything that decides the training must be inside the plan."""
+        if not (ARCHIVE / 'plan.json').is_file():
+            self.skipTest('the archived run plan is not on this machine')
         plan = json.loads((ARCHIVE / 'plan.json').read_text(encoding='utf-8'))
         for key in ('bin_edges', 'path_dim', 'rna_dim', 'patients', 'events',
                     'order_sha256', 'training_sampling_sha256' if False else 'cohort_input_sha256'):

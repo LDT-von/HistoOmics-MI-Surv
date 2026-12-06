@@ -26,7 +26,7 @@ ARCHIVE = Path('/data1/decur_runs/ROUTED_FIVE_ARM_CURVES_FOLD0_20261130_154931_r
 
 
 def one_repetition(source, destination, device, seed, epochs):
-    """Run the arms 6-9 read-out once in a separate process."""
+    """Run the frozen MIIB readouts once in a separate process."""
     code = (
         'import json, sys, torch;'
         'from pathlib import Path;'

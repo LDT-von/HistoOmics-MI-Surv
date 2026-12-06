@@ -1,11 +1,7 @@
-"""Unified ``outer_test`` comparison: one method arm and four comparator arms.
+"""Outer-test evaluation for the four published multimodal comparators.
 
-This runner replaces the two-runner arrangement (``comparison_fold0.py`` plus
-``comparison_5fold.py``) for the ``outer_test`` protocol.  It runs **five
-arms on one fold** under one plan, one batch schedule and one metric call:
+The runner uses one plan, one batch schedule and one metric call:
 
-    mdecur_pathway        the project method, complete version (all legacy
-                        auxiliary objectives enabled)
     pibd_2m              PIBD, upstream classes executed unchanged
     camr_2m              CAMR, upstream classes executed unchanged
     deref_2m             DeReF, upstream classes executed unchanged
@@ -41,7 +37,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-from dataclasses import asdict
 import hashlib
 import importlib
 import json
@@ -59,10 +54,7 @@ from cancer_parity import (discrete_nll, discrete_survival, dct_risk,
                            parity_metrics, DISCRETE_NLL_VERSION)
 from cancer_parity_audit import audit_parity_metrics
 from cancer_parity_bag import BudgetedPatientBag
-from cancer_pathway import PathwayLocalSurvival, read_pathway_mapping
-from cancer_pathway_stream import (PathwayConfig, pathway_stream_forward, patient_batches,
-                                   minimum_batch_size, validate_config, effective_weights,
-                                   pathway_objective)
+from pathway_mapping import read_pathway_mapping
 from cancer_rna import fit_rna_scaler, transform_rna
 from cancer_stream_data import load_stream_manifest, stream_cohort_fingerprint
 from comparison_protocol import (ALPHA_SURV, ENDPOINT, FOLDS, N_BINS, NUM_PATCHES, PROTOCOL,
@@ -70,9 +62,8 @@ from comparison_protocol import (ALPHA_SURV, ENDPOINT, FOLDS, N_BINS, NUM_PATCHE
                                  evaluate_outer_test, sha256_file)
 
 PROTOCOL = 'blca_outer_test_dss_uni_v1_p4096_dnll_v1'
-METHOD_MODEL = 'mdecur_pathway'
 COMPARATOR_MODELS = ('pibd_2m', 'camr_2m', 'deref_2m', 'dimaf_2m')
-MODELS = (METHOD_MODEL,) + COMPARATOR_MODELS
+MODELS = COMPARATOR_MODELS
 
 SETTINGS = dict(
     protocol=PROTOCOL, folds=list(FOLDS), endpoint=ENDPOINT, time_unit=TIME_UNIT,
@@ -85,14 +76,14 @@ SETTINGS = dict(
     outer_test_note='the outer test partition is scored once with the checkpoint '
                     'already fixed; it never selects a checkpoint and never fits '
                     'a quantity',
-    batching='same epoch order and merged tail for every arm; minimum B=hidden+1',
+    batching='same epoch order and patient batches for all comparators',
     patch_resample='train-only random rows without replacement, sorted',
 )
 
 SOURCE_MODULES = ('comparison_outer_test', 'comparison_protocol', 'comparison_sources',
                   'comparison_pibd', 'comparison_camr', 'comparison_deref', 'comparison_dimaf',
                   'cancer_parity', 'cancer_parity_audit', 'cancer_parity_bag',
-                  'cancer_pathway', 'cancer_pathway_stream', 'cancer_model', 'cancer_rna',
+                  'pathway_mapping', 'cancer_model', 'cancer_rna',
                   'cancer_metrics', 'cancer_stream_data', 'cancer_single_view',
                   'cancer_stream', 'decur_losses')
 
@@ -183,7 +174,6 @@ def make_plan(fold, manifest, survival_reference, genes_path, gmt_path,
             'settings': SETTINGS,
             'fold': fold,
             'models': list(MODELS),
-            'method_model': METHOD_MODEL,
             'comparator_models': list(COMPARATOR_MODELS),
             'unavailable_models': {
                 'murrenet': 'Verified author implementation not available; no placeholder model.',
@@ -236,32 +226,10 @@ def make_plan(fold, manifest, survival_reference, genes_path, gmt_path,
 
 
 # ------------------------------------------------------------------- models
-def full_pathway_config():
-    """The complete version of the project method: every auxiliary is on."""
-    cfg = PathwayConfig(hidden=16, common=8, local_dim=8, local_common=4,
-                        interaction_strength=.2, match_temperature=.2,
-                        epochs=30, patience=31, lr=5e-4, weight_decay=5e-4,
-                        seed=3, rna_scale_policy='none')
-    return cfg
-
-
-def build_model(model_id, cohort, gene_names, pathway, deref, device, cfg):
+def build_model(model_id, cohort, gene_names, pathway, deref, device):
     """Instantiate one arm with the frozen plan dimensions."""
     path_dim = cohort.train_bags[0].feature_dim
     rna_dim = cohort.train_rna.shape[1]
-    if model_id == METHOD_MODEL:
-        model = PathwayLocalSurvival(path_dim=path_dim, rna_dim=rna_dim,
-                                     pathway_indices=[item['indices'] for item in
-                                                      pathway['pathways']],
-                                     hidden=cfg.hidden, common=cfg.common,
-                                     local_dim=cfg.local_dim, local_common=cfg.local_common,
-                                     bins=N_BINS, interaction_strength=cfg.interaction_strength,
-                                     match_temperature=cfg.match_temperature).to(device)
-        return model, {'arm': model_id,
-                       'auxiliary_weights': effective_weights(cfg),
-                       'auxiliary_config': asdict(cfg),
-                       'is_complete_version': True,
-                       'ablation': False}
     if model_id == 'pibd_2m':
         from comparison_pibd import PIBD2M
         model = PIBD2M(path_dim=path_dim, rna_dim=rna_dim,
@@ -308,11 +276,6 @@ def materialize_bag(bag, num_patches=NUM_PATCHES, chunk_size=NUM_PATCHES):
 
 def forward_arm(model_id, model, bags, rna, indices, device, labels=None, censorship=None):
     """One forward pass in the uniform arm interface."""
-    if model_id == METHOD_MODEL:
-        output = pathway_stream_forward(model, [bags[i] for i in indices], rna.to(device),
-                                        chunk_size=SETTINGS['patch_chunk_size'],
-                                        view_source='feature_noise', checkpoint_chunks=True)
-        return {'logits': output['log_rates']}
     patches = [materialize_bag(bags[i]) for i in indices]
     if model_id == 'pibd_2m':
         return model(patches, rna, labels, censorship)
@@ -385,9 +348,8 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cuda', smoke=False,
         pathway = read_pathway_mapping(plan['files']['genes'], plan['files']['gmt'],
                                        cohort.train_rna.shape[1])
         deref = load_deref_groups(plan['files']['deref_signatures'], gene_names)
-        cfg = full_pathway_config()
         model, metadata = build_model(model_id, cohort, gene_names, pathway, deref,
-                                      torch_device, cfg)
+                                      torch_device)
 
         count_epochs = 1 if smoke else int(epochs or SETTINGS['epochs'])
         history, best_metrics, best_survival, best_epoch = [], None, None, None
@@ -405,8 +367,6 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cuda', smoke=False,
         test_bags = [BudgetedPatientBag(b, NUM_PATCHES, 'eval', SETTINGS['seed'])
                      for b in cohort.test_bags]
 
-        minimum = validate_config(cfg, 'feature_noise', SETTINGS['patient_batch_size'],
-                                  SETTINGS['patch_chunk_size']) if model_id == METHOD_MODEL else 1
         main_parameters = (list(model.main_parameters())
                            if hasattr(model, 'main_parameters') else list(model.parameters()))
         discriminator_parameters = (list(model.discriminator_parameters())
@@ -428,64 +388,39 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cuda', smoke=False,
                 bag.resample(3000+epoch)
                 sample_hash.update(json_hash(bag._rows).encode())
             order = torch.randperm(len(train_bags), generator=generator)
-            batches = patient_batches(order, SETTINGS['patient_batch_size'], minimum) \
-                if model_id == METHOD_MODEL else list(order.split(SETTINGS['patient_batch_size']))
+            batches = order.split(SETTINGS['patient_batch_size'])
             schedule_hash.update(json_hash([epoch, [b.tolist() for b in batches]]).encode())
             losses, n = {}, 0
             epoch_optimizer_steps = epoch_discriminator_steps = 0
-            for number, selected in enumerate(batches):
+            for selected in batches:
                 indices = selected.tolist()
                 rna_batch = normalized['train'][selected].to(torch_device)
                 label_batch = labels[selected].to(torch_device)
                 censor_batch = (1-events[selected]).to(torch_device)
-                if model_id == METHOD_MODEL:
-                    batch = {'bags': [train_bags[i] for i in indices],
-                             'rna': rna_batch,
-                             'time': torch.as_tensor(cohort.train_time[indices],
-                                                     dtype=torch.float32, device=torch_device),
-                             'event': torch.as_tensor(cohort.train_event[indices],
-                                                     dtype=torch.float32, device=torch_device),
-                             'rna_mask': scaler['rna_mask'],
-                             'label': label_batch,
-                             'censorship': censor_batch}
-
-                    def likelihood(logits, current):
-                        return discrete_nll(logits, current['label'], current['censorship'],
-                                            alpha=ALPHA_SURV)
-
-                    loss, stats, components = pathway_objective(
-                        model, batch, None, cfg, SETTINGS['patch_chunk_size'],
-                        'feature_noise', 3_000_000+epoch*1000+number,
-                        survival_loss=likelihood, return_components=True)
-                    required = set(effective_weights(cfg))
-                    if stats['common_skipped'] or not required.issubset(components):
-                        raise FloatingPointError(
-                            'Full-model auxiliary missing/skipped; refuse silent disabling')
-                else:
-                    output = forward_arm(model_id, model, train_bags, rna_batch, indices,
-                                         torch_device, label_batch, censor_batch)
-                    survival_loss = discrete_nll(output['logits'].double(), label_batch,
-                                                 censor_batch.double(), alpha=ALPHA_SURV)
-                    loss = survival_loss
-                    components = {'survival': survival_loss}
-                    if discriminator_optimizer is not None:
-                        discriminator_optimizer.zero_grad(set_to_none=True)
-                        discriminator_loss = model.discriminator_loss(output)
-                        if not torch.isfinite(discriminator_loss):
-                            raise FloatingPointError('Nonfinite discriminator objective')
-                        discriminator_loss.backward()
-                        if any(p.grad is not None and not torch.isfinite(p.grad).all()
-                               for p in discriminator_parameters):
-                            raise FloatingPointError('Nonfinite discriminator gradient')
-                        discriminator_optimizer.step()
-                        discriminator_optimizer.zero_grad(set_to_none=True)
-                        epoch_discriminator_steps += 1
-                        components['discriminator'] = discriminator_loss
-                    auxiliary = model.auxiliary_losses(output) if hasattr(model, 'auxiliary_losses') else {}
-                    for name, value in auxiliary.items():
-                        weight = getattr(model, 'auxiliary_weights', {}).get(name, 1.0)
-                        loss = loss + weight*value
-                        components[name] = value
+                output = forward_arm(model_id, model, train_bags, rna_batch, indices,
+                                     torch_device, label_batch, censor_batch)
+                survival_loss = discrete_nll(output['logits'].double(), label_batch,
+                                             censor_batch.double(), alpha=ALPHA_SURV)
+                loss = survival_loss
+                components = {'survival': survival_loss}
+                if discriminator_optimizer is not None:
+                    discriminator_optimizer.zero_grad(set_to_none=True)
+                    discriminator_loss = model.discriminator_loss(output)
+                    if not torch.isfinite(discriminator_loss):
+                        raise FloatingPointError('Nonfinite discriminator objective')
+                    discriminator_loss.backward()
+                    if any(p.grad is not None and not torch.isfinite(p.grad).all()
+                           for p in discriminator_parameters):
+                        raise FloatingPointError('Nonfinite discriminator gradient')
+                    discriminator_optimizer.step()
+                    discriminator_optimizer.zero_grad(set_to_none=True)
+                    epoch_discriminator_steps += 1
+                    components['discriminator'] = discriminator_loss
+                auxiliary = model.auxiliary_losses(output) if hasattr(model, 'auxiliary_losses') else {}
+                for name, value in auxiliary.items():
+                    weight = getattr(model, 'auxiliary_weights', {}).get(name, 1.0)
+                    loss = loss + weight*value
+                    components[name] = value
                 if not torch.isfinite(loss):
                     raise FloatingPointError('Nonfinite training objective')
                 optimizer.zero_grad(set_to_none=True)
@@ -635,7 +570,7 @@ def summarize(run_dirs, out, required_epochs=30):
             inner = record.get(f'best_inner_val' if selection == 'best' else 'last_inner_val') or {}
             rows.append({
                 'model': record['model_id'],
-                'group': 'project' if record['model_id'] == METHOD_MODEL else 'upstream',
+                'group': 'upstream',
                 'selection': selection,
                 'epoch': record['best_epoch'] if selection == 'best' else record['last_epoch'],
                 'outer_test_Harrell_C': outer.get('c_index'),
@@ -664,8 +599,6 @@ def summarize(run_dirs, out, required_epochs=30):
         'plan_sha256': records[0]['plan_sha256'],
         'rows': rows,
         'outer_test_rankings': rankings,
-        'method_model': METHOD_MODEL,
-        'method_present': any(record['model_id'] == METHOD_MODEL for record in records),
         'metric_directions': {'outer_test_Harrell_C': 'higher', 'outer_test_IPCW_C': 'higher',
                               'outer_test_AUC': 'higher', 'outer_test_NLL': 'lower',
                               'outer_test_Brier': 'lower', 'outer_test_IBS': 'lower'},

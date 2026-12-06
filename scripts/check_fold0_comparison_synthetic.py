@@ -21,7 +21,7 @@ def check(out):
     try:
         plan, sha = case.plan()
         results, paths = {}, []
-        names = (compare.DEFAULT_MODEL, 'camr_2m_official')
+        names = ('camr_2m', 'camr_2m_official')
         for name in names:
             directory = case.root/name
             paths.append(directory)

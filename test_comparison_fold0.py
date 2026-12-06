@@ -94,8 +94,9 @@ class Fold0ComparisonTest(unittest.TestCase):
         self.assertEqual(plan['settings']['epochs'], 30)
         self.assertEqual(plan['inputs']['patients'], {'train': 20, 'val': 4})
         self.assertEqual(plan['inputs']['bin_edges'], self.original['bin_edges'])
-        self.assertEqual(plan['available_models'][0], 'camr_2m')
-        self.assertEqual(plan['routed_models'][-1], compare.MIIB_MODEL)
+        self.assertIn('camr_2m', plan['available_models'])
+        self.assertEqual(plan['settings']['default_model'], compare.MIIB_MODEL)
+        self.assertIn(compare.MIIB_MODEL, plan['available_models'])
         self.assertTrue(all(plan['full_model_config'][name] > 0
                             for name in ('global_path_within', 'global_rna_within',
                                          'global_common', 'global_unique')))
@@ -176,206 +177,38 @@ class Fold0ComparisonTest(unittest.TestCase):
                 for got, want in zip(torch.autograd.grad(actual, inputs), torch.autograd.grad(expected, inputs)):
                     torch.testing.assert_close(got, want, rtol=1e-10, atol=1e-10)
 
-    def test_five_arm_epoch_curves_preserve_last_and_save_the_selected_weights(self):
+    def test_standalone_miib_validation_curves_preserve_last(self):
         with (patch.dict(compare.SETTINGS, epochs=2, num_patches=32, patch_chunk_size=32),
-              patch.dict(compare.ROUTED_SETTINGS, donors=3, ru_epochs=1, teacher_epochs=1),
-              patch.dict(compare.MIIB_SETTINGS, heads=2, ssl_epochs=2),
+              patch.dict(compare.MIIB_SETTINGS, heads=2, ssl_epochs=3),
+              patch.object(compare, 'MIIB_REFERENCE_DONORS', 3),
               redirect_stdout(io.StringIO())):
             ordinary, ordinary_sha = self.plan()
             curve_plan = self.root / 'curve_plan.json'
             compare.write_new(curve_plan, compare.make_plan(
-                self.manifest, self.reference, self.ref_run, routed_validation_curves=True))
-            curve_sha = compare.digest(curve_plan)
-            self.assertEqual(json.loads(curve_plan.read_text())['routed_models'],
-                             [*compare.ROUTED_MODELS, compare.MIIB_MODEL])
-
-            def initialization(plan, sha, folder):
-                dest = self.root / folder
-                result = compare.run_model(plan, sha, compare.ROUTED_STAGE0, dest)
-                return dict(stage0=dest / 'checkpoint.pt', stage0_sha256=result['stage0_sha256'])
-
-            initial = initialization(curve_plan, curve_sha, 'curve_start')
-            ordinary_initial = initialization(ordinary, ordinary_sha, 'ordinary_start')
-            dirs = []
-            for arm in (*compare.ROUTED_MODELS, compare.MIIB_MODEL):
-                dest = self.root / arm
-                dirs.append(dest)
-                miib = arm == compare.MIIB_MODEL
-                report = compare.run_model(curve_plan, curve_sha, arm, dest, **({} if miib else initial))
-                points = report['validation_curve']
-                self.assertEqual([p['epoch'] for p in points], [1, 2])
-                if miib:
-                    self.assertEqual(report['ssl_pretrain']['epochs'], 2)
-                    self.assertIsNone(report['stage0_sha256'])
-                for filename, point in (
-                    ('checkpoint_best_c.pt', max(points, key=lambda p: p['Harrell_C'])),
-                    ('checkpoint_min_nll.pt', min(points, key=lambda p: p['NLL'])),
-                ):
-                    saved = torch.load(dest / filename, weights_only=True)
-                    self.assertEqual(saved['epoch'], point['epoch'])
-                    self.assertEqual(saved['validation_point'], point)
-                    if miib:
-                        self.assertEqual(saved['architecture'], 'FullQueryMIIB')
-                        self.assertIn('probe_state', saved)
-                    else:
-                        self.assertEqual(saved['stage0_sha256'], initial['stage0_sha256'])
-                if arm in ('routed_ru_aux', 'routed_s_miib', compare.MIIB_MODEL):
-                    control_dest = self.root / (arm + '_last_only')
-                    control = compare.run_model(ordinary, ordinary_sha, arm, control_dest,
-                                                **({} if miib else ordinary_initial))
-                    self.assertEqual(control['last_validation'], report['last_validation'])
-                    self.assertEqual(control['training_schedule_sha256'], report['training_schedule_sha256'])
-                    self.assertEqual((dest / 'val_predictions_last.csv').read_bytes(),
-                                     (control_dest / 'val_predictions_last.csv').read_bytes())
-            with self.assertRaisesRegex(ValueError, 'exactly the five'):
-                compare.summarize(dirs[:-1], self.root / 'incomplete.json')
-            summary = compare.summarize(dirs, self.root / 'summary.json')
-            self.assertEqual(len(summary['epoch_validation']['peaks']), 5)
-            self.assertTrue(all(row['epoch'] == 2 for row in summary['rows']))
-            self.assertTrue((self.root / 'summary_curves.png').is_file())
-
-    def test_routed_continuations_share_stage0_and_use_final_epoch(self):
-        with (patch.dict(compare.SETTINGS, num_patches=64, patch_chunk_size=64),
-              patch.dict(compare.ROUTED_SETTINGS, donors=3),
-              patch.dict(compare.MIIB_SETTINGS, heads=2), redirect_stdout(io.StringIO())):
-            plan, sha = self.plan()
-            stage_dir = self.root / 'stage0'
-            shared = compare.run_model(plan, sha, compare.ROUTED_STAGE0, stage_dir)
-            checkpoint_path = stage_dir / 'checkpoint.pt'
-            stage = dict(stage0=checkpoint_path, stage0_sha256=shared['stage0_sha256'])
-            self.assertEqual(shared['teacher']['epochs'], 5)
-            self.assertEqual(len(shared['ru_warmup_history']), 5)
-            ru, s_nll, s_miib, ru_aux = compare.ROUTED_MODELS
-            with self.assertRaisesRegex(ValueError, 'SHA256 mismatch'):
-                compare.run_model(plan, sha, ru, self.root / 'bad_sha',
-                                  stage0=checkpoint_path, stage0_sha256='0' * 64)
-            with self.assertRaisesRegex(ValueError, 'differs from this plan'):
-                compare.run_model(plan, sha, ru, self.root / 'bad_smoke', smoke=True, **stage)
-
-            dirs = [self.root / arm for arm in compare.ROUTED_MODELS]
-            reports = [compare.run_model(plan, sha, arm, dest, **stage)
-                       for arm, dest in zip(compare.ROUTED_MODELS, dirs)]
-            miib_dir = self.root / compare.MIIB_MODEL
-            with self.assertRaisesRegex(ValueError, 'Only routed arms'):
-                compare.run_model(plan, sha, compare.MIIB_MODEL, miib_dir, **stage)
-            miib = compare.run_model(plan, sha, compare.MIIB_MODEL, miib_dir)
-            self.assertIsNone(miib['stage0_sha256'])
-            self.assertEqual(miib['ssl_pretrain']['epochs'], 30)
-            self.assertEqual(miib['ssl_pretrain']['optimizer_steps'], 30)
-            self.assertEqual(miib['optimizer_steps'], 30)
-            miib_checkpoint = torch.load(miib_dir / 'checkpoint_last.pt', weights_only=True)
-            self.assertEqual(miib_checkpoint['architecture'], 'FullQueryMIIB')
-            self.assertIn('probe_state', miib_checkpoint)
-            self.assertNotIn('student_state', miib_checkpoint)
-            with self.assertRaisesRegex(ValueError, 'exactly the five'):
-                compare.summarize(dirs, self.root / 'partial.json')
-            result = compare.summarize(dirs + [miib_dir], self.root / 'summary.json')
-            self.assertEqual(len(result['rows']), 5)
-            self.assertAlmostEqual(result['standalone_miib_comparisons'][0]['delta_validation_nll'],
-                                   miib['last_validation']['validation_nll']
-                                   - reports[-1]['last_validation']['validation_nll'])
-            rows = result['rows'][:4]
-            self.assertEqual(result['stage0_sha256'], compare.digest(checkpoint_path))
-            self.assertEqual(result['train_fit_patients'], 17)
-            self.assertEqual(result['selection'], 'prespecified_last')
-            for row in rows:
-                self.assertEqual(row['epoch'], 30)
-                self.assertEqual(row['optimizer_steps'], 30)
-                self.assertAlmostEqual(row['delta_Harrell_C_vs_RU'],
-                                       row['Harrell_C'] - result['rows'][0]['Harrell_C'])
-                self.assertAlmostEqual(row['delta_Harrell_C_vs_RU_aux'],
-                                       row['Harrell_C'] - rows[-1]['Harrell_C'])
-                self.assertEqual(row['updated_parameter_tensors'], len(row['gradient_parameter_names']))
-                # The tensor count and the scalar count are different quantities.
-                self.assertGreater(row['updated_scalar_parameters'], 0)
-                self.assertNotEqual(row['updated_parameter_tensors'], row['updated_scalar_parameters'])
-            self.assertEqual([r['model_id'] for r in reports], [ru, s_nll, s_miib, ru_aux])
-            self.assertEqual(result['primary_comparison']['reference'], ru_aux)
-            self.assertAlmostEqual(result['primary_comparison']['delta_Harrell_C'],
-                                   result['rows'][2]['delta_Harrell_C_vs_RU_aux'])
-            self.assertAlmostEqual(result['primary_comparison']['delta_validation_nll'],
-                                   rows[2]['NLL'] - rows[-1]['NLL'])
-            # The direct student comparison is the shared frozen start with and without MIIB.
-            self.assertEqual(result['direct_student_comparison']['reference'], s_nll)
-            self.assertAlmostEqual(result['direct_student_comparison']['delta_Harrell_C'],
-                                   result['rows'][2]['Harrell_C'] - result['rows'][1]['Harrell_C'])
-            self.assertAlmostEqual(result['direct_student_comparison']['delta_validation_nll'],
-                                   result['rows'][2]['NLL'] - result['rows'][1]['NLL'])
-            # The direct contrast isolates the three MIIB objectives: the head, the
-            # initialization and the frozen R/U are shared, so only the objectives differ.
-            direct_note = result['direct_student_comparison']['note']
-            self.assertIn('same synergy head architecture', direct_note)
-            self.assertIn('cannot separate', direct_note)
-            self.assertNotIn('freezing and objective all differ', direct_note)
-            # The freezing strategy belongs to the primary comparison instead.
-            self.assertIn('freezing strategy differs', result['primary_comparison']['note'])
-            # The two R/U continuations update the same encoder and differ only in objective.
-            self.assertEqual(result['rows'][0]['updated_parameter_tensors'],
-                             rows[-1]['updated_parameter_tensors'])
-            self.assertIn('8 auxiliary losses', rows[-1]['training_objective'])
-            self.assertEqual(result['rows'][0]['training_objective'], 'patientwise NLL')
-            for epoch, row in enumerate(reports[-1]['history'], 1):
-                self.assertEqual(row['auxiliary_view_seed'], 3005 + epoch)
-                self.assertEqual(set(row['auxiliary_terms']), set(compare.ROUTED_SETTINGS['ru_auxiliary_weights']))
-                self.assertNotIn('auxiliary_terms', reports[0]['history'][epoch - 1])
-            initial = torch.load(checkpoint_path, weights_only=True, map_location='cpu')
-            models = [torch.load(d / 'checkpoint_last.pt', weights_only=True, map_location='cpu') for d in dirs]
-            self.assertTrue(any(not torch.equal(models[0]['model_state'][k], v)
-                                for k, v in initial['model_state'].items() if torch.is_tensor(v)))
-            self.assertIsNone(models[-1]['student_state'])
-            self.assertTrue(any(not torch.equal(models[-1]['model_state'][k], v)
-                                for k, v in models[0]['model_state'].items() if torch.is_tensor(v)))
-            for model in models[1:3]:
-                self.assertTrue(all(torch.equal(model['model_state'][k], v)
-                                    for k, v in initial['model_state'].items() if torch.is_tensor(v)))
-                self.assertTrue(any(not torch.equal(model['student_state'][k], v)
-                                    for k, v in initial['student_init_state'].items()))
-            for d in dirs:
-                self.assertFalse((d / 'checkpoint_best.pt').exists())
-                self.assertTrue((d / 'val_predictions_last.csv').exists())
-            with checkpoint_path.open('ab') as handle:
-                handle.write(b'changed')
-            with self.assertRaisesRegex(ValueError, 'no longer matches'):
-                compare.summarize(dirs + [miib_dir], self.root / 'tampered.json')
-
-    def test_ru_aux_continuation_keeps_the_stage0_auxiliary_objective(self):
-        """The auxiliary-preserving R/U arm must actually use the eight losses."""
-        with (patch.dict(compare.SETTINGS, num_patches=64, patch_chunk_size=64),
-              patch.dict(compare.ROUTED_SETTINGS, donors=3), redirect_stdout(io.StringIO())):
-            plan, sha = self.plan()
-            stage_dir = self.root / 'stage0'
-            shared = compare.run_model(plan, sha, compare.ROUTED_STAGE0, stage_dir)
-            checkpoint_path = stage_dir / 'checkpoint.pt'
-            stage = dict(stage0=checkpoint_path, stage0_sha256=shared['stage0_sha256'])
-            aux = compare.run_model(plan, sha, 'routed_ru_aux', self.root / 'ru_aux', **stage)
-            plain = compare.run_model(plan, sha, 'routed_ru_nll', self.root / 'ru_nll', **stage)
-
-            # Both continuations start from the identical stage-0 weights.
-            self.assertEqual(aux['start_ru_state_sha256'], plain['start_ru_state_sha256'])
-            self.assertEqual(aux['optimizer_steps'], plain['optimizer_steps'])
-            self.assertEqual(aux['training_schedule_sha256'], plain['training_schedule_sha256'])
-            self.assertEqual(aux['training_sampling_sha256'], plain['training_sampling_sha256'])
-
-            # The auxiliary arm reports the eight weighted losses; the plain arm does not.
-            expected = set(compare.ROUTED_SETTINGS['ru_auxiliary_weights'])
-            self.assertEqual(set(aux['history'][0]['auxiliary_terms']), expected)
-            self.assertNotIn('auxiliary_terms', plain['history'][0])
-            self.assertEqual(aux['history'][0]['auxiliary_view_seed'],
-                             compare.SETTINGS['seed'] * 1000 + compare.ROUTED_SETTINGS['ru_epochs'] + 1)
-            self.assertTrue(all(value >= 0 for value in aux['history'][0]['auxiliary_terms'].values()))
-
-            # The auxiliary weights are the stage-0 weights, not rescaled ones.
-            self.assertEqual(aux['routed_settings']['ru_auxiliary_weights'],
-                             compare.ROUTED_SETTINGS['ru_auxiliary_weights'])
-            # The two continuations diverge because their objectives differ.
-            aux_state = torch.load(self.root / 'ru_aux' / 'checkpoint_last.pt',
-                                   weights_only=True, map_location='cpu')['model_state']
-            plain_state = torch.load(self.root / 'ru_nll' / 'checkpoint_last.pt',
-                                     weights_only=True, map_location='cpu')['model_state']
-            self.assertTrue(any(not torch.equal(aux_state[k], v)
-                                for k, v in plain_state.items() if torch.is_tensor(v)))
-            self.assertEqual(aux['updated_parameter_tensors'], plain['updated_parameter_tensors'])
-            self.assertEqual(aux['updated_scalar_parameters'], plain['updated_scalar_parameters'])
+                self.manifest, self.reference, self.ref_run, validation_curves=True))
+            output = self.root / 'miib'
+            report = compare.run_model(curve_plan, compare.digest(curve_plan),
+                                       compare.MIIB_MODEL, output)
+            points = report['validation_curve']
+            self.assertEqual([point['epoch'] for point in points], [1, 2])
+            self.assertEqual(report['ssl_pretrain']['epochs'], 3)
+            self.assertEqual(report['gradient_parameter_names'], ['probe.weight', 'probe.bias'])
+            checkpoint = torch.load(output / 'checkpoint_last.pt', weights_only=True)
+            self.assertEqual(checkpoint['architecture'], 'FullQueryMIIB')
+            self.assertIn('probe_state', checkpoint)
+            for filename, point in (
+                ('checkpoint_best_c.pt', max(points, key=lambda p: p['Harrell_C'])),
+                ('checkpoint_min_nll.pt', min(points, key=lambda p: p['NLL'])),
+            ):
+                saved = torch.load(output / filename, weights_only=True)
+                self.assertEqual(saved['validation_point'], point)
+            last_only = self.root / 'miib_last_only'
+            control = compare.run_model(ordinary, ordinary_sha, compare.MIIB_MODEL, last_only)
+            self.assertEqual(control['last_validation'], report['last_validation'])
+            self.assertEqual(control['training_schedule_sha256'], report['training_schedule_sha256'])
+            self.assertEqual((output / 'val_predictions_last.csv').read_bytes(),
+                             (last_only / 'val_predictions_last.csv').read_bytes())
+            self.assertEqual(compare.summarize([output], self.root / 'summary.json'), report)
 
     def test_test_rows_rejected_before_opening_missing_feature(self):
         with self.manifest.open('a', encoding='utf-8') as handle:
@@ -613,7 +446,7 @@ class Fold0ComparisonTest(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         p = subprocess.run([sys.executable, str(script), 'run', '--plan', str(plan_path),
                             '--plan-sha256', compare.digest(plan_path),
-                            '--device', 'cpu', '--smoke', '--out', str(output)],
+                            '--device', 'cpu', '--model', 'camr_2m', '--smoke', '--out', str(output)],
                            capture_output=True, text=True, env=env)
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertTrue((output/'report.json').exists())

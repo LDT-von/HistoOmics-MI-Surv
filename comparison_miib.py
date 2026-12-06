@@ -223,14 +223,17 @@ def encode_fused(model, bags, rna, settings, device):
     return torch.cat(features)
 
 
-def fit_miib(plan, train, val_bags, val_rna, schedules, device, likelihood, *, after_epoch=None):
+def fit_miib(plan, train, val_bags, val_rna, schedules, device, likelihood, *, after_epoch=None,
+             ssl_schedules=None):
     settings, cfg = plan['settings'], plan['miib_settings']
     kwargs = dict(width=plan['inputs']['path_dim'], rna_dim=plan['inputs']['rna_dim'], heads=cfg['heads'])
     model = FullQueryMIIB(**kwargs).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=cfg['ssl_lr'], weight_decay=cfg['ssl_weight_decay'])
     ssl_history = []
     ssl_start = time.perf_counter()
-    for epoch, batches in enumerate(schedules[:cfg['ssl_epochs']], 1):
+    if ssl_schedules is None:
+        ssl_schedules = schedules[:cfg['ssl_epochs']]
+    for epoch, batches in enumerate(ssl_schedules, 1):
         total = 0.
         for ix in batches:
             patches = load_patches(train['bags'], ix, settings['patch_chunk_size'], device)

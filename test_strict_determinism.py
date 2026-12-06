@@ -33,10 +33,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 
-# The entry points that train or score a patient cohort and therefore have to
-# be reproducible.  ``comparison_miib_readout`` only replays frozen
-# checkpoints, but it is included so that the setting cannot silently differ
-# between the training and the readout path.
+# Training entries that use the strict comparison protocol.
 ENTRY_POINTS = (
     'comparison_fold0.py',
     'comparison_5fold.py',
@@ -86,21 +83,21 @@ class StrictDeterminismAttention(unittest.TestCase):
     def test_attention_gradient_is_bit_identical_across_repetitions(self):
         """Repeating the same attention backward must give the same bits.
 
-        The synthetic shape is the real one: 20 patients, 4096 patches and a
-        width of 1024 with 8 heads, which is what the BLCA fold 0 MIIB arm
-        uses.  The comparison is against the permissive mode, so the test also
-        documents why the strict mode is required rather than merely
-        preferred.
+        The synthetic shape matches BLCA fold 0. Strict mode must be stable
+        regardless of whether the platform also happens to be stable in
+        permissive mode.
         """
         import torch
         from torch import nn
+
         if not torch.cuda.is_available():
             self.skipTest('the attention backward reproducibility check needs CUDA')
         device = torch.device('cuda:0')
-        digests = {}
-        for strict in (True, False):
-            torch.use_deterministic_algorithms(True, warn_only=not strict)
-            seen = set()
+        was_enabled = torch.are_deterministic_algorithms_enabled()
+        was_warn_only = torch.is_deterministic_algorithms_warn_only_enabled()
+        seen = set()
+        try:
+            torch.use_deterministic_algorithms(True, warn_only=False)
             for _ in range(3):
                 torch.manual_seed(3)
                 attention = nn.MultiheadAttention(1024, 8, batch_first=True).to(device)
@@ -110,19 +107,11 @@ class StrictDeterminismAttention(unittest.TestCase):
                     loss = fused.float().square().mean()
                 loss.backward()
                 seen.add(digest_tensor(attention.in_proj_weight.grad))
-            digests[strict] = seen
-        torch.use_deterministic_algorithms(True, warn_only=False)
-        self.assertEqual(len(digests[True]), 1,
-                         'the strict attention backward must be bit identical '
-                         f'across repetitions, got {len(digests[True])} distinct results')
-        # The permissive mode is expected to diverge.  It is asserted as a
-        # documented property of this environment rather than as a promise
-        # about every PyTorch build, so a failure here reports a changed
-        # environment instead of silently hiding the original cause.
-        self.assertGreater(len(digests[False]), 1,
-                           'the permissive attention backward is expected to '
-                           'diverge on this machine; if it no longer does, the '
-                           'reason for the strict mode must be re-examined')
+        finally:
+            torch.use_deterministic_algorithms(was_enabled, warn_only=was_warn_only)
+        self.assertEqual(len(seen), 1,
+                         f'The strict attention backward produced {len(seen)} distinct results.')
+
 
 
 class StrictDeterminismEnvironment(unittest.TestCase):

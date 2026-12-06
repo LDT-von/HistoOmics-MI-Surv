@@ -36,7 +36,7 @@ class CensorshipBatchIndexTest(unittest.TestCase):
             self.assertEqual(torch.from_numpy(selected).float().shape, (count,))
 
     def test_tail_batch_of_one_patient_is_supported(self):
-        from cancer_pathway_stream import patient_batches
+        from comparison_batching import patient_batches
         # 305 patients with a batch size of 8 leaves a tail of one patient.
         order = torch.arange(305)
         batches = patient_batches(order, 8, 1)
@@ -45,7 +45,7 @@ class CensorshipBatchIndexTest(unittest.TestCase):
         self.assertEqual(sum(sizes), 305)
 
     def test_every_split_size_of_the_five_fold_cohorts_is_supported(self):
-        from cancer_pathway_stream import patient_batches
+        from comparison_batching import patient_batches
         # The training sizes of the five cohorts, with the reference batch
         # size of eight patients.
         for total in (303, 304, 305, 310, 311, 348, 350, 365, 366, 390, 391):

@@ -12,18 +12,18 @@ The validation labels are never permuted.
 import argparse
 import json
 from pathlib import Path
+import sys
 
 import numpy as np
 import torch
 from torch import nn
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from cancer_parity import discrete_nll, discretize_labels
-from cancer_pathway_stream import patient_batches
+from comparison_batching import patient_batches
 from comparison_fold0 import close, evaluate_logits, load_inputs
 from comparison_miib import FullQueryMIIB
-import sys
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
 ARCHIVE_RUN = Path('/data1/decur_runs/ROUTED_FIVE_ARM_CURVES_FOLD0_20261130_154931_rtvT11')

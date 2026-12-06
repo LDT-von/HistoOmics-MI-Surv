@@ -1,15 +1,6 @@
 #!/usr/bin/env bash
-# Queue driver for the multi-cancer five-fold routed comparison.
-#
-# The queue runs every (cancer, fold) pair through
-# scripts/run_multicancer_fivefold_fold.sh, with a fixed number of concurrent
-# workers that all share the same CUDA device.  The GPU is not the
-# bottleneck: the routed arms spend their time reading patch features and
-# assembling patient batches, so two workers on one device raise throughput
-# without changing any protocol constant.
-#
-# The queue is resumable.  A fold whose summary.json already exists is
-# skipped, so an interrupted queue can be restarted with the same command.
+# Queue driver for the HistoOmics-MI-Surv multi-cancer folds.
+# Completed fold summaries are reused when the queue is restarted.
 #
 # Usage:
 #   bash scripts/run_multicancer_fivefold_queue.sh [--workers N] [--dry-run]
@@ -19,14 +10,9 @@
 #   FOLDS    space separated fold list    (default "0 1 2 3 4")
 #   ROOT     run output root               (default /data1/decur_runs/MULTICANCER_5FOLD_RUNS)
 #   DEVICES  space separated CUDA devices   (default "cuda:0"; one per worker)
+#   REFERENCE_ROOT  archived reference-run root for each fold
 #   PY       interpreter                   (default /data1/venv_cu128/bin/python)
 #
-# With several devices the workers are pinned one device each, so two folds
-# train on two cards at the same time.  The GPU is not the bottleneck: the
-# arms spend their time reading patch features and assembling patient
-# batches, so the limit is the CPU side.  Measured on this machine, one
-# training process uses about 1.3 of the 16 cores and 6.5 GB of RAM, so two
-# workers leave the CPU and the memory far from their limits.
 set -uo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -44,17 +30,13 @@ while (( $# )); do
     --workers) WORKERS=$2; shift 2 ;;
     --devices) DEVICES="$2"; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
-    -h|--help) sed -n '2,40p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
     *) printf 'Unknown argument: %s\n' "$1" >&2; exit 2 ;;
   esac
 done
 (( WORKERS >= 1 )) || { echo 'workers must be at least 1' >&2; exit 2; }
 read -r -a DEVICE_LIST <<< "$DEVICES"
 (( ${#DEVICE_LIST[@]} >= 1 )) || { echo 'at least one device is required' >&2; exit 2; }
-
-mkdir -p "$ROOT/logs"
-QUEUE="$ROOT/logs/queue.log"
-printf '=== queue start %s workers=%s devices=%s ===\n' "$(date -Is)" "$WORKERS" "$DEVICES" >> "$QUEUE"
 
 # Build the task list: cancer order is the outer loop so the first cancers
 # finish first and a partial queue still yields complete cancers.
@@ -101,6 +83,10 @@ if (( DRY_RUN )); then
   done
   exit 0
 fi
+
+mkdir -p "$ROOT/logs"
+QUEUE="$ROOT/logs/queue.log"
+printf '=== queue start %s workers=%s devices=%s ===\n' "$(date -Is)" "$WORKERS" "$DEVICES" >> "$QUEUE"
 
 running=0
 next=0

@@ -31,21 +31,20 @@ import csv
 import json
 import os
 from pathlib import Path
+import sys
 
 import torch
 from torch import nn
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from cancer_parity import DISCRETE_NLL_VERSION, discrete_nll, discretize_labels
 from cancer_parity_bag import BudgetedPatientBag
-from cancer_pathway_stream import patient_batches, validate_config
+from comparison_batching import patient_batches, reserve_reference_donors, validate_config
 from cancer_rna import transform_rna
 from comparison_fold0 import (close, digest, evaluate_logits, full_config, input_metadata,
                               json_hash, load_inputs, save_predictions, sources, write_new)
 from comparison_miib import FullQueryMIIB, load_patches
-from dense_routed_runner import reserve_routed_reference
-import sys
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
 ARCHIVE_RUN = Path('/data1/decur_runs/ROUTED_FIVE_ARM_CURVES_FOLD0_20261130_154931_rtvT11')
@@ -93,7 +92,7 @@ def prepare_fit(plan, cohort, report, contract, *, epochs):
     batch_size = settings['patient_batch_size']
     minimum = validate_config(full_config(report['model_kwargs']), 'feature_noise',
                               batch_size, settings['patch_chunk_size'])
-    fit, (_, donor_ids) = reserve_routed_reference(cohort['train'], plan['routed_settings']['donors'],
+    fit, (_, donor_ids) = reserve_reference_donors(cohort['train'], plan['routed_settings']['donors'],
                                                    minimum, seed)
     fit_ids = set(fit['ids'])
     fit_rows = [i for i, patient in enumerate(cohort['train']['ids']) if patient in fit_ids]

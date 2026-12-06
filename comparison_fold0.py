@@ -24,16 +24,16 @@ from cancer_parity import (_json_float, dct_bin_edges, discretize_labels, discre
                            discrete_survival, dct_risk, parity_metrics, DISCRETE_NLL_VERSION)
 from comparison_camr_official import COX_PARTIAL_LIKELIHOOD_VERSION
 from cancer_parity_bag import BudgetedPatientBag
-from cancer_pathway_stream import (PathwayConfig, patient_batches, validate_config)
+from comparison_batching import ReferenceBatchConfig, patient_batches, validate_config
 from cancer_rna import fit_rna_scaler, transform_rna
 from cancer_stream_data import load_stream_manifest, stream_cohort_fingerprint
-from comparison_routed import ROUTED_MODELS, ROUTED_STAGE0, ROUTED_SETTINGS, run_routed, routed_summary
-from comparison_routed_curves import write_curve_outputs
 from comparison_miib import MIIB_MODEL, MIIB_SETTINGS
+from comparison_miib_runner import run_miib
 
 
-DEFAULT_MODEL = 'camr_2m'
-MODELS = (DEFAULT_MODEL, 'camr_2m_official',
+DEFAULT_MODEL = MIIB_MODEL
+MIIB_REFERENCE_DONORS = 8
+MODELS = ('camr_2m', 'camr_2m_official',
           'morphid', 'morphid_no_interaction')
 MORPHID_MODELS = ('morphid', 'morphid_no_interaction')
 CAMR_MODELS = ('camr_2m', 'camr_2m_official')
@@ -86,21 +86,18 @@ SETTINGS = dict(fold=0, endpoint='DSS', time_unit='months', seed=3, epochs=30,
                 camr_official_risk_set='batch risk set; the partial likelihood uses only the patients inside the batch')
 SOURCE_MODULES = ('comparison_fold0', 'comparison_camr', 'comparison_camr_official',
                   'cancer_parity', 'cancer_parity_bag',
-                  'cancer_pathway', 'cancer_pathway_stream', 'cancer_model', 'cancer_rna',
+                  'comparison_batching', 'cancer_model', 'cancer_rna',
                   'cancer_metrics', 'cancer_stream_data', 'cancer_single_view', 'cancer_stream', 'decur_losses',
                   'cancer_parity_audit',
                   'comparison_morphid', 'cancer_morphid_model', 'morphid_probe',
-                  'comparison_routed', 'comparison_routed_curves', 'comparison_miib',
-                  'dense_routed_runner', 'dense_routed_baseline',
-                  'dense_routed_synergy', 'routed_shared',
-                  'parity_checkpoint_controls')
+                  'comparison_miib', 'comparison_miib_runner')
 
 
 def full_config(kwargs):
     dimensions = {key: kwargs[key] for key in ('hidden', 'common', 'local_dim', 'local_common',
                                               'interaction_strength', 'match_temperature')}
-    return PathwayConfig(**dimensions, epochs=30, patience=31, lr=5e-4, weight_decay=5e-4,
-                         seed=3, rna_scale_policy='none')
+    return ReferenceBatchConfig(**dimensions, epochs=30, patience=31, lr=5e-4, weight_decay=5e-4,
+                                seed=3, rna_scale_policy='none')
 
 
 def digest(path):
@@ -227,7 +224,7 @@ def hash_seed_state():
             'sampler_depends_on_python_hash': False}
 
 
-def make_plan(manifest, survival_reference, reference_run, *, routed_validation_curves=False,
+def make_plan(manifest, survival_reference, reference_run, *, validation_curves=False,
               init_seed=None, epochs=None):
     cohort, reference, edges, report, file_hashes = load_inputs(manifest, survival_reference, reference_run)
     try:
@@ -251,10 +248,9 @@ def make_plan(manifest, survival_reference, reference_run, *, routed_validation_
                 'cohort': {'cancer': cancer, 'fold': fold,
                            'reference_split': str((report.get('protocol') or {}).get('split') or '')},
                 'settings': settings,
-                'available_models': list(MODELS),
-                'routed_settings': ROUTED_SETTINGS,
-                'routed_validation_curves': routed_validation_curves,
-                'routed_models': [*ROUTED_MODELS, MIIB_MODEL],
+                'available_models': [MIIB_MODEL, *MODELS],
+                'miib_reference_donors': MIIB_REFERENCE_DONORS,
+                'validation_curves': validation_curves,
                 'miib_settings': MIIB_SETTINGS,
                 'full_model_config': asdict(full_config(report['model_kwargs'])),
                 'unavailable_models': UNAVAILABLE, 'inputs': input_metadata(cohort, reference, edges, report, file_hashes),
@@ -397,18 +393,11 @@ def save_predictions(path, ids, survival):
         writer.writerows([p, float(r), *map(float, s)] for p, r, s in zip(ids, dct_risk(survival), survival))
 
 
-def run_model(plan_path, plan_sha256, model_id, out, device='cpu', smoke=False, epochs=None, *,
-              stage0=None, stage0_sha256=None):
-    routed = model_id in ROUTED_MODELS + (ROUTED_STAGE0, MIIB_MODEL)
-    if model_id not in MODELS and not routed:
+def run_model(plan_path, plan_sha256, model_id, out, device='cpu', smoke=False, epochs=None):
+    if model_id not in MODELS + (MIIB_MODEL,):
         raise ValueError(UNAVAILABLE.get(model_id, 'Unknown model; no implicit substitute'))
-    if model_id in ROUTED_MODELS:
-        if not (stage0 and stage0_sha256):
-            raise ValueError('A routed arm requires --stage0 and --stage0-sha256')
-    elif stage0 is not None or stage0_sha256 is not None:
-        raise ValueError('Only routed arms accept a shared stage-0 checkpoint')
-    if routed and epochs is not None:
-        raise ValueError('Routed epochs are fixed by the plan; use --smoke for one-epoch checks')
+    if model_id == MIIB_MODEL and epochs is not None:
+        raise ValueError('MIIB epochs are fixed by the plan; use --smoke for one-epoch checks')
     destination = Path(out)
     if destination.exists():
         raise FileExistsError(destination)
@@ -416,11 +405,11 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cpu', smoke=False, 
         raise ValueError('Plan SHA mismatch')
     plan = json.loads(Path(plan_path).read_text(encoding='utf-8'))
     # Rebuild and compare ALL inputs, code, settings and RNG signature before training.
-    curve_mode = plan.get('routed_validation_curves', False)
-    if curve_mode and not routed:
-        raise ValueError('The validation-curve plan accepts stage-0, the four routed arms and independent MIIB')
+    curve_mode = plan.get('validation_curves', False)
+    if curve_mode and model_id != MIIB_MODEL:
+        raise ValueError('Validation curves are available for MIIB')
     actual = make_plan(plan['manifest'], plan['survival_reference'], plan['reference_run'],
-                       routed_validation_curves=curve_mode,
+                       validation_curves=curve_mode,
                        init_seed=plan['settings'].get('init_seed'),
                        epochs=plan['settings'].get('epochs'))
     if actual != plan:
@@ -461,13 +450,12 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cpu', smoke=False, 
         labels = {s: torch.from_numpy(discretize_labels(t, edges)) for s, (t, _) in reference.items()}
         cfg = full_config(original_report['model_kwargs'])
         minimum = validate_config(cfg, 'feature_noise', SETTINGS['patient_batch_size'], SETTINGS['patch_chunk_size'])
-        if routed:
+        if model_id == MIIB_MODEL:
             def check_inputs():
                 verify_run_inputs(cohort, plan, plan_path, plan_sha256)
 
-            return run_routed(plan, plan_sha256, model_id, destination, device, runtime, smoke,
-                              stage0, stage0_sha256, cohort, bags, labels, reference, edges, minimum,
-                              check_inputs)
+            return run_miib(plan, plan_sha256, destination, device, runtime, smoke,
+                            cohort, bags, labels, reference, edges, minimum, check_inputs)
         scaler = fit_rna_scaler(cohort['train']['rna'], 'none')
         normalized = {s: transform_rna(d['rna'], scaler) for s, d in cohort.items()}
         # A common schedule, including tail merging, is used even for aux-off/CAMR.
@@ -645,12 +633,13 @@ def run_model(plan_path, plan_sha256, model_id, out, device='cpu', smoke=False, 
         close(cohort)
 
 
-def verify_run_inputs(cohort, plan, plan_path, plan_sha256):
+def verify_run_inputs(cohort, plan, plan_path, plan_sha256, *, source_hashes=None):
+    expected_sources = plan['source_sha256'] if source_hashes is None else source_hashes
     for data in cohort.values():
         for bag in data['bags']:
             bag.assert_unchanged()
     if (any(digest(p) != h for p, h in plan['inputs']['file_sha256'].items())
-            or sources() != plan['source_sha256'] or digest(plan_path) != plan_sha256):
+            or sources() != expected_sources or digest(plan_path) != plan_sha256):
         raise RuntimeError('Input, code or plan changed during run; refuse to publish comparison output')
 
 
@@ -675,20 +664,11 @@ def summarize(run_dirs, out):
            or not isinstance(r.get('settings'), dict)
            or r['settings'].get('loss_version') != DISCRETE_NLL_VERSION for r in records):
         raise ValueError('Refuse missing or different protocol/loss versions; current patientwise V3 reports required')
-    if any(r['model_id'] in ROUTED_MODELS + (MIIB_MODEL,) for r in records):
-        # The routed arms take their epoch budget from the plan, so the
-        # summary reads it back from the reports instead of assuming the
-        # default.  All records must agree, otherwise they are not one fold.
-        budgets = {r.get('epochs_completed') for r in records}
-        if len(budgets) != 1 or not isinstance(budgets.pop(), int):
-            raise ValueError('Every compared routed arm must report the same epoch budget')
-        result = routed_summary(records, records[0]['epochs_completed'])
-        if 'epoch_validation' in result:
-            if Path(out).exists():
-                raise FileExistsError(out)
-            write_curve_outputs(out, result['epoch_validation'])
-        write_new(out, result)
-        return result
+    if any(record['model_id'] == MIIB_MODEL for record in records):
+        if len(records) != 1 or records[0]['smoke_only'] or records[0]['test_evaluated']:
+            raise ValueError('Summarize standalone non-smoke MIIB runs individually')
+        write_new(out, records[0])
+        return records[0]
     if (any(r['smoke_only'] or r['epochs_completed'] != 30 or r['test_evaluated'] for r in records)
             or any(r['model_id'] not in MODELS or r['last_epoch'] != 30
                    or not 1 <= r['best_epoch'] <= 30 for r in records)
@@ -742,8 +722,8 @@ def main():
     p.add_argument('--manifest', required=True)
     p.add_argument('--survival-reference', required=True)
     p.add_argument('--reference-run', required=True)
-    p.add_argument('--routed-validation-curves', action='store_true',
-                   help='Validate all five comparison arms after each supervised training epoch')
+    p.add_argument('--validation-curves', action='store_true',
+                   help='Validate MIIB after each supervised training epoch')
     p.add_argument('--init-seed', type=int, default=None,
                    help='Random initialization seed recorded in the plan; the protocol seed '
                         'and therefore the cohort, the batch order and the patch sampling '
@@ -755,15 +735,13 @@ def main():
     p = sub.add_parser('run')
     p.add_argument('--plan', required=True)
     p.add_argument('--plan-sha256', required=True)
-    p.add_argument('--model', choices=MODELS+ROUTED_MODELS+(ROUTED_STAGE0, MIIB_MODEL)+tuple(UNAVAILABLE), default=DEFAULT_MODEL,
-                   help='Full auxiliary+dense model by default; aux-off names are explicit ablations')
+    p.add_argument('--model', choices=MODELS+(MIIB_MODEL,)+tuple(UNAVAILABLE), default=DEFAULT_MODEL,
+                   help='Default: MIIB with frozen Fusion for the survival readout')
     p.add_argument('--out', required=True)
     p.add_argument('--device', default='cpu')
     p.add_argument('--smoke', action='store_true', help='One-epoch engineering check; excluded from comparison')
     p.add_argument('--epochs', type=int, default=None,
                    help='Override the protocol epoch count; the summary refuses runs that differ')
-    p.add_argument('--stage0', help='Shared routed_stage0 checkpoint.pt')
-    p.add_argument('--stage0-sha256', help='Expected SHA256 of that stage-0 file')
     p = sub.add_parser('summary')
     p.add_argument('--runs', nargs='+', required=True)
     p.add_argument('--out', required=True)
@@ -772,12 +750,11 @@ def main():
         raise FileExistsError(a.out)
     if a.action == 'plan':
         write_new(a.out, make_plan(a.manifest, a.survival_reference, a.reference_run,
-                                   routed_validation_curves=a.routed_validation_curves,
+                                   validation_curves=a.validation_curves,
                                    init_seed=a.init_seed,
                                    epochs=a.epochs))
     elif a.action == 'run':
-        run_model(a.plan, a.plan_sha256, a.model, a.out, a.device, a.smoke, a.epochs,
-                  stage0=a.stage0, stage0_sha256=a.stage0_sha256)
+        run_model(a.plan, a.plan_sha256, a.model, a.out, a.device, a.smoke, a.epochs)
     else:
         summarize(a.runs, a.out)
     print(json.dumps({'action': a.action, 'out': a.out}), flush=True)

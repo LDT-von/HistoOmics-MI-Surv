@@ -15,21 +15,20 @@ frozen-vs-unfrozen comparison has to exceed.
 import argparse
 import json
 from pathlib import Path
+import sys
 
 import torch
 from torch import nn
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from cancer_parity import discrete_nll, discretize_labels
 from cancer_parity_bag import BudgetedPatientBag
-from cancer_pathway_stream import patient_batches, validate_config
+from comparison_batching import patient_batches, reserve_reference_donors, validate_config
 from cancer_rna import transform_rna
 from comparison_fold0 import (close, evaluate_logits, full_config, load_inputs,
                               save_predictions)
 from comparison_miib_policy import FullQueryMIIB, load_patches
-from dense_routed_runner import reserve_routed_reference
-import sys
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
 ARCHIVE_RUN = Path('/data1/decur_runs/ROUTED_FIVE_ARM_CURVES_FOLD0_20261130_154931_rtvT11')
@@ -80,7 +79,7 @@ def main():
                           map_location='cpu', weights_only=True)
         minimum = validate_config(full_config(report['model_kwargs']), 'feature_noise',
                                   settings['patient_batch_size'], settings['patch_chunk_size'])
-        fit, (_, _) = reserve_routed_reference(cohort['train'], plan['routed_settings']['donors'],
+        fit, (_, _) = reserve_reference_donors(cohort['train'], plan['routed_settings']['donors'],
                                               minimum, settings['seed'])
         fit_ids = set(fit['ids'])
         fit_rows = [i for i, p in enumerate(cohort['train']['ids']) if p in fit_ids]
