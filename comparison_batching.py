@@ -117,6 +117,16 @@ def reference_donor_count(plan):
     return plan['routed_settings']['donors']
 
 
+def reference_stage0_epochs(plan):
+    """Read the archived Stage-0 epoch budget from current and historical plans.
+
+    The current plan no longer carries a routed stage, so the key is optional
+    and a missing value means "no stage-0 budget to check".
+    """
+    routed = plan.get('routed_settings') or {}
+    return routed.get('ru_epochs')
+
+
 def reserve_reference_donors(train, count, minimum, seed):
     if len(train['ids']) - count < minimum:
         raise ValueError('Insufficient model-fit patients after reserving the requested training RNA donors')

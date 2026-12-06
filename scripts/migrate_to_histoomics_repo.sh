@@ -31,8 +31,8 @@ if [ "${1:-}" != "--force" ]; then
   N=$(ls -d "$RUNS"/*_fold*/summary.json 2>/dev/null | wc -l)
   echo "五折完成度: $N / $EXPECT_FOLDS"
   [ "$N" -eq "$EXPECT_FOLDS" ] || fail "五折未完成 ($N/$EXPECT_FOLDS)，中止。换库会打断正在运行的训练。"
-  if pgrep -f "train_pathway_parity|summarize_multicancer|monitor_arm6" >/dev/null 2>&1; then
-    pgrep -af "train_pathway_parity|summarize_multicancer|monitor_arm6"
+  if pgrep -f "comparison_fold0|summarize_multicancer_miib|monitor_arm6" >/dev/null 2>&1; then
+    pgrep -af "comparison_fold0|summarize_multicancer_miib|monitor_arm6"
     fail "仍有依赖本仓库源码的任务在运行，中止。"
   fi
   echo "无活跃任务，通过。"

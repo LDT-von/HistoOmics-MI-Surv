@@ -23,7 +23,7 @@ if [ "${1:-}" != "--force" ]; then
   echo "五折完成度: $N / $EXPECT_FOLDS"
   [ "$N" -eq "$EXPECT_FOLDS" ] || fail "五折未完成 ($N/$EXPECT_FOLDS)，中止。"
 
-  BUSY=$(pgrep -af "train_pathway_parity|comparison_fold0|run_multicancer_fivefold|monitor_arm6|summarize_multicancer|legacy_miib_repro" 2>/dev/null || true)
+  BUSY=$(pgrep -af "comparison_fold0|run_multicancer_fivefold|monitor_arm6|summarize_multicancer_miib|miib_unimodal_readout" 2>/dev/null || true)
   if [ -n "$BUSY" ]; then
     echo "$BUSY"
     fail "仍有进程在运行，中止。"

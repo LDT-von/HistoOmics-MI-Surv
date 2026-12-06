@@ -46,7 +46,7 @@ for seed in $SEEDS; do
   if [[ ! -f "$plan" ]]; then
     echo "[$tag] plan"
     "$PY" comparison_fold0.py plan \
-      --routed-validation-curves \
+      --validation-curves \
       --init-seed "$seed" \
       --manifest "$INPUTS/manifest.csv" \
       --survival-reference "$INPUTS/survival_reference.csv" \

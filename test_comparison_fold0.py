@@ -39,15 +39,20 @@ class Fold0ComparisonTest(unittest.TestCase):
         self.addCleanup(self.env.stop)
         g = torch.Generator().manual_seed(18)
         rows = []
-        for i in range(24):
+        # The training fold must stay large enough for the donor reservation:
+        # eight training RNA donors are held out and the remaining model-fit
+        # patients must still fill at least one minimum batch of 17.
+        for i in range(44):
             # Patient-level offsets ensure the generated bags have real
             # between-patient variation, not a common Gaussian bag mean.
-            patches = torch.randn(4096+i % 3, 6, generator=g)+3*torch.randn(1, 6, generator=g)
+            # The feature width must be divisible by the attention head count
+            # of the MIIB encoder, so the synthetic bag uses 16 channels.
+            patches = torch.randn(4096+i % 3, 16, generator=g)+3*torch.randn(1, 16, generator=g)
             torch.save(patches, self.root/f'p{i}.pt')
             np.save(self.root/f'g{i}.npy', torch.randn(8, generator=g).numpy())
-            split = 'train' if i < 20 else 'val'
-            t = i+1 if i < 20 else [2.5, 7.5, 12.5, 18.5][i-20]
-            event = int(i % 3 != 0) if split == 'train' else [1, 0, 1, 1][i-20]
+            split = 'train' if i < 40 else 'val'
+            t = i+1 if i < 40 else [2.5, 7.5, 12.5, 18.5][i-40]
+            event = int(i % 3 != 0) if split == 'train' else [1, 0, 1, 1][i-40]
             rows.append([f'p{i}', split, f'p{i}.pt', f'g{i}.npy', t, event])
         self.manifest, self.reference = self.root/'manifest.csv', self.root/'survival_reference.csv'
         with self.manifest.open('w', newline='', encoding='utf-8') as handle:
@@ -69,10 +74,10 @@ class Fold0ComparisonTest(unittest.TestCase):
                          'num_patches': 4096, 'config': {'seed': 3, 'epochs': 30, 'rna_scale_policy': 'none'},
                          'history': [{}]*30, 'effective_loss_weights': {'any': 0.},
                          'manifest_sha256': compare.digest(self.manifest), 'cohort_input_sha256': fingerprint,
-                         'patients': {'train': 20, 'val': 4}, 'events': {'train': 13, 'val': 3},
+                         'patients': {'train': 40, 'val': 4}, 'events': {'train': 26, 'val': 3},
                          'bin_edges': [_json_float(x) for x in dct_bin_edges(
-                             np.arange(1, 21), np.array([int(i % 3 != 0) for i in range(20)]))],
-                         'model_kwargs': dict(path_dim=6, rna_dim=8, pathway_indices=[
+                             np.arange(1, 41), np.array([int(i % 3 != 0) for i in range(40)]))],
+                         'model_kwargs': dict(path_dim=16, rna_dim=8, pathway_indices=[
                              [j, (j+1) % 8, (j+3) % 8] for j in range(8)]+[[0, 2, 4], [1, 3, 5]],
                                               hidden=16, common=8, local_dim=8, local_common=4, bins=4,
                                               interaction_strength=.2, match_temperature=.2)}
@@ -92,11 +97,10 @@ class Fold0ComparisonTest(unittest.TestCase):
         plan = json.loads(path.read_text(encoding='utf-8'))
         self.assertEqual(plan['settings']['fold'], 0)
         self.assertEqual(plan['settings']['epochs'], 30)
-        self.assertEqual(plan['inputs']['patients'], {'train': 20, 'val': 4})
+        self.assertEqual(plan['inputs']['patients'], {'train': 40, 'val': 4})
         self.assertEqual(plan['inputs']['bin_edges'], self.original['bin_edges'])
-        self.assertIn('camr_2m', plan['available_models'])
+        self.assertEqual(plan['available_models'], [compare.MIIB_MODEL])
         self.assertEqual(plan['settings']['default_model'], compare.MIIB_MODEL)
-        self.assertIn(compare.MIIB_MODEL, plan['available_models'])
         self.assertTrue(all(plan['full_model_config'][name] > 0
                             for name in ('global_path_within', 'global_rna_within',
                                          'global_common', 'global_unique')))
@@ -216,53 +220,35 @@ class Fold0ComparisonTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'test rejected BEFORE'):
             compare.make_plan(self.manifest, self.reference, self.ref_run)
 
-    def test_both_models_train_on_identical_sampling_and_save_best_last(self):
+    def test_the_single_arm_trains_and_saves_its_last_checkpoint(self):
+        """The arm list holds one entry, so there is one run and one report.
+
+        The report must still carry the run fingerprint (the patch sampling,
+        the patient batch schedule and the optimizer step count) so a later
+        run can be compared against it, and the summary must refuse a smoke
+        run because a smoke run has no comparable score.
+        """
         path, sha = self.plan()
-        reports = []
-        for model_id in compare.MODELS:
-            out = self.root/model_id
-            with redirect_stdout(io.StringIO()):
-                result = compare.run_model(path, sha, model_id, out, smoke=True)
-            reports.append(result)
-            self.assertEqual(result['epochs_completed'], 1)
-            self.assertEqual(result['best_epoch'], 1)
-            self.assertEqual(result['last_epoch'], 1)
-            self.assertEqual(result['best_validation'], result['last_validation'])
-            self.assertTrue((out/'checkpoint_best.pt').is_file())
-            self.assertTrue((out/'checkpoint_last.pt').is_file())
-            self.assertEqual((out/'val_predictions_best.csv').read_bytes(), (out/'val_predictions_last.csv').read_bytes())
-        # Index by model identity rather than by position, so adding an arm
-        # cannot silently repoint an assertion at a different model.
-        by_model = {r['model_id']: r for r in reports}
-        self.assertEqual(set(by_model), set(compare.MODELS))
-        self.assertEqual(len({r['training_sampling_sha256'] for r in reports}), 1)
-        self.assertEqual(len({r['training_schedule_sha256'] for r in reports}), 1)
-        self.assertEqual({r['optimizer_steps'] for r in reports}, {1})
-        # Only the adversarial CAMR arm updates a discriminator.
-        self.assertEqual(by_model['camr_2m']['discriminator_optimizer_steps'], 1)
-        camr = by_model['camr_2m']
-        self.assertIn('adversarial', camr['history'][0]['train_terms'])
-        self.assertTrue(camr['metadata']['fake_CNA_used'] is False)
-        # The official CAMR arm uses the upstream survival contract.
-        official = by_model['camr_2m_official']
-        self.assertEqual(official['training_loss_version'], 'cox_partial_likelihood_brewslow_v1')
-        self.assertEqual(official['discriminator_optimizer_steps'], 1)
-        self.assertIn('adversarial', official['history'][0]['train_terms'])
-        self.assertFalse(official['metadata']['upstream_risk_set_helper_reused'])
-        # Every arm still shares the sampling, the schedule and the step count.
-        self.assertEqual(official['training_sampling_sha256'],
-                         by_model['camr_2m']['training_sampling_sha256'])
-        self.assertEqual(official['training_schedule_sha256'],
-                         by_model['camr_2m']['training_schedule_sha256'])
-        # The projection must produce a finite, monotone survival matrix.
-        best = official['best_validation']
-        self.assertIsNotNone(best['c_index'])
-        self.assertEqual(best['errors'], [])
-        for arm in ('camr_2m', 'camr_2m_official', 'morphid', 'morphid_no_interaction'):
-            self.assertIn('survival', by_model[arm]['history'][0]['train_terms'])
-        self.assertIn('finite_edge_audit', by_model['camr_2m']['best_validation'])
-        with self.assertRaisesRegex(ValueError, 'incomplete/smoke'):
-            compare.summarize([self.root/m for m in compare.MODELS], self.root/'summary.json')
+        out = self.root/compare.MIIB_MODEL
+        with redirect_stdout(io.StringIO()):
+            result = compare.run_model(path, sha, compare.MIIB_MODEL, out, smoke=True)
+        self.assertEqual(result['model_id'], compare.MIIB_MODEL)
+        self.assertEqual(result['epochs_completed'], 1)
+        self.assertEqual(result['last_epoch'], 1)
+        self.assertTrue(result['smoke_only'])
+        self.assertFalse(result['test_evaluated'])
+        self.assertTrue((out/'checkpoint_last.pt').is_file())
+        self.assertTrue((out/'val_predictions_last.csv').is_file())
+        self.assertTrue((out/'report.json').is_file())
+        # The fingerprint of the run travels with the report.
+        self.assertTrue(result['training_sampling_sha256'])
+        self.assertTrue(result['training_schedule_sha256'])
+        self.assertEqual(result['optimizer_steps'], 1)
+        self.assertEqual(result['last_validation']['errors'], [])
+        self.assertIsNotNone(result['last_validation']['c_index'])
+        # A smoke run has no comparable score, so the summary refuses it.
+        with self.assertRaisesRegex(ValueError, 'non-smoke'):
+            compare.summarize([out], self.root/'summary.json')
 
     def test_input_changes_and_unavailable_models_refused(self):
         with self.assertRaisesRegex(ValueError, 'Unknown model'):
@@ -273,9 +259,13 @@ class Fold0ComparisonTest(unittest.TestCase):
         for model_id in ('murrenet', 'mohd'):
             with self.assertRaisesRegex(ValueError, 'implementation'):
                 compare.run_model(path, sha, model_id, self.root/model_id)
+        # The retired comparator arms are gone; they are not silently accepted.
+        for model_id in ('camr_2m', 'camr_2m_official', 'morphid', 'morphid_no_interaction'):
+            with self.assertRaisesRegex(ValueError, 'Unknown model'):
+                compare.run_model(path, sha, model_id, self.root/model_id)
         np.save(self.root/'g0.npy', np.zeros(8, dtype=np.float32))
         with self.assertRaisesRegex(ValueError, 'inputs differ'):
-            compare.run_model(path, sha, 'camr_2m', self.root/'bad')
+            compare.run_model(path, sha, compare.MIIB_MODEL, self.root/'bad')
 
     def test_report_mismatch_and_reference_label_mismatch_refused(self):
         self.original['config']['seed'] = 4
@@ -316,45 +306,52 @@ class Fold0ComparisonTest(unittest.TestCase):
 
         with patch.object(compare, 'load_inputs', side_effect=change_between_reads):
             with self.assertRaisesRegex(ValueError, 'between plan verification'):
-                compare.run_model(path, sha, 'camr_2m', self.root/'raced')
+                compare.run_model(path, sha, compare.MIIB_MODEL, self.root/'raced')
         self.assertFalse((self.root/'raced').exists())
 
-    def test_summary_reports_both_selections_and_does_not_choose_per_metric_peak(self):
-        runs = []
-        for model, best_c, last_c in [('camr_2m', .73, .70), ('camr_2m_official', .72, .71)]:
-            out = self.root/model
-            out.mkdir()
-            metric = lambda c: {'c_index': c, 'c_index_ipcw': .51, 'validation_nll': .9,
-                                 'brier': [.1, .2], 'ibs': .15, 'iauc': .8,
-                                 'metric_times': [8., 15.], 'errors': []}
-            compare.write_new(out/'report.json', {'model_id': model, 'plan_sha256': 'same', 'smoke_only': False,
-                'protocol': compare.PROTOCOL, 'loss_version': compare.SETTINGS['loss_version'],
-                'settings': compare.SETTINGS,
-                'epochs_completed': 30, 'test_evaluated': False, 'training_sampling_sha256': 'equal',
-                'training_schedule_sha256': 'same-order-and-batches', 'optimizer_steps': 450,
-                'best_epoch': 20, 'last_epoch': 30, 'best_validation': metric(best_c), 'last_validation': metric(last_c)})
-            runs.append(out)
-        result = compare.summarize(runs, self.root/'summary.json')
-        self.assertEqual(result['Harrell_C_rankings']['best'], ['camr_2m', 'camr_2m_official'])
-        self.assertEqual(result['Harrell_C_rankings']['last'], ['camr_2m_official', 'camr_2m'])
-        self.assertEqual([r['epoch'] for r in result['rows']], [20, 30, 20, 30])
+    def test_summary_returns_the_single_arm_report_and_refuses_a_second_run(self):
+        """The summary of one arm is that arm's report, and only that report.
+
+        A summary cannot rank two arms, so it accepts exactly one non-smoke
+        run of the one arm that exists.  Two runs are refused, because two
+        reports with the same plan would silently pick one of them.
+        """
+        out = self.root/compare.MIIB_MODEL
+        out.mkdir()
+        metric = lambda c: {'c_index': c, 'c_index_ipcw': .51, 'validation_nll': .9,
+                            'brier': [.1, .2], 'ibs': .15, 'iauc': .8,
+                            'metric_times': [8., 15.], 'errors': []}
+        compare.write_new(out/'report.json', {'model_id': compare.MIIB_MODEL, 'plan_sha256': 'same',
+            'smoke_only': False, 'protocol': compare.PROTOCOL,
+            'loss_version': compare.SETTINGS['loss_version'], 'settings': compare.SETTINGS,
+            'epochs_completed': 30, 'test_evaluated': False, 'training_sampling_sha256': 'equal',
+            'training_schedule_sha256': 'same-order-and-batches', 'optimizer_steps': 450,
+            'best_epoch': 20, 'last_epoch': 30, 'best_validation': metric(.73),
+            'last_validation': metric(.70)})
+        result = compare.summarize([out], self.root/'summary.json')
+        self.assertEqual(result['model_id'], compare.MIIB_MODEL)
+        self.assertEqual(result['last_validation']['c_index'], .70)
+        self.assertEqual(result['best_validation']['c_index'], .73)
         with self.assertRaises(FileExistsError):
-            compare.summarize(runs, self.root/'summary.json')
-        damaged = json.loads((runs[0]/'report.json').read_text(encoding='utf-8'))
-        damaged['last_epoch'] = 29
-        (runs[0]/'report.json').write_text(json.dumps(damaged), encoding='utf-8')
-        with self.assertRaisesRegex(ValueError, 'incomplete/smoke'):
-            compare.summarize(runs, self.root/'bad_summary.json')
-        damaged['last_epoch'] = 30
-        damaged['training_schedule_sha256'] = 'changed-patient-order'
-        (runs[0]/'report.json').write_text(json.dumps(damaged), encoding='utf-8')
-        with self.assertRaisesRegex(ValueError, 'different-sampling'):
-            compare.summarize(runs, self.root/'bad_schedule_summary.json')
-        damaged['training_schedule_sha256'] = 'same-order-and-batches'
-        damaged['optimizer_steps'] = 449
-        (runs[0]/'report.json').write_text(json.dumps(damaged), encoding='utf-8')
-        with self.assertRaisesRegex(ValueError, 'different-sampling'):
-            compare.summarize(runs, self.root/'bad_steps_summary.json')
+            compare.summarize([out], self.root/'summary.json')
+        # Two runs of the same plan are refused: there is nothing to rank.
+        second = self.root/'second'
+        second.mkdir()
+        compare.write_new(second/'report.json', json.loads((out/'report.json').read_text(encoding='utf-8')))
+        with self.assertRaisesRegex(ValueError, 'individually'):
+            compare.summarize([out, second], self.root/'two_summary.json')
+        # A smoke run has no comparable score.
+        damaged = json.loads((out/'report.json').read_text(encoding='utf-8'))
+        damaged['smoke_only'] = True
+        (out/'report.json').write_text(json.dumps(damaged), encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'individually'):
+            compare.summarize([out], self.root/'bad_summary.json')
+        # A run that touched the test split is refused as well.
+        damaged['smoke_only'] = False
+        damaged['test_evaluated'] = True
+        (out/'report.json').write_text(json.dumps(damaged), encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'individually'):
+            compare.summarize([out], self.root/'bad_test_summary.json')
 
     def test_summary_refuses_missing_or_stale_patientwise_versions(self):
         run = self.root/'version_guard'
@@ -436,7 +433,7 @@ class Fold0ComparisonTest(unittest.TestCase):
 
     def test_cli_plan_and_separate_process_run_share_hash_seed(self):
         script = Path(compare.__file__)
-        plan_path, output = self.root/'cli_plan.json', self.root/'cli_camr'
+        plan_path, output = self.root/'cli_plan.json', self.root/'cli_miib'
         # The sampler no longer depends on the Python hash state, so the plan
         # and the run must agree in *any* process, hash randomization on or off.
         env = dict(os.environ, OMP_NUM_THREADS='1', MKL_NUM_THREADS='1')
@@ -446,11 +443,12 @@ class Fold0ComparisonTest(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         p = subprocess.run([sys.executable, str(script), 'run', '--plan', str(plan_path),
                             '--plan-sha256', compare.digest(plan_path),
-                            '--device', 'cpu', '--model', 'camr_2m', '--smoke', '--out', str(output)],
+                            '--device', 'cpu', '--model', compare.MIIB_MODEL, '--smoke',
+                            '--out', str(output)],
                            capture_output=True, text=True, env=env)
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertTrue((output/'report.json').exists())
-        self.assertEqual(json.loads((output/'report.json').read_text())['model_id'], 'camr_2m')
+        self.assertEqual(json.loads((output/'report.json').read_text())['model_id'], compare.MIIB_MODEL)
 
 
 if __name__ == '__main__':

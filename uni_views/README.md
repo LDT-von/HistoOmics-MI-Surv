@@ -6,7 +6,7 @@
 
 ## 1. 文件和环境
 
-入口：仓库根目录 `extract_uni_views.py`，子命令 `plan`、`doctor`、`extract`。
+入口：仓库根目录 `python -m uni_views.cli`（模块入口 `uni_views/cli.py`），子命令 `plan`、`doctor`、`extract`。
 
 清单每行一张切片，必需字段：
 
@@ -29,8 +29,8 @@ UNI 权重必须是本地的 **UNI v1 ViT-L/16、1024 维**原始 state_dict，�
 以下命令都从仓库根目录执行，`PATH_TO_*` 必须替换。
 
 ```powershell
-python extract_uni_views.py plan --manifest slides.csv --recipe uni_views/recipe_uni_v1.json
-python extract_uni_views.py doctor --manifest slides.csv --recipe uni_views/recipe_uni_v1.json --checkpoint "PATH_TO_LOCAL_UNI_V1/pytorch_model.bin" --device cuda:0
+python -m uni_views.cli plan --manifest slides.csv --recipe uni_views/recipe_uni_v1.json
+python -m uni_views.cli doctor --manifest slides.csv --recipe uni_views/recipe_uni_v1.json --checkpoint "PATH_TO_LOCAL_UNI_V1/pytorch_model.bin" --device cuda:0
 ```
 
 - `plan`：只读清单、坐标和文件元信息；不打开 WSI、不读取像素、不加载模型、不创建输出目录。汇总所有缺失输入并非零退出；不静默排除缺 WSI 的切片。报告完整 float32 特征字节数。
@@ -44,7 +44,7 @@ python extract_uni_views.py doctor --manifest slides.csv --recipe uni_views/reci
 先单独准备仅含少量代表性切片的 `slides_pilot.csv`。以下是待用户在目标电脑执行的试提取格式，不是已经执行的患者任务：
 
 ```powershell
-python extract_uni_views.py extract --manifest slides_pilot.csv --recipe uni_views/recipe_uni_v1.json --checkpoint "PATH_TO_LOCAL_UNI_V1/pytorch_model.bin" --out uni_view_outputs/pilot --device cuda:0 --batch-size 16 --limit-patches 1000 --include-reference
+python -m uni_views.cli extract --manifest slides_pilot.csv --recipe uni_views/recipe_uni_v1.json --checkpoint "PATH_TO_LOCAL_UNI_V1/pytorch_model.bin" --out uni_view_outputs/pilot --device cuda:0 --batch-size 16 --limit-patches 1000 --include-reference
 ```
 
 默认按 float32 计算并以 float32 保存。`--batch-size 16` 指 16 个原 patch，每批实际为 32 个增强图像；加参考则为 48 个图像。显存不足需使用新的输出目录减小 batch size。可明确选 `--amp float16` 或 `--amp bfloat16`，计算精度写入运行记录，保存仍是 float32；需要单独检验数值差异，不自动开启。
@@ -85,18 +85,32 @@ features_reference    [N,1024]    仅 --include-reference 时，未增强参考
 
 患者清单使用 `patients.csv.example` 的字段；每行一个唯一患者，沿用既有划分、RNA、时间和事件。`wsi_h5` 可以是一个 H5 路径，或 CSV 中正确转义的 JSON 路径列表，例如该字段内容为 `["slideA.h5","slideB.h5"]`，按列表顺序拼接同一患者的多个切片；所有文件的 patient_id 必须一致。加载器检查完整行、特征哈希、重复切片、跨划分复用、编码器权重和预处理一致性。
 
+本目录只负责 **UNI v1 特征提取与校验**，不提供生存训练入口。
+`train_cancer.py` 与 `--training-backend stream` 所属的旧训练栈已在 2026-12-06 的仓库精简中删除
+（见 Git 提交 `3359d15` 的父提交）；本仓库现在唯一的训练入口是 `comparison_fold0.py`
+的 `miib_full_query` 臂，它直接消费 `single_view` 缓存的 `.pt` patch 特征。
+
+提取命令（只产出特征，不训练）：
+
 ```powershell
-python train_cancer.py --manifest patients.csv --out runs/NEW_CACHED_VIEWS_RUN --starts 0 1 3 --horizon 3 --time-unit years --endpoint "OS from an explicitly defined baseline" --mode stability --path-views cached_uni --rna-noise 0.05
+python -m uni_views.cli extract --manifest patients.csv --recipe uni_views/recipe_uni_v1.json \
+  --checkpoint /path/to/pytorch_model.bin --out runs/NEW_CACHED_VIEWS_RUN
 ```
 
-以上生存参数只是接口示例，需要遵循真实终点/时间单位方案。新模式强制 `patch_keep=1`；与输入相同的 mask 应用于两份视图，不做第二次 patch 抽样。RNA 仍是原实现的特征噪声，`--rna-noise` 可显式设置，这不是已验证的基因增强方法。
+`--recipe` 与 `--checkpoint` 都是显式必填项，工具不推断、不自动发现旧特征或权重；
+先用 `plan` / `doctor` 两个动作做只读预检。
 
-默认训练器保留全批次padding，加载三份特征时RAM需求可能很高；大队列使用新增 `--training-backend stream`，见 [流式训练说明](../STREAM_TRAINING.md)。真实H5/CUDA资源与吞吐仍待目标机核验。没有三视图的现成PT基线见 [单视图说明](../SINGLE_VIEW_TRAINING.md)，不能冒充本工具的双视图缓存。本次没有修改Tri-Surv的resnet50硬编码，也没有声称其原loader可直接读取本输出。
+特征缓存本身与训练解耦：只要 `single_view` 缓存按 `cancer_single_view.py` 的顺序与
+`feature_dim` 约定落盘，`comparison_fold0.py plan --manifest ...` 就能读取。
+
+RNA 仍是原实现的特征噪声，这不是已验证的基因增强方法。
+真实H5/CUDA资源与吞吐仍待目标机核验。本次没有修改Tri-Surv的resnet50硬编码，
+也没有声称其原loader可直接读取本输出。
 
 ## 6. 本地验证边界
 
 ```powershell
-python -B -m unittest -v test_uni_views test_cancer_model test_cancer_data test_cancer_metrics test_prototype test_pipeline
+python -B -m unittest -v uni_views
 ```
 
 新检查使用合成像素、伪 WSI 读取器、伪编码器和临时文件，覆盖 D4 像素保留、一次读取、批次无关的逐行对应、边缘处理、输入变更、损坏文件、原子发布、续跑、pilot 拒绝、患者归属、冻结编码器包装和完整训练接口。它们证明接口行为，不证明真实 SVS 解码、本机 UNI 权重兼容性、GPU kernel、目标机器速度或患者预测效果。实际 UNI/WSI 小范围验证尚待目标电脑执行。

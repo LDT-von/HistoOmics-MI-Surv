@@ -57,13 +57,12 @@
 | `ARM6_MULTICANCER_FIVEFOLD_FULLRERUN_20261203.md` | 8 KB | 文档 |
 | `results/all_arms_curves_20261203/` | 1.5 MB | 曲线图（PNG/SVG）+ 2 个 CSV |
 | `results/arms4_14_curves_20261203/` | ~1.5 MB | 同上（运行中新增） |
-| `results/deleted_20261203_evidence/pre_rerun_20261203/` | 12 KB | `deleted_folds_scores.csv` + `README.md` |
 | `results/repro_blca_fold0_20261201/plan.json` | 220 KB | 复现 plan |
 | `scripts/monitor_arm6_scores.py` | 8 KB | 监控脚本 |
 | `scripts/plot_all_arms_curves.py` | 16 KB | 绘图脚本 |
 
-  ⚠️ `.gitignore` 含 `*.csv`，所以上述目录里的 `all_arms_curves.csv` / `all_arms_last_epoch.csv` /
-  `deleted_folds_scores.csv` **不会被提交**（PNG/SVG 会提交）。如需 CSV 入库须 `git add -f`。
+  ⚠️ `.gitignore` 含 `*.csv`，所以上述目录里的 `all_arms_curves.csv` / `all_arms_last_epoch.csv`
+  **不会被提交**（PNG/SVG 会提交）。如需 CSV 入库须 `git add -f`。
 
 ### 1.3 写权限
 - ✅ `git push --dry-run` 到新库成功（`* [new branch] HEAD -> _perm_probe_20261203`），SSH key 有效

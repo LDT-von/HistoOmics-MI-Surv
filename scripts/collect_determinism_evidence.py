@@ -184,7 +184,7 @@ def main():
             'setting': 'torch.use_deterministic_algorithms(True, warn_only=False)',
             'effect': ('The attention backward becomes bit identical across repetitions and '
                        'across independent processes. The measured gradient divergence is 0.0.'),
-            'applied_to': ['comparison_fold0.py', 'comparison_5fold.py', 'comparison_outer_test.py'],
+            'applied_to': ['comparison_fold0.py', 'comparison_miib_readout.py'],
             'cost': ('The strict mode is a new deterministic trajectory. It does not restore '
                      'the archived score, and every archived number was produced under the '
                      'permissive mode, so old and new numbers must not be mixed.'),

@@ -1,6 +1,41 @@
-当前主项目为 **HistoOmics-MI-Surv**（MIIB 编码器固定，仅训练生存预测头）。Routed common/private 和 PathwayLocalSurvival 已按用户指示移除。下方早期项目记录是历史背景，当前入口以 README 为准。
+当前主项目为 **HistoOmics-MI-Surv**。**2026-12-06 起仓库只剩一个方法：`miib_full_query`（独立 MIIB）**；
+其余对照臂、项目主方法和相关记录已删除。下方早期项目记录是历史背景，当前入口以 README 为准。
 
 # 癌症代码仓库的会话接续
+
+**2026-12-06 仓库精简到只剩 `miib_full_query`（用户明确要求）**：用户指示"删去并不需要的方法和记录，
+目前只需要 miib_full_query 独立 MIIB"、"听我的全部删掉"、"先拉取再push行不行？？？就怕把删掉的又拉回"。
+
+**基底**：远端 `origin/main@3359d15`（"Retire Routed and PathwayLocalSurvival"）已先 fetch 下来作基底。
+该提交只删了 Routed 与 PathwayLocalSurvival，**保留了 CAMR / MorphID / PIBD / DeReF / DIMAF
+对照臂和 52 个 .md 文档**，未做完用户要求。本次在其之上**彻底删除**这些剩余对照臂，并**保留了
+它新增的三个文件**：`comparison_batching.py`（批次＋供体预留＋配置校验，比本会话早前版本更完整）、
+`comparison_miib_runner.py`（`miib_full_query` 训练运行器，带 best_c/min_nll checkpoint 与
+`ssl_schedules` 参数）、`pathway_mapping.py`（GMT↔RNA 顺序映射）。
+
+**保留的 13 个顶层模块**：`cancer_metrics.py`、`cancer_parity.py`、`cancer_parity_audit.py`、
+`cancer_parity_bag.py`、`cancer_rna.py`、`cancer_single_view.py`、`cancer_stream_data.py`、
+`comparison_batching.py`、`comparison_fold0.py`、`comparison_miib.py`、`comparison_miib_runner.py`、
+`comparison_miib_readout.py`、`pathway_mapping.py`。其余顶层源码（含 `cancer_model.py`、
+`cancer_train.py`、`cancer_stream.py`、`decur_losses.py`、`comparison_camr*.py`、
+`comparison_morphid.py`、`comparison_pibd.py`、`comparison_deref.py`、`comparison_dimaf.py`、
+`comparison_5fold.py`、`comparison_outer_test.py`、`comparison_sources.py`、
+`comparison_protocol.py`、`cancer_morphid_model.py`、`morphid_probe.py` 等）**已全部删除**。
+
+**测试**：15 个文件。`test_comparison_fold0.py` 已按单臂现实重写（原先按 CAMR/MorphID 多臂写），
+合成夹具同步放大：训练患者 20→40（供体预留 8 人后剩余 32 ≥ 最小批次 17），特征维度 6→16
+（MIIB 注意力头数 8 要求宽度可整除）。**全仓库 `python -m pytest -q` → 138 passed, 0 failed**。
+
+**真实患者端到端已验证（RTX 5090，sm_120）**：在 `/data1/decur_runs/MULTICANCER_5FOLD_INPUTS/blca_fold0/`
+真实 TCGA-BLCA fold 0 上生成 plan（train 303 / val 77，`available_models=['miib_full_query']`，
+11 个源码哈希）并完成 1 轮 `--smoke` GPU 运行：产出 `checkpoint_last.pt`、`val_predictions_last.csv`、
+`report.json`；`train_fit_patients=295`、`donor_patients=8`、`optimizer_steps=14`、
+`deterministic_algorithms='strict'`、`test_evaluated=False`。
+⚠️**plan 生成与 run 各自要 ~2-4 分钟**（哈希 303 个患者特征）；`run` 会先 `mkdir` 原子占位，
+失败后目录已存在，重跑前须先删该目录。
+
+**协议标识符 `blca_fold0_full_dense_patientwise_v3` 未改**（历史结果需要它对齐）。
+**本批没有任何新的临床数字**——只有 1 轮 smoke 的 C=0.5206（1 轮训练无意义，不是模型效果）。
 
 **2026-12-04 Dense 架构家族已整体删除（用户明确要求）**：用户指示"把dense全部删掉，这些不是
 我们的工作，是其他网络架构的，之前想融合，现在不想了，全部删掉dense部分代码文件"。

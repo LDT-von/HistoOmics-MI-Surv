@@ -1,6 +1,6 @@
 # UNI 双视图部分已实现
 
-入口是 `extract_uni_views.py`，独立源码在 `uni_views/`。不需要原始 DeCUR、Tri-Surv 或 SlotSPE 仓库才能运行提取工具。
+入口是 `python -m uni_views.cli`（模块入口 `uni_views/cli.py`），独立源码在 `uni_views/`。不需要原始 DeCUR、Tri-Surv 或 SlotSPE 仓库才能运行提取工具。
 
 交付包请解压到独立目录，先阅读本文件；不覆盖另一台电脑现有的 Tri-Surv 项目或数据目录。
 

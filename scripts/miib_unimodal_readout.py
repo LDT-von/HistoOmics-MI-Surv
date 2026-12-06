@@ -40,7 +40,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from cancer_parity import DISCRETE_NLL_VERSION, discrete_nll, discretize_labels
 from cancer_parity_bag import BudgetedPatientBag
-from comparison_batching import patient_batches, reserve_reference_donors, validate_config
+from comparison_batching import (patient_batches, reference_donor_count, reference_stage0_epochs,
+                                 reserve_reference_donors, validate_config)
 from cancer_rna import transform_rna
 from comparison_fold0 import (close, digest, evaluate_logits, full_config, input_metadata,
                               json_hash, load_inputs, save_predictions, sources, write_new)
@@ -92,7 +93,7 @@ def prepare_fit(plan, cohort, report, contract, *, epochs):
     batch_size = settings['patient_batch_size']
     minimum = validate_config(full_config(report['model_kwargs']), 'feature_noise',
                               batch_size, settings['patch_chunk_size'])
-    fit, (_, donor_ids) = reserve_reference_donors(cohort['train'], plan['routed_settings']['donors'],
+    fit, (_, donor_ids) = reserve_reference_donors(cohort['train'], reference_donor_count(plan),
                                                    minimum, seed)
     fit_ids = set(fit['ids'])
     fit_rows = [i for i, patient in enumerate(cohort['train']['ids']) if patient in fit_ids]
@@ -239,9 +240,11 @@ def main():
         miib = torch.load(ARCHIVE_RUN / MIIB_CHECKPOINT, map_location='cpu', weights_only=True)
         stage0 = torch.load(ARCHIVE_RUN / STAGE0_CHECKPOINT, map_location='cpu', weights_only=True)
         contract = stage0['contract']
+        stage0_epochs = reference_stage0_epochs(plan)
         if (miib['architecture'] != 'FullQueryMIIB' or miib['plan_sha256'] != hashes[PLAN]
                 or miib['epoch'] != settings['epochs'] or contract['plan_sha256'] != hashes[PLAN]
-                or stage0['epoch'] != plan['routed_settings']['ru_epochs'] or contract['smoke_only']):
+                or (stage0_epochs is not None and stage0['epoch'] != stage0_epochs)
+                or contract['smoke_only']):
             raise ValueError('The checkpoints do not belong to the completed archived run')
 
         fit, fit_rows, train_bags, val_bags, schedules, observed, minimum = prepare_fit(
