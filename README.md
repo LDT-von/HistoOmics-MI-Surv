@@ -4,15 +4,20 @@ HistoOmics-MI-Surv 是本项目的主方法。它将 MIIB 用于配对的病理�
 
 **本仓库目前只有一个方法：`miib_full_query`（独立 MIIB）。** 其余对照臂、项目主方法和相关记录已在 2026-12-06 删除，历史代码见 Git 提交 `3359d15` 与其父提交。
 
-## 主实验
+## 现状：从零开始跑
 
-BLCA fold 0 的 77 名开发验证患者上，从归档 MIIB 权重 `cafaa2a1` 出发，冻结 Fusion，在 FP32 注意力下训练预测头 10 轮。三次重复的 Harrell C-index 均为 **0.713946**。实验使用上游整队列 RNA 标准化，评价范围为该开发验证折。 [实验报告](MIIB_UNIMODAL_READOUT_FOLD0_20261204.md) · [FP32 汇总](results/miib_continuation_frozen_vs_unfrozen_20261205/fp32/summary.json)
+仓库已清空到只剩这一条路径。**当前没有任何已归档的分数** —— `results/` 已删除，`/data1/decur_runs` 下旧实验归档（多癌种已跑结果、旧种子重训、冻结读出对照、routed 归档等）已一并清除。你跑出来的第一个数字就是唯一存在的数字。
 
-```bash
-python scripts/miib_continuation_frozen_vs_unfrozen.py --archive-run /path/to/archive --attention explicit_fp32 --epochs 10 --repeats 3 --out out/blca-fold0-frozen
-```
+**保留的数据基础设施**（跑动必需，勿删）：
 
-归档目录需要有 `plan.json` 和 `miib_full_query/checkpoint_last.pt`。计划引用的原始折划分、病理特征、RNA、结局标签及参考运行也必须可访问。输出目录须为新目录。入口默认只执行冻结方案。
+| 路径 | 内容 |
+|---|---|
+| `/data1/decur_runs/MULTICANCER_5FOLD_INPUTS/` | 各癌种各折的 manifest、RNA、基因顺序、生存参考 |
+| `/data1/decur_runs/MULTICANCER_5FOLD_RUNS/*/reference/` | 已完成的 30 轮 seed3 参考运行。**只用于证明输入身份**（权重不参与训练） |
+| `/data/CPathPatchFeature/<癌种>/uni/pt_files/` | 真正的病理 patch 特征（manifest 的 `feature_source`） |
+| `/data1/decur_runs/PARITY_DCT_FOLD0/` | 原始 parity 输入，含 `manifest.csv` 与 `survival_reference.csv` |
+
+**已删除的目录清单**存档在 `/data1/decur_runs/_DELETED_20261206/DELETED_LIST.txt`。
 
 ## 唯一的方法：`miib_full_query`
 
@@ -24,9 +29,9 @@ python scripts/miib_continuation_frozen_vs_unfrozen.py --archive-run /path/to/ar
 ```bash
 # 1) 生成计划（记录输入、源码哈希与随机状态）
 python comparison_fold0.py plan \
-  --manifest <fold>/manifest.csv \
-  --survival-reference <fold>/survival_reference.csv \
-  --reference-run <completed reference run> \
+  --manifest /data1/decur_runs/MULTICANCER_5FOLD_INPUTS/blca_fold0/manifest.csv \
+  --survival-reference /data1/decur_runs/MULTICANCER_5FOLD_INPUTS/blca_fold0/survival_reference.csv \
+  --reference-run /data1/decur_runs/MULTICANCER_5FOLD_RUNS/blca_fold0/reference \
   --out out/plan.json
 
 # 2) 运行（plan_sha256 必须与计划文件一致）
@@ -46,13 +51,11 @@ python comparison_fold0.py summary --runs out/run --out out/summary.json
 | `comparison_fold0.py` | 单折 BLCA 驱动：`plan` / `run` / `summary` |
 | `comparison_miib.py` | MIIB 编码器与自监督目标（自包含） |
 | `comparison_miib_runner.py` | `miib_full_query` 训练运行器 |
-| `comparison_miib_readout.py` | 三个冻结 MIIB 读出臂的重放 |
 | `comparison_batching.py` | 患者级批次、供体预留、配置校验 |
 | `cancer_parity*.py` / `cancer_rna.py` / `cancer_metrics.py` | 标签分箱、患者 bag、RNA 标准化、指标 |
 | `cancer_single_view.py` / `cancer_stream_data.py` | WSI 特征读取与患者级流式数据 |
 | `uni_views/` | UNI v1 特征提取与校验 |
-| `scripts/` | 队列脚本、审计脚本、冻结读出分析 |
-| `results/` | 已归档的结果产物 |
+| `scripts/` | 队列脚本、输入构建、审计脚本 |
 
 ## 确定性
 
@@ -60,16 +63,19 @@ python comparison_fold0.py summary --runs out/run --out out/summary.json
 - 运行需设 `CUBLAS_WORKSPACE_CONFIG=:4096:8` 与 `PYTHONHASHSEED=0`。
 - 补丁抽样种子由 SHA-256 派生，不依赖 `hash()` 状态，因此跨进程可复现。
 
+**可复现的含义**：固定 `init_seed` 与固定源码哈希时，重复运行逐位相同。**换种子则分数会变** —— 历史实测同一份代码跨种子跨度约 0.086（C-index 0.573–0.659）。这不是缺陷，是小样本 + 强随机性的必然结果；报告分数时须同时给出种子数与分布，不能只报单次值。
+
 ## 测试
 
 ```bash
 python -m pytest -q
 ```
 
-当前 **138 项全部通过**（合成 CPU 夹具，不读患者数据）。测试覆盖：计划与输入锁定、MIIB 目标与梯度、验证曲线保持 last、单臂训练与产物、摘要守卫、跨解释器哈希种子一致性、严格确定性、标签分箱与离散 NLL、指标参考一致性、尾部批次合并。
+测试覆盖：计划与输入锁定、MIIB 目标与梯度、验证曲线保持 last、单臂训练与产物、摘要守卫、跨解释器哈希种子一致性、严格确定性、标签分箱与离散 NLL、指标参考一致性、尾部批次合并。
 
 ## 已知边界
 
 - 协议标识符 `blca_fold0_full_dense_patientwise_v3` **未随代码删除而改名**，历史结果需要它才能对齐。
 - 五折协议锁死 `FOLDS = (0,)`；`comparison_5fold.py` / `comparison_outer_test.py` 已删除，多癌种队列脚本按折逐个调用单折入口。
 - 单折验证选择的 C-index 不是独立测试结果，不做显著性或整体优越性声明。
+- **不要**引用历史归档数字（0.713946 / 0.702060 等）：它们来自已删除的归档权重与旧代码，其中 0.713946 的"三次重复"实为同一轨迹重复三次。

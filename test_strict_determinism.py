@@ -36,7 +36,6 @@ ROOT = Path(__file__).resolve().parent
 # Training entries that use the strict comparison protocol.
 ENTRY_POINTS = (
     'comparison_fold0.py',
-    'comparison_miib_readout.py',
 )
 
 
