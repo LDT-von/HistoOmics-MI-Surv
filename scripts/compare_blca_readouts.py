@@ -1,4 +1,4 @@
-"""Compare two linear survival readouts on the same frozen BLCA encoder."""
+"""Compare two linear survival readouts on the same frozen MIIB encoder."""
 
 import argparse
 import csv
@@ -18,6 +18,8 @@ from cancer_stream_data import load_stream_manifest, stream_cohort_fingerprint
 from comparison_batching import patient_batches
 from comparison_fold0 import close, digest, evaluate_logits, read_reference, save_predictions, write_new
 from comparison_miib import FullQueryMIIB, MIIB_SETTINGS, PROBE_FEATURES, fit_frozen_probe, fit_miib
+
+PATHOLOGY_WIDTHS = {'uni': 1024, 'uni2-h': 1536}
 
 
 def likelihood(logits, targets):
@@ -75,7 +77,8 @@ def compare(args, device, cohort, input_hashes):
     torch.save(dict(**state, four_probe_state=four_state['probe_state'], feature_order=PROBE_FEATURES,
                     rna_scaler=scaler, num_patches=args.patches, bin_edges=edges.tolist()), checkpoint)
     deltas = {metric: results['four'][metric] - results['fusion'][metric] for metric in ('Harrell_C', 'NLL')}
-    report = dict(fold=args.fold_label, endpoint='DSS', train_patients=len(train_bags),
+    report = dict(fold=args.fold_label, endpoint='DSS', pathology_features=args.pathology_features,
+                  pathology_width=kwargs['width'], train_patients=len(train_bags),
                   validation_patients=len(val_bags), validation_events=int(reference['val'][1].sum()),
                   initialization_seed=args.seed, schedule_seed=3, patient_batch_size=8, patch_budget=args.patches,
                   rna_scaling='clamp', probe_epochs=args.probe_epochs, ssl=ssl,
@@ -93,11 +96,12 @@ def main():
     parser.add_argument('--survival-reference', required=True, type=Path)
     parser.add_argument('--out', required=True, type=Path)
     parser.add_argument('--fold-label', default='blca_fold0')
+    parser.add_argument('--pathology-features', choices=PATHOLOGY_WIDTHS)
     parser.add_argument('--device', default='cuda:0')
     parser.add_argument('--seed', type=int, default=3)
-    parser.add_argument('--patches', type=int, default=256)
-    parser.add_argument('--ssl-epochs', type=int, default=10)
-    parser.add_argument('--probe-epochs', type=int, default=10)
+    parser.add_argument('--patches', type=int, default=4096)
+    parser.add_argument('--ssl-epochs', type=int, default=15)
+    parser.add_argument('--probe-epochs', type=int, default=15)
     args = parser.parse_args()
     if min(args.patches, args.ssl_epochs, args.probe_epochs) < 1:
         parser.error('The patch and epoch budgets must be positive')
@@ -118,6 +122,10 @@ def main():
             parser.error('The manifest must contain development train and val rows only')
     cohort = load_stream_manifest(args.manifest, 'single_view', include_test=False)
     try:
+        width = cohort['train']['bags'][0].feature_dim
+        if args.pathology_features and width != PATHOLOGY_WIDTHS[args.pathology_features]:
+            parser.error(f'{args.pathology_features} requires {PATHOLOGY_WIDTHS[args.pathology_features]} '
+                         f'feature columns, found {width}')
         input_hashes['cohort_input'] = stream_cohort_fingerprint(cohort, 'single_view')
         args.out.mkdir(parents=True, exist_ok=False)
         compare(args, device, cohort, input_hashes)

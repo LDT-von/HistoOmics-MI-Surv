@@ -44,17 +44,20 @@ python comparison_fold0.py summary --runs out/run --out out/summary.json
 
 - [多癌种 MIIB 队列](scripts/run_multicancer_fivefold_queue.sh) 运行同一两阶段方法。每折通过 `REFERENCE_ROOT` 读取已有参考产物，用来校验样本、数据与生存分箱。
 
-## 服务器 BLCA 读出对照
+## 服务器多癌种读出对照
 
-对同一个 BLCA DSS 开发划分预训练一次 MIIB，然后冻结编码器。两个零初始化线性生存头分别读取 Fusion CLS 与拼接的 Fusion、WSI、RNA、Synergy CLS。两组共享训练患者、批次顺序、时间分箱与训练轮数。
+默认在 BLCA、KIRC、LUAD、HNSC、SKCM 的 DSS fold 0 上分别使用 UNI 和 UNI2-h 特征，共 10 个运行。每位患者最多用 4096 个病理 patch。每个运行预训练一次 MIIB（15 轮），冻结后分别拟合 Fusion CLS 与四路拼接 CLS（Fusion、WSI、RNA、Synergy）线性生存头，各 15 轮。两组共享训练患者、批次顺序和时间分箱，比较第 15 轮。
 
 ```bash
-bash scripts/run_blca_readouts.sh 0
+bash scripts/run_multicancer_readouts.sh --prepare-only
+bash scripts/run_multicancer_readouts.sh
 ```
 
-默认用服务器 `/data1/decur_runs/MULTICANCER_5FOLD_INPUTS/blca_fold0` 的 `manifest.csv` 和 `survival_reference.csv`，每患者最多 256 个 patch，预训练和生存头各 10 轮。用 `PY`、`INPUT_DIR`、`DEVICE`、`OUT` 指定 Python、输入、GPU 和新输出目录。用 `SEED`、`PATCHES`、`SSL_EPOCHS`、`PROBE_EPOCHS` 覆盖对应预算。参数 `0` 可改为已有的其他 BLCA 折号。
+脚本用 `/data1/decur_runs/MULTICANCER_5FOLD_INPUTS` 下的现有 `manifest.csv` 和 `survival_reference.csv`。UNI 使用原清单中的特征。UNI2-h 按相同切片文件名匹配 `.pt`，沿用同一批患者、划分、RNA 和 DSS 标签。预检会报告缺失的特征目录或切片。若特征目录在其他位置，两个命令都加上 `--uni2-dir-template '/你的特征目录/{cancer}/pt_files'`，其中 `{cancer}` 会换成癌种名。
 
-结束时查看输出目录的 `report.json`。`results` 记录两条读出的末轮 Harrell C-index 和 NLL，`four_minus_fusion` 记录四路减 Fusion 的差值。同目录含共用编码器和两个探针的权重，以及两组逐患者开发验证预测。
+脚本按顺序使用 `cuda:0`，可通过 `--device cuda:1` 换卡，或用 `--cancers blca` 只运行一个癌种的两套特征。`summary.csv` 汇总每组的 Harrell C-index、NLL 和四路减 Fusion 的差值。各运行目录的 `report.json` 还记录输入哈希、共享编码器和两个探针的权重哈希，并附两组逐患者开发验证预测。
+
+原单癌种入口 `bash scripts/run_blca_readouts.sh 0` 仍可单独运行服务器的 BLCA UNI 特征，默认也用 4096 个 patch 以及 15 轮预训练和探针训练。
 
 ## 目录结构
 

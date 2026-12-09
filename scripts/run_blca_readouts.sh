@@ -21,4 +21,4 @@ printf 'Commit: %s\nInputs: %s\nReport: %s/report.json\n' "$HISTOOMICS_PAIR_COMM
 exec "$python_bin" -B -u "$repo/scripts/compare_blca_readouts.py" \
     --manifest "$input/manifest.csv" --survival-reference "$input/survival_reference.csv" \
     --fold-label "$label" --out "$out" --device "${DEVICE:-cuda:0}" --seed "${SEED:-3}" \
-    --patches "${PATCHES:-256}" --ssl-epochs "${SSL_EPOCHS:-10}" --probe-epochs "${PROBE_EPOCHS:-10}"
+    --patches "${PATCHES:-4096}" --ssl-epochs "${SSL_EPOCHS:-15}" --probe-epochs "${PROBE_EPOCHS:-15}"
