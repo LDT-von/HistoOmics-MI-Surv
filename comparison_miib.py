@@ -34,6 +34,10 @@ from torch.utils.checkpoint import checkpoint
 
 
 MIIB_MODEL = 'miib_full_query'
+PROBE_FEATURES = {
+    'fusion': ('fusion_cls',),
+    'four': ('fusion_cls', 'wsi_cls', 'rna_cls', 'synergy_cls'),
+}
 MIIB_SETTINGS = dict(heads=8, view_noise=.20, entropy_weight=.01, diversity_margin=.10,
                      ssl_lr=3e-4, ssl_weight_decay=.01, probe_l2=.05,
                      ssl_epochs=30, selection='prespecified_last',
@@ -170,6 +174,15 @@ class FullQueryMIIB(nn.Module):
     def fused(self, path, rna):
         return self.path_readout(self.fusion, [p + self.path_type for p in path], self.rna_input(rna))
 
+    def four_cls(self, path, rna):
+        """Concatenate clean pre-projection CLS features in survival-head order."""
+        path = [patches + self.path_type for patches in path]
+        rna = self.rna_input(rna)
+        return torch.cat((self.path_readout(self.fusion, path, rna),
+                          self.path_readout(self.fusion, path),
+                          self.fusion(rna),
+                          self.path_readout(self.synergy, path, rna)), dim=1)
+
 
 def entropy_gradient(features):
     """MIIB's detached vMF entropy estimate using a linear solve in float64."""
@@ -213,13 +226,18 @@ def load_patches(bags, indices, chunk_size, device):
     return result
 
 
-@torch.no_grad()
 def encode_fused(model, bags, rna, settings, device):
+    return encode_probe_features(model, bags, rna, settings, device, 'fusion')
+
+
+@torch.no_grad()
+def encode_probe_features(model, bags, rna, settings, device, readout):
+    read_features = {'fusion': model.fused, 'four': model.four_cls}[readout]
     features = []
     for i in range(len(bags)):
         patches = load_patches(bags, torch.tensor([i]), settings['patch_chunk_size'], device)
         with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == 'cuda'):
-            features.append(model.fused(patches, rna[i:i+1].to(device)).float().cpu())
+            features.append(read_features(patches, rna[i:i+1].to(device)).float().cpu())
     return torch.cat(features)
 
 
@@ -259,13 +277,22 @@ def fit_miib(plan, train, val_bags, val_rna, schedules, device, likelihood, *, a
                     updated_parameter_tensors=len(list(model.parameters())),
                     updated_scalar_parameters=sum(p.numel() for p in model.parameters()),
                     wall_seconds=time.perf_counter() - ssl_start, history=ssl_history)
-    features = encode_fused(model, train['bags'], train['rna'], settings, device).to(device)
-    probe = nn.Linear(kwargs['width'], settings['n_bins']).to(device)
+    logits, state, history, parameters, scalars = fit_frozen_probe(
+        model, kwargs, plan, train, val_bags, val_rna, schedules, device, likelihood,
+        after_epoch=after_epoch)
+    return logits, state, history, ssl_info, parameters, scalars
+
+
+def fit_frozen_probe(model, kwargs, plan, train, val_bags, val_rna, schedules, device, likelihood,
+                     *, readout='fusion', after_epoch=None):
+    settings, cfg = plan['settings'], plan['miib_settings']
+    features = encode_probe_features(model, train['bags'], train['rna'], settings, device, readout).to(device)
+    probe = nn.Linear(features.shape[1], settings['n_bins']).to(device)
     nn.init.zeros_(probe.weight)
     nn.init.zeros_(probe.bias)
     optimizer = torch.optim.AdamW(probe.parameters(), lr=settings['lr'],
                                   weight_decay=settings['weight_decay'])
-    validation_features = encode_fused(model, val_bags, val_rna, settings, device).to(device)
+    validation_features = encode_probe_features(model, val_bags, val_rna, settings, device, readout).to(device)
 
     def checkpoint_state():
         return dict(architecture='FullQueryMIIB', model_kwargs=kwargs, model_state=model.state_dict(),
@@ -299,4 +326,4 @@ def fit_miib(plan, train, val_bags, val_rna, schedules, device, likelihood, *, a
     if after_epoch is None:
         logits = validation_logits()
     parameters = [f'probe.{name}' for name, _ in probe.named_parameters()]
-    return logits, checkpoint_state(), history, ssl_info, parameters, sum(p.numel() for p in probe.parameters())
+    return logits, checkpoint_state(), history, parameters, sum(p.numel() for p in probe.parameters())

@@ -44,6 +44,18 @@ python comparison_fold0.py summary --runs out/run --out out/summary.json
 
 - [多癌种 MIIB 队列](scripts/run_multicancer_fivefold_queue.sh) 运行同一两阶段方法。每折通过 `REFERENCE_ROOT` 读取已有参考产物，用来校验样本、数据与生存分箱。
 
+## 服务器 BLCA 读出对照
+
+对同一个 BLCA DSS 开发划分预训练一次 MIIB，然后冻结编码器。两个零初始化线性生存头分别读取 Fusion CLS 与拼接的 Fusion、WSI、RNA、Synergy CLS。两组共享训练患者、批次顺序、时间分箱与训练轮数。
+
+```bash
+bash scripts/run_blca_readouts.sh 0
+```
+
+默认用服务器 `/data1/decur_runs/MULTICANCER_5FOLD_INPUTS/blca_fold0` 的 `manifest.csv` 和 `survival_reference.csv`，每患者最多 256 个 patch，预训练和生存头各 10 轮。用 `PY`、`INPUT_DIR`、`DEVICE`、`OUT` 指定 Python、输入、GPU 和新输出目录。用 `SEED`、`PATCHES`、`SSL_EPOCHS`、`PROBE_EPOCHS` 覆盖对应预算。参数 `0` 可改为已有的其他 BLCA 折号。
+
+结束时查看输出目录的 `report.json`。`results` 记录两条读出的末轮 Harrell C-index 和 NLL，`four_minus_fusion` 记录四路减 Fusion 的差值。同目录含共用编码器和两个探针的权重，以及两组逐患者开发验证预测。
+
 ## 目录结构
 
 | 路径 | 内容 |
