@@ -1,0 +1,279 @@
+{
+  "run": "HISTOOMICS_UNI_UNI2H_FOLD0_20261209_110459",
+  "date": "2026-12-09",
+  "protocol": "BLCA/KIRC/HNSC/SKCM fold 0, DSS, max 4096 patches/patient, MIIB SSL 15 epochs then Fusion CLS and four-CLS heads 15 epochs each on the same frozen encoder, seed 3",
+  "feature_paths": {
+    "uni": "/data/CPathPatchFeature/{cancer}/uni/pt_files",
+    "uni2-h": "/data1/decur_runs/UNI2H_FEATURES/{cancer}/pt_files"
+  },
+  "skipped": {
+    "luad_fold0": "9 of 520 UNI2-h slides missing on this machine (UNI2-h feature files not found anywhere); not run"
+  },
+  "caveat": "Single fold, single seed. C-index standard error is roughly 0.03-0.04; these are not significance claims.",
+  "jobs": [
+    {
+      "fold": "blca_fold0",
+      "features": "uni",
+      "status": "complete",
+      "source_commit": "6696e6866aec25b9fa87c3a3cc08bf2604c7b9b4",
+      "endpoint": "DSS",
+      "pathology_width": 1024,
+      "train_patients": 303,
+      "validation_patients": 77,
+      "validation_events": 27,
+      "patch_budget": 4096,
+      "ssl_epochs": 15,
+      "probe_epochs": 15,
+      "input_sha256": {
+        "manifest": "18d078ae5b829f9bf9ce40a54fea0a80b3ca007b250846178495ba2989367bcd",
+        "survival_reference": "e6e200e7d31c142724a196c7acfbdf5df49e78aacda0196ffb0c8623cb3ca958",
+        "cohort_input": "c9cb7ce555e0a5a571ce4acb67e6878a472aeaabb0d579c49a0282542e22c67c"
+      },
+      "fusion": {
+        "Harrell_C": 0.6109350237717908,
+        "NLL": 0.9642587900161743
+      },
+      "four": {
+        "Harrell_C": 0.6394611727416799,
+        "NLL": 1.027539610862732
+      },
+      "four_minus_fusion": {
+        "Harrell_C": 0.028526148969889142,
+        "NLL": 0.06328082084655762
+      },
+      "device": "cuda:0",
+      "torch": "2.8.0+cu128"
+    },
+    {
+      "fold": "blca_fold0",
+      "features": "uni2-h",
+      "status": "complete",
+      "source_commit": "6696e6866aec25b9fa87c3a3cc08bf2604c7b9b4",
+      "endpoint": "DSS",
+      "pathology_width": 1536,
+      "train_patients": 303,
+      "validation_patients": 77,
+      "validation_events": 27,
+      "patch_budget": 4096,
+      "ssl_epochs": 15,
+      "probe_epochs": 15,
+      "input_sha256": {
+        "manifest": "83c299a88c8acc987ef554f0b6f06025a5fd8c527b380a3d387074fdddd9558d",
+        "survival_reference": "e6e200e7d31c142724a196c7acfbdf5df49e78aacda0196ffb0c8623cb3ca958",
+        "cohort_input": "11cb4e786e1536b5b144499c345e1770bf845616a661587c96d6a5fed4f2ef63"
+      },
+      "fusion": {
+        "Harrell_C": 0.6014263074484945,
+        "NLL": 1.0138520002365112
+      },
+      "four": {
+        "Harrell_C": 0.5705229793977813,
+        "NLL": 1.3515427112579346
+      },
+      "four_minus_fusion": {
+        "Harrell_C": -0.030903328050713164,
+        "NLL": 0.33769071102142334
+      },
+      "device": "cuda:0",
+      "torch": "2.8.0+cu128"
+    },
+    {
+      "fold": "kirc_fold0",
+      "features": "uni",
+      "status": "complete",
+      "source_commit": "6696e6866aec25b9fa87c3a3cc08bf2604c7b9b4",
+      "endpoint": "DSS",
+      "pathology_width": 1024,
+      "train_patients": 390,
+      "validation_patients": 98,
+      "validation_events": 23,
+      "patch_budget": 4096,
+      "ssl_epochs": 15,
+      "probe_epochs": 15,
+      "input_sha256": {
+        "manifest": "7a7de5e1548edea1b5ac3b8fca241ba9ac68bd872cbca3708a5425087f9c00f5",
+        "survival_reference": "0716685b6fd2515c4fa20820a331c93477724c66954a3af5e48a87c75680a96c",
+        "cohort_input": "2e93ce1b5500874f77aaa919f60590a7434f8d9f6ab59d5b2b726b4401870990"
+      },
+      "fusion": {
+        "Harrell_C": 0.6515478761699064,
+        "NLL": 0.6381983160972595
+      },
+      "four": {
+        "Harrell_C": 0.7552195824334054,
+        "NLL": 0.6872069835662842
+      },
+      "four_minus_fusion": {
+        "Harrell_C": 0.10367170626349897,
+        "NLL": 0.04900866746902466
+      },
+      "device": "cuda:0",
+      "torch": "2.8.0+cu128"
+    },
+    {
+      "fold": "kirc_fold0",
+      "features": "uni2-h",
+      "status": "complete",
+      "source_commit": "6696e6866aec25b9fa87c3a3cc08bf2604c7b9b4",
+      "endpoint": "DSS",
+      "pathology_width": 1536,
+      "train_patients": 390,
+      "validation_patients": 98,
+      "validation_events": 23,
+      "patch_budget": 4096,
+      "ssl_epochs": 15,
+      "probe_epochs": 15,
+      "input_sha256": {
+        "manifest": "4dce60db99a839fe337636059322c99938a4348c3c3e8a5f94556505f72b9aff",
+        "survival_reference": "0716685b6fd2515c4fa20820a331c93477724c66954a3af5e48a87c75680a96c",
+        "cohort_input": "366be438b5c734884a7b479c6ff25857b65521df4baf83cf23d8a628bba1eb57"
+      },
+      "fusion": {
+        "Harrell_C": 0.7329013678905687,
+        "NLL": 0.6660918593406677
+      },
+      "four": {
+        "Harrell_C": 0.7652987760979122,
+        "NLL": 0.8113721013069153
+      },
+      "four_minus_fusion": {
+        "Harrell_C": 0.03239740820734349,
+        "NLL": 0.14528024196624756
+      },
+      "device": "cuda:0",
+      "torch": "2.8.0+cu128"
+    },
+    {
+      "fold": "hnsc_fold0",
+      "features": "uni",
+      "status": "complete",
+      "source_commit": "6696e6866aec25b9fa87c3a3cc08bf2604c7b9b4",
+      "endpoint": "DSS",
+      "pathology_width": 1024,
+      "train_patients": 348,
+      "validation_patients": 88,
+      "validation_events": 28,
+      "patch_budget": 4096,
+      "ssl_epochs": 15,
+      "probe_epochs": 15,
+      "input_sha256": {
+        "manifest": "d8e79c8180c3f0166661cd0f616affc475600b882d02fc4a4f6f472195b2c0e6",
+        "survival_reference": "22bd5d1834d3438c3cf27bb2245c45d7db419bc28a85826144c2291c0a7e01e2",
+        "cohort_input": "ec9c1a099ef880e11c958917ddc27056bf188ce71331936f87375f54a4ad0079"
+      },
+      "fusion": {
+        "Harrell_C": 0.45587280986372486,
+        "NLL": 0.8519725799560547
+      },
+      "four": {
+        "Harrell_C": 0.3737832576249189,
+        "NLL": 0.9961761832237244
+      },
+      "four_minus_fusion": {
+        "Harrell_C": -0.08208955223880599,
+        "NLL": 0.14420360326766968
+      },
+      "device": "cuda:0",
+      "torch": "2.8.0+cu128"
+    },
+    {
+      "fold": "hnsc_fold0",
+      "features": "uni2-h",
+      "status": "complete",
+      "source_commit": "6696e6866aec25b9fa87c3a3cc08bf2604c7b9b4",
+      "endpoint": "DSS",
+      "pathology_width": 1536,
+      "train_patients": 348,
+      "validation_patients": 88,
+      "validation_events": 28,
+      "patch_budget": 4096,
+      "ssl_epochs": 15,
+      "probe_epochs": 15,
+      "input_sha256": {
+        "manifest": "4a70aaf0b99c6ea50a87f43893c2a3e1b09f0f136145c30aa316ac56bb7fc501",
+        "survival_reference": "22bd5d1834d3438c3cf27bb2245c45d7db419bc28a85826144c2291c0a7e01e2",
+        "cohort_input": "2c884d47b8b374a989f5f0b849a80fbdde8244810ffeab5a83d07912f22cb0a1"
+      },
+      "fusion": {
+        "Harrell_C": 0.49059052563270605,
+        "NLL": 0.8815608620643616
+      },
+      "four": {
+        "Harrell_C": 0.5152498377676833,
+        "NLL": 1.0069648027420044
+      },
+      "four_minus_fusion": {
+        "Harrell_C": 0.02465931213497724,
+        "NLL": 0.12540394067764282
+      },
+      "device": "cuda:0",
+      "torch": "2.8.0+cu128"
+    },
+    {
+      "fold": "skcm_fold0",
+      "features": "uni",
+      "status": "complete",
+      "source_commit": "6696e6866aec25b9fa87c3a3cc08bf2604c7b9b4",
+      "endpoint": "DSS",
+      "pathology_width": 1024,
+      "train_patients": 310,
+      "validation_patients": 78,
+      "validation_events": 34,
+      "patch_budget": 4096,
+      "ssl_epochs": 15,
+      "probe_epochs": 15,
+      "input_sha256": {
+        "manifest": "8f0889a21861dbaee1abd58177de6138b72870ed8e3567df77266d26cf720b50",
+        "survival_reference": "67ce2dbb77669c559a291b0978dd4454700ecd940866786b62f817caafb8ac2d",
+        "cohort_input": "9aef1c9992299f3b90281fa560e755e0a39b6850595ee387d281251a1d455479"
+      },
+      "fusion": {
+        "Harrell_C": 0.4996214988644966,
+        "NLL": 0.9424843192100525
+      },
+      "four": {
+        "Harrell_C": 0.6048448145344436,
+        "NLL": 1.0870015621185303
+      },
+      "four_minus_fusion": {
+        "Harrell_C": 0.10522331566994703,
+        "NLL": 0.14451724290847778
+      },
+      "device": "cuda:0",
+      "torch": "2.8.0+cu128"
+    },
+    {
+      "fold": "skcm_fold0",
+      "features": "uni2-h",
+      "status": "complete",
+      "source_commit": "6696e6866aec25b9fa87c3a3cc08bf2604c7b9b4",
+      "endpoint": "DSS",
+      "pathology_width": 1536,
+      "train_patients": 310,
+      "validation_patients": 78,
+      "validation_events": 34,
+      "patch_budget": 4096,
+      "ssl_epochs": 15,
+      "probe_epochs": 15,
+      "input_sha256": {
+        "manifest": "714feb1a623bfacfba9dd276fbc2e49d853ccc758bf46983d30c6d3b949e5ff1",
+        "survival_reference": "67ce2dbb77669c559a291b0978dd4454700ecd940866786b62f817caafb8ac2d",
+        "cohort_input": "1db8548c295eca33647a7f5cb89cd9dc4ffa7e38479d4f144c9fd09ff2f6c786"
+      },
+      "fusion": {
+        "Harrell_C": 0.5836487509462528,
+        "NLL": 0.9244537353515625
+      },
+      "four": {
+        "Harrell_C": 0.5844057532172596,
+        "NLL": 1.2161121368408203
+      },
+      "four_minus_fusion": {
+        "Harrell_C": 0.0007570022710068347,
+        "NLL": 0.2916584014892578
+      },
+      "device": "cuda:0",
+      "torch": "2.8.0+cu128"
+    }
+  ]
+}
