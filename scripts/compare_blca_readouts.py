@@ -11,7 +11,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import torch
 
-from cancer_parity import dct_bin_edges, discrete_nll, discretize_labels
+from cancer_parity import (dct_bin_edges, discrete_nll, discrete_survival, discretize_labels,
+                           parity_metrics)
 from cancer_parity_bag import BudgetedPatientBag
 from cancer_rna import fit_rna_scaler, transform_rna
 from cancer_stream_data import load_stream_manifest, stream_cohort_fingerprint
@@ -46,18 +47,31 @@ def compare(args, device, cohort, input_hashes):
                for _ in range(max(args.ssl_epochs, args.probe_epochs))]
     probe_batches = batches[:args.probe_epochs]
     torch.manual_seed(args.seed)
+
+    def validation_curve():
+        def after_epoch(epoch, logits, _state):
+            survival = discrete_survival(logits).numpy()
+            metrics = parity_metrics(*reference['train'], *reference['val'], survival, edges)
+            curve.append(dict(epoch=epoch, c_index=metrics['c_index'],
+                              nll=float(discrete_nll(logits, val_labels, torch.tensor(1 - reference['val'][1]),
+                                                    alpha=.5))))
+        curve = []
+        return curve, after_epoch
+
     print('Training MIIB and the Fusion CLS head', flush=True)
+    fusion_curve, fusion_after_epoch = validation_curve()
     fusion, state, fusion_history, ssl, _, _ = fit_miib(
         plan, training, val_bags, val_rna, probe_batches, device, likelihood,
-        ssl_schedules=batches[:args.ssl_epochs])
+        ssl_schedules=batches[:args.ssl_epochs], after_epoch=fusion_after_epoch)
 
     kwargs = state['model_kwargs']
     frozen = FullQueryMIIB(**kwargs).to(device).eval().requires_grad_(False)
     frozen.load_state_dict(state['model_state'], strict=True)
     print('Training the four-CLS head on the same frozen encoder', flush=True)
+    four_curve, four_after_epoch = validation_curve()
     four, four_state, four_history, _, _ = fit_frozen_probe(
         frozen, kwargs, plan, training, val_bags, val_rna, probe_batches, device, likelihood,
-        readout='four')
+        readout='four', after_epoch=four_after_epoch)
 
     for group in cohort.values():
         for bag in group['bags']:
@@ -67,10 +81,12 @@ def compare(args, device, cohort, input_hashes):
         raise ValueError('The manifest or survival reference changed during training')
 
     results = {}
-    for readout, logits, history in [('fusion', fusion, fusion_history), ('four', four, four_history)]:
+    for readout, logits, history, curve in [('fusion', fusion, fusion_history, fusion_curve),
+                                           ('four', four, four_history, four_curve)]:
         metrics, survival = evaluate_logits(logits, val_labels, reference, edges)
         results[readout] = dict(Harrell_C=float(metrics['c_index']), NLL=float(metrics['validation_nll']),
-                                feature_order=PROBE_FEATURES[readout], history=history)
+                                feature_order=PROBE_FEATURES[readout], history=history,
+                                validation_history=curve)
         save_predictions(args.out / f'{readout}_val_predictions.csv', cohort['val']['ids'], survival)
 
     checkpoint = args.out / 'checkpoint_last.pt'

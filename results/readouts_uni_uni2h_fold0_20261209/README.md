@@ -25,6 +25,29 @@ encoder (seed 3). Both encoders use the same patients, slides and DSS labels.
 | SKCM | UNI | 0.4996 | 0.6048 | +0.1052 | 0.9425 | 1.0870 | +0.1445 |
 | SKCM | UNI2-h | 0.5836 | 0.5844 | +0.0008 | 0.9245 | 1.2161 | +0.2917 |
 
+## Per-epoch validation curves
+
+The first run only evaluated validation C-index once, at the end. The same 8 jobs were
+rerun (`HISTOOMICS_UNI_UNI2H_FOLD0_20261209_130322`) with `scripts/compare_blca_readouts.py`
+extended to record validation C-index and NLL after every probe epoch; training is
+unchanged and the final scores are bit-identical to the run above. The curves are in
+`validation_curves.json` and `plots/c_index_per_epoch_fold0.png`.
+
+| Cancer | Features | Fusion last / best(epoch) | Four last / best(epoch) |
+|---|---|---|---|
+| BLCA | UNI | 0.611 / 0.618 (11) | 0.639 / 0.672 (11) |
+| BLCA | UNI2-h | 0.601 / 0.670 (8) | 0.571 / 0.666 (6) |
+| KIRC | UNI | 0.652 / 0.661 (3) | 0.755 / 0.778 (12) |
+| KIRC | UNI2-h | 0.733 / 0.745 (11) | 0.765 / 0.809 (11) |
+| HNSC | UNI | 0.456 / 0.497 (8) | 0.374 / 0.585 (6) |
+| HNSC | UNI2-h | 0.491 / 0.650 (1) | 0.515 / 0.713 (11) |
+| SKCM | UNI | 0.500 / 0.525 (4) | 0.605 / 0.660 (12) |
+| SKCM | UNI2-h | 0.584 / 0.616 (6) | 0.584 / 0.659 (2) |
+
+The curves swing by 0.05-0.1 between adjacent epochs on a single-fold validation set, so
+the per-epoch maxima are mostly noise peaks, not real performance. Only the last-epoch
+checkpoint is saved; best-epoch selection would need a best checkpoint too.
+
 ## Notes
 
 - Single fold, single seed. The C-index standard error is roughly 0.03-0.04, so none of
