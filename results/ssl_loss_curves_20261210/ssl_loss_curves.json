@@ -1,0 +1,2922 @@
+{
+  "title": "MIIB stage-1 self-supervised training loss",
+  "description": "Per-epoch self-supervised loss from ssl.history of report.json (stage=miib_ssl). Stage-2 survival NLL and C-index are not included.",
+  "cancers": [
+    "kirc",
+    "skcm"
+  ],
+  "fold": 0,
+  "endpoint": "DSS",
+  "metric": "ssl loss (model objective, lower/negative = more minimized)",
+  "runs": [
+    {
+      "cancer": "kirc",
+      "features": "uni",
+      "ssl_epochs": 15,
+      "final_loss": -1.3105288554460575,
+      "min_loss": {
+        "epoch": 11,
+        "loss": -1.3242253991273734
+      },
+      "source_file": "/data1/decur_runs/HISTOOMICS_UNI_UNI2H_FOLD0_20261209_130322/kirc_fold0/uni/report.json",
+      "history": [
+        {
+          "epoch": 1,
+          "loss": -0.5032401876571851,
+          "batches": 49
+        },
+        {
+          "epoch": 2,
+          "loss": -0.8083033081812736,
+          "batches": 49
+        },
+        {
+          "epoch": 3,
+          "loss": -0.8356523137826186,
+          "batches": 49
+        },
+        {
+          "epoch": 4,
+          "loss": -0.8792099619523073,
+          "batches": 49
+        },
+        {
+          "epoch": 5,
+          "loss": -0.8897033379628108,
+          "batches": 49
+        },
+        {
+          "epoch": 6,
+          "loss": -0.8683607874772488,
+          "batches": 49
+        },
+        {
+          "epoch": 7,
+          "loss": -0.8447172410977193,
+          "batches": 49
+        },
+        {
+          "epoch": 8,
+          "loss": -0.9422548728111463,
+          "batches": 49
+        },
+        {
+          "epoch": 9,
+          "loss": -1.0578588094466772,
+          "batches": 49
+        },
+        {
+          "epoch": 10,
+          "loss": -1.287601651900854,
+          "batches": 49
+        },
+        {
+          "epoch": 11,
+          "loss": -1.3242253991273734,
+          "batches": 49
+        },
+        {
+          "epoch": 12,
+          "loss": -1.3045682482230359,
+          "batches": 49
+        },
+        {
+          "epoch": 13,
+          "loss": -1.0145828302089985,
+          "batches": 49
+        },
+        {
+          "epoch": 14,
+          "loss": -1.2214817410860306,
+          "batches": 49
+        },
+        {
+          "epoch": 15,
+          "loss": -1.3105288554460575,
+          "batches": 49
+        }
+      ]
+    },
+    {
+      "cancer": "kirc",
+      "features": "uni",
+      "ssl_epochs": 30,
+      "final_loss": -1.3311394413312276,
+      "min_loss": {
+        "epoch": 27,
+        "loss": -1.54867759790176
+      },
+      "source_file": "/data1/decur_runs/HISTOOMICS_EPOCH_SWEEP_FOLD0_20261209_144819/kirc_fold0/uni_ep30/report.json",
+      "history": [
+        {
+          "epoch": 1,
+          "loss": -0.5032401876571851,
+          "batches": 49
+        },
+        {
+          "epoch": 2,
+          "loss": -0.8083033081812736,
+          "batches": 49
+        },
+        {
+          "epoch": 3,
+          "loss": -0.8356523137826186,
+          "batches": 49
+        },
+        {
+          "epoch": 4,
+          "loss": -0.8792099619523073,
+          "batches": 49
+        },
+        {
+          "epoch": 5,
+          "loss": -0.8897033379628108,
+          "batches": 49
+        },
+        {
+          "epoch": 6,
+          "loss": -0.8683607874772488,
+          "batches": 49
+        },
+        {
+          "epoch": 7,
+          "loss": -0.8447172410977193,
+          "batches": 49
+        },
+        {
+          "epoch": 8,
+          "loss": -0.9422548728111463,
+          "batches": 49
+        },
+        {
+          "epoch": 9,
+          "loss": -1.0578588094466772,
+          "batches": 49
+        },
+        {
+          "epoch": 10,
+          "loss": -1.287601651900854,
+          "batches": 49
+        },
+        {
+          "epoch": 11,
+          "loss": -1.3242253991273734,
+          "batches": 49
+        },
+        {
+          "epoch": 12,
+          "loss": -1.3045682482230359,
+          "batches": 49
+        },
+        {
+          "epoch": 13,
+          "loss": -1.0145828302089985,
+          "batches": 49
+        },
+        {
+          "epoch": 14,
+          "loss": -1.2214817410860306,
+          "batches": 49
+        },
+        {
+          "epoch": 15,
+          "loss": -1.3105288554460575,
+          "batches": 49
+        },
+        {
+          "epoch": 16,
+          "loss": -1.4068755693924733,
+          "batches": 49
+        },
+        {
+          "epoch": 17,
+          "loss": -1.3822971298144413,
+          "batches": 49
+        },
+        {
+          "epoch": 18,
+          "loss": -1.4472760185217246,
+          "batches": 49
+        },
+        {
+          "epoch": 19,
+          "loss": -1.5051928440729776,
+          "batches": 49
+        },
+        {
+          "epoch": 20,
+          "loss": -1.4843455027311276,
+          "batches": 49
+        },
+        {
+          "epoch": 21,
+          "loss": -1.4754262514603445,
+          "batches": 49
+        },
+        {
+          "epoch": 22,
+          "loss": -1.4841270269491733,
+          "batches": 49
+        },
+        {
+          "epoch": 23,
+          "loss": -1.5430680672327677,
+          "batches": 49
+        },
+        {
+          "epoch": 24,
+          "loss": -1.4185720486518665,
+          "batches": 49
+        },
+        {
+          "epoch": 25,
+          "loss": -1.446472432063176,
+          "batches": 49
+        },
+        {
+          "epoch": 26,
+          "loss": -1.5067687921034985,
+          "batches": 49
+        },
+        {
+          "epoch": 27,
+          "loss": -1.54867759790176,
+          "batches": 49
+        },
+        {
+          "epoch": 28,
+          "loss": -1.5021043847768734,
+          "batches": 49
+        },
+        {
+          "epoch": 29,
+          "loss": -1.3352490608508771,
+          "batches": 49
+        },
+        {
+          "epoch": 30,
+          "loss": -1.3311394413312276,
+          "batches": 49
+        }
+      ]
+    },
+    {
+      "cancer": "kirc",
+      "features": "uni",
+      "ssl_epochs": 40,
+      "final_loss": -1.4687982336068766,
+      "min_loss": {
+        "epoch": 37,
+        "loss": -1.57849884277735
+      },
+      "source_file": "/data1/decur_runs/HISTOOMICS_EPOCH_SWEEP_FOLD0_20261209_144819/kirc_fold0/uni_ep40/report.json",
+      "history": [
+        {
+          "epoch": 1,
+          "loss": -0.5032401876571851,
+          "batches": 49
+        },
+        {
+          "epoch": 2,
+          "loss": -0.8083033081812736,
+          "batches": 49
+        },
+        {
+          "epoch": 3,
+          "loss": -0.8356523137826186,
+          "batches": 49
+        },
+        {
+          "epoch": 4,
+          "loss": -0.8792099619523073,
+          "batches": 49
+        },
+        {
+          "epoch": 5,
+          "loss": -0.8897033379628108,
+          "batches": 49
+        },
+        {
+          "epoch": 6,
+          "loss": -0.8683607874772488,
+          "batches": 49
+        },
+        {
+          "epoch": 7,
+          "loss": -0.8447172410977193,
+          "batches": 49
+        },
+        {
+          "epoch": 8,
+          "loss": -0.9422548728111463,
+          "batches": 49
+        },
+        {
+          "epoch": 9,
+          "loss": -1.0578588094466772,
+          "batches": 49
+        },
+        {
+          "epoch": 10,
+          "loss": -1.287601651900854,
+          "batches": 49
+        },
+        {
+          "epoch": 11,
+          "loss": -1.3242253991273734,
+          "batches": 49
+        },
+        {
+          "epoch": 12,
+          "loss": -1.3045682482230359,
+          "batches": 49
+        },
+        {
+          "epoch": 13,
+          "loss": -1.0145828302089985,
+          "batches": 49
+        },
+        {
+          "epoch": 14,
+          "loss": -1.2214817410860306,
+          "batches": 49
+        },
+        {
+          "epoch": 15,
+          "loss": -1.3105288554460575,
+          "batches": 49
+        },
+        {
+          "epoch": 16,
+          "loss": -1.4068755693924733,
+          "batches": 49
+        },
+        {
+          "epoch": 17,
+          "loss": -1.3822971298144413,
+          "batches": 49
+        },
+        {
+          "epoch": 18,
+          "loss": -1.4472760185217246,
+          "batches": 49
+        },
+        {
+          "epoch": 19,
+          "loss": -1.5051928440729776,
+          "batches": 49
+        },
+        {
+          "epoch": 20,
+          "loss": -1.4843455027311276,
+          "batches": 49
+        },
+        {
+          "epoch": 21,
+          "loss": -1.4754262514603445,
+          "batches": 49
+        },
+        {
+          "epoch": 22,
+          "loss": -1.4841270269491733,
+          "batches": 49
+        },
+        {
+          "epoch": 23,
+          "loss": -1.5430680672327677,
+          "batches": 49
+        },
+        {
+          "epoch": 24,
+          "loss": -1.4185720486518665,
+          "batches": 49
+        },
+        {
+          "epoch": 25,
+          "loss": -1.446472432063176,
+          "batches": 49
+        },
+        {
+          "epoch": 26,
+          "loss": -1.5067687921034985,
+          "batches": 49
+        },
+        {
+          "epoch": 27,
+          "loss": -1.54867759790176,
+          "batches": 49
+        },
+        {
+          "epoch": 28,
+          "loss": -1.5021043847768734,
+          "batches": 49
+        },
+        {
+          "epoch": 29,
+          "loss": -1.3352490608508771,
+          "batches": 49
+        },
+        {
+          "epoch": 30,
+          "loss": -1.3311394413312276,
+          "batches": 49
+        },
+        {
+          "epoch": 31,
+          "loss": -1.4948535503485263,
+          "batches": 49
+        },
+        {
+          "epoch": 32,
+          "loss": -1.5182043307866806,
+          "batches": 49
+        },
+        {
+          "epoch": 33,
+          "loss": -1.4849541706916614,
+          "batches": 49
+        },
+        {
+          "epoch": 34,
+          "loss": -1.5394300888746213,
+          "batches": 49
+        },
+        {
+          "epoch": 35,
+          "loss": -1.5421914699750068,
+          "batches": 49
+        },
+        {
+          "epoch": 36,
+          "loss": -1.5708661666283241,
+          "batches": 49
+        },
+        {
+          "epoch": 37,
+          "loss": -1.57849884277735,
+          "batches": 49
+        },
+        {
+          "epoch": 38,
+          "loss": -1.5778563175445948,
+          "batches": 49
+        },
+        {
+          "epoch": 39,
+          "loss": -1.5274052185890001,
+          "batches": 49
+        },
+        {
+          "epoch": 40,
+          "loss": -1.4687982336068766,
+          "batches": 49
+        }
+      ]
+    },
+    {
+      "cancer": "kirc",
+      "features": "uni",
+      "ssl_epochs": 50,
+      "final_loss": -1.5986292019868509,
+      "min_loss": {
+        "epoch": 49,
+        "loss": -1.6001226119506053
+      },
+      "source_file": "/data1/decur_runs/HISTOOMICS_EPOCH_SWEEP_FOLD0_20261209_144819/kirc_fold0/uni_ep50/report.json",
+      "history": [
+        {
+          "epoch": 1,
+          "loss": -0.5032401876571851,
+          "batches": 49
+        },
+        {
+          "epoch": 2,
+          "loss": -0.8083033081812736,
+          "batches": 49
+        },
+        {
+          "epoch": 3,
+          "loss": -0.8356523137826186,
+          "batches": 49
+        },
+        {
+          "epoch": 4,
+          "loss": -0.8792099619523073,
+          "batches": 49
+        },
+        {
+          "epoch": 5,
+          "loss": -0.8897033379628108,
+          "batches": 49
+        },
+        {
+          "epoch": 6,
+          "loss": -0.8683607874772488,
+          "batches": 49
+        },
+        {
+          "epoch": 7,
+          "loss": -0.8447172410977193,
+          "batches": 49
+        },
+        {
+          "epoch": 8,
+          "loss": -0.9422548728111463,
+          "batches": 49
+        },
+        {
+          "epoch": 9,
+          "loss": -1.0578588094466772,
+          "batches": 49
+        },
+        {
+          "epoch": 10,
+          "loss": -1.287601651900854,
+          "batches": 49
+        },
+        {
+          "epoch": 11,
+          "loss": -1.3242253991273734,
+          "batches": 49
+        },
+        {
+          "epoch": 12,
+          "loss": -1.3045682482230359,
+          "batches": 49
+        },
+        {
+          "epoch": 13,
+          "loss": -1.0145828302089985,
+          "batches": 49
+        },
+        {
+          "epoch": 14,
+          "loss": -1.2214817410860306,
+          "batches": 49
+        },
+        {
+          "epoch": 15,
+          "loss": -1.3105288554460575,
+          "batches": 49
+        },
+        {
+          "epoch": 16,
+          "loss": -1.4068755693924733,
+          "batches": 49
+        },
+        {
+          "epoch": 17,
+          "loss": -1.3822971298144413,
+          "batches": 49
+        },
+        {
+          "epoch": 18,
+          "loss": -1.4472760185217246,
+          "batches": 49
+        },
+        {
+          "epoch": 19,
+          "loss": -1.5051928440729776,
+          "batches": 49
+        },
+        {
+          "epoch": 20,
+          "loss": -1.4843455027311276,
+          "batches": 49
+        },
+        {
+          "epoch": 21,
+          "loss": -1.4754262514603445,
+          "batches": 49
+        },
+        {
+          "epoch": 22,
+          "loss": -1.4841270269491733,
+          "batches": 49
+        },
+        {
+          "epoch": 23,
+          "loss": -1.5430680672327677,
+          "batches": 49
+        },
+        {
+          "epoch": 24,
+          "loss": -1.4185720486518665,
+          "batches": 49
+        },
+        {
+          "epoch": 25,
+          "loss": -1.446472432063176,
+          "batches": 49
+        },
+        {
+          "epoch": 26,
+          "loss": -1.5067687921034985,
+          "batches": 49
+        },
+        {
+          "epoch": 27,
+          "loss": -1.54867759790176,
+          "batches": 49
+        },
+        {
+          "epoch": 28,
+          "loss": -1.5021043847768734,
+          "batches": 49
+        },
+        {
+          "epoch": 29,
+          "loss": -1.3352490608508771,
+          "batches": 49
+        },
+        {
+          "epoch": 30,
+          "loss": -1.3311394413312276,
+          "batches": 49
+        },
+        {
+          "epoch": 31,
+          "loss": -1.4948535503485263,
+          "batches": 49
+        },
+        {
+          "epoch": 32,
+          "loss": -1.5182043307866806,
+          "batches": 49
+        },
+        {
+          "epoch": 33,
+          "loss": -1.4849541706916614,
+          "batches": 49
+        },
+        {
+          "epoch": 34,
+          "loss": -1.5394300888746213,
+          "batches": 49
+        },
+        {
+          "epoch": 35,
+          "loss": -1.5421914699750068,
+          "batches": 49
+        },
+        {
+          "epoch": 36,
+          "loss": -1.5708661666283241,
+          "batches": 49
+        },
+        {
+          "epoch": 37,
+          "loss": -1.57849884277735,
+          "batches": 49
+        },
+        {
+          "epoch": 38,
+          "loss": -1.5778563175445948,
+          "batches": 49
+        },
+        {
+          "epoch": 39,
+          "loss": -1.5274052185890001,
+          "batches": 49
+        },
+        {
+          "epoch": 40,
+          "loss": -1.4687982336068766,
+          "batches": 49
+        },
+        {
+          "epoch": 41,
+          "loss": -1.5214409748713176,
+          "batches": 49
+        },
+        {
+          "epoch": 42,
+          "loss": -1.549013504003867,
+          "batches": 49
+        },
+        {
+          "epoch": 43,
+          "loss": -1.5173977595109207,
+          "batches": 49
+        },
+        {
+          "epoch": 44,
+          "loss": -1.5129144246761614,
+          "batches": 49
+        },
+        {
+          "epoch": 45,
+          "loss": -1.564700470215235,
+          "batches": 49
+        },
+        {
+          "epoch": 46,
+          "loss": -1.5805415434715075,
+          "batches": 49
+        },
+        {
+          "epoch": 47,
+          "loss": -1.549373646882864,
+          "batches": 49
+        },
+        {
+          "epoch": 48,
+          "loss": -1.5582436304826004,
+          "batches": 49
+        },
+        {
+          "epoch": 49,
+          "loss": -1.6001226119506053,
+          "batches": 49
+        },
+        {
+          "epoch": 50,
+          "loss": -1.5986292019868509,
+          "batches": 49
+        }
+      ]
+    },
+    {
+      "cancer": "kirc",
+      "features": "uni2-h",
+      "ssl_epochs": 15,
+      "final_loss": -1.6197469265033038,
+      "min_loss": {
+        "epoch": 14,
+        "loss": -1.6209678038572655
+      },
+      "source_file": "/data1/decur_runs/HISTOOMICS_UNI_UNI2H_FOLD0_20261209_130322/kirc_fold0/uni2-h/report.json",
+      "history": [
+        {
+          "epoch": 1,
+          "loss": -0.8281306413503794,
+          "batches": 49
+        },
+        {
+          "epoch": 2,
+          "loss": -0.9904456859979874,
+          "batches": 49
+        },
+        {
+          "epoch": 3,
+          "loss": -1.2025763529997606,
+          "batches": 49
+        },
+        {
+          "epoch": 4,
+          "loss": -1.3006589834506694,
+          "batches": 49
+        },
+        {
+          "epoch": 5,
+          "loss": -1.451693275035956,
+          "batches": 49
+        },
+        {
+          "epoch": 6,
+          "loss": -1.4664180822861501,
+          "batches": 49
+        },
+        {
+          "epoch": 7,
+          "loss": -1.5084468309695904,
+          "batches": 49
+        },
+        {
+          "epoch": 8,
+          "loss": -1.5481054966266339,
+          "batches": 49
+        },
+        {
+          "epoch": 9,
+          "loss": -1.5748048757895445,
+          "batches": 49
+        },
+        {
+          "epoch": 10,
+          "loss": -1.542022748482533,
+          "batches": 49
+        },
+        {
+          "epoch": 11,
+          "loss": -1.5472899705935748,
+          "batches": 49
+        },
+        {
+          "epoch": 12,
+          "loss": -1.5792666386335323,
+          "batches": 49
+        },
+        {
+          "epoch": 13,
+          "loss": -1.5979870539445145,
+          "batches": 49
+        },
+        {
+          "epoch": 14,
+          "loss": -1.6209678038572655,
+          "batches": 49
+        },
+        {
+          "epoch": 15,
+          "loss": -1.6197469265033038,
+          "batches": 49
+        }
+      ]
+    },
+    {
+      "cancer": "kirc",
+      "features": "uni2-h",
+      "ssl_epochs": 30,
+      "final_loss": -1.6384272288053463,
+      "min_loss": {
+        "epoch": 30,
+        "loss": -1.6384272288053463
+      },
+      "source_file": "/data1/decur_runs/HISTOOMICS_EPOCH_SWEEP_FOLD0_20261209_144819/kirc_fold0/uni2-h_ep30/report.json",
+      "history": [
+        {
+          "epoch": 1,
+          "loss": -0.8281306413503794,
+          "batches": 49
+        },
+        {
+          "epoch": 2,
+          "loss": -0.9904456859979874,
+          "batches": 49
+        },
+        {
+          "epoch": 3,
+          "loss": -1.2025763529997606,
+          "batches": 49
+        },
+        {
+          "epoch": 4,
+          "loss": -1.3006589834506694,
+          "batches": 49
+        },
+        {
+          "epoch": 5,
+          "loss": -1.451693275035956,
+          "batches": 49
+        },
+        {
+          "epoch": 6,
+          "loss": -1.4664180822861501,
+          "batches": 49
+        },
+        {
+          "epoch": 7,
+          "loss": -1.5084468309695904,
+          "batches": 49
+        },
+        {
+          "epoch": 8,
+          "loss": -1.5481054966266339,
+          "batches": 49
+        },
+        {
+          "epoch": 9,
+          "loss": -1.5748048757895445,
+          "batches": 49
+        },
+        {
+          "epoch": 10,
+          "loss": -1.542022748482533,
+          "batches": 49
+        },
+        {
+          "epoch": 11,
+          "loss": -1.5472899705935748,
+          "batches": 49
+        },
+        {
+          "epoch": 12,
+          "loss": -1.5792666386335323,
+          "batches": 49
+        },
+        {
+          "epoch": 13,
+          "loss": -1.5979870539445145,
+          "batches": 49
+        },
+        {
+          "epoch": 14,
+          "loss": -1.6209678038572655,
+          "batches": 49
+        },
+        {
+          "epoch": 15,
+          "loss": -1.6197469265033038,
+          "batches": 49
+        },
+        {
+          "epoch": 16,
+          "loss": -1.586122484696217,
+          "batches": 49
+        },
+        {
+          "epoch": 17,
+          "loss": -1.598853726264758,
+          "batches": 49
+        },
+        {
+          "epoch": 18,
+          "loss": -1.6089491905310216,
+          "batches": 49
+        },
+        {
+          "epoch": 19,
+          "loss": -1.6207660723955204,
+          "batches": 49
+        },
+        {
+          "epoch": 20,
+          "loss": -1.6139142990112305,
+          "batches": 49
+        },
+        {
+          "epoch": 21,
+          "loss": -1.6198086365675315,
+          "batches": 49
+        },
+        {
+          "epoch": 22,
+          "loss": -1.617782005896935,
+          "batches": 49
+        },
+        {
+          "epoch": 23,
+          "loss": -1.632288822149619,
+          "batches": 49
+        },
+        {
+          "epoch": 24,
+          "loss": -1.6328598878322504,
+          "batches": 49
+        },
+        {
+          "epoch": 25,
+          "loss": -1.622791069593185,
+          "batches": 49
+        },
+        {
+          "epoch": 26,
+          "loss": -1.6330817057536198,
+          "batches": 49
+        },
+        {
+          "epoch": 27,
+          "loss": -1.6341997409478213,
+          "batches": 49
+        },
+        {
+          "epoch": 28,
+          "loss": -1.6309609529299613,
+          "batches": 49
+        },
+        {
+          "epoch": 29,
+          "loss": -1.6360467073244926,
+          "batches": 49
+        },
+        {
+          "epoch": 30,
+          "loss": -1.6384272288053463,
+          "batches": 49
+        }
+      ]
+    },
+    {
+      "cancer": "kirc",
+      "features": "uni2-h",
+      "ssl_epochs": 40,
+      "final_loss": -1.6434924596395248,
+      "min_loss": {
+        "epoch": 39,
+        "loss": -1.6463083621783134
+      },
+      "source_file": "/data1/decur_runs/HISTOOMICS_EPOCH_SWEEP_FOLD0_20261209_144819/kirc_fold0/uni2-h_ep40/report.json",
+      "history": [
+        {
+          "epoch": 1,
+          "loss": -0.8281306413503794,
+          "batches": 49
+        },
+        {
+          "epoch": 2,
+          "loss": -0.9904456859979874,
+          "batches": 49
+        },
+        {
+          "epoch": 3,
+          "loss": -1.2025763529997606,
+          "batches": 49
+        },
+        {
+          "epoch": 4,
+          "loss": -1.3006589834506694,
+          "batches": 49
+        },
+        {
+          "epoch": 5,
+          "loss": -1.451693275035956,
+          "batches": 49
+        },
+        {
+          "epoch": 6,
+          "loss": -1.4664180822861501,
+          "batches": 49
+        },
+        {
+          "epoch": 7,
+          "loss": -1.5084468309695904,
+          "batches": 49
+        },
+        {
+          "epoch": 8,
+          "loss": -1.5481054966266339,
+          "batches": 49
+        },
+        {
+          "epoch": 9,
+          "loss": -1.5748048757895445,
+          "batches": 49
+        },
+        {
+          "epoch": 10,
+          "loss": -1.542022748482533,
+          "batches": 49
+        },
+        {
+          "epoch": 11,
+          "loss": -1.5472899705935748,
+          "batches": 49
+        },
+        {
+          "epoch": 12,
+          "loss": -1.5792666386335323,
+          "batches": 49
+        },
+        {
+          "epoch": 13,
+          "loss": -1.5979870539445145,
+          "batches": 49
+        },
+        {
+          "epoch": 14,
+          "loss": -1.6209678038572655,
+          "batches": 49
+        },
+        {
+          "epoch": 15,
+          "loss": -1.6197469265033038,
+          "batches": 49
+        },
+        {
+          "epoch": 16,
+          "loss": -1.586122484696217,
+          "batches": 49
+        },
+        {
+          "epoch": 17,
+          "loss": -1.598853726264758,
+          "batches": 49
+        },
+        {
+          "epoch": 18,
+          "loss": -1.6089491905310216,
+          "batches": 49
+        },
+        {
+          "epoch": 19,
+          "loss": -1.6207660723955204,
+          "batches": 49
+        },
+        {
+          "epoch": 20,
+          "loss": -1.6139142990112305,
+          "batches": 49
+        },
+        {
+          "epoch": 21,
+          "loss": -1.6198086365675315,
+          "batches": 49
+        },
+        {
+          "epoch": 22,
+          "loss": -1.617782005896935,
+          "batches": 49
+        },
+        {
+          "epoch": 23,
+          "loss": -1.632288822149619,
+          "batches": 49
+        },
+        {
+          "epoch": 24,
+          "loss": -1.6328598878322504,
+          "batches": 49
+        },
+        {
+          "epoch": 25,
+          "loss": -1.622791069593185,
+          "batches": 49
+        },
+        {
+          "epoch": 26,
+          "loss": -1.6330817057536198,
+          "batches": 49
+        },
+        {
+          "epoch": 27,
+          "loss": -1.6341997409478213,
+          "batches": 49
+        },
+        {
+          "epoch": 28,
+          "loss": -1.6309609529299613,
+          "batches": 49
+        },
+        {
+          "epoch": 29,
+          "loss": -1.6360467073244926,
+          "batches": 49
+        },
+        {
+          "epoch": 30,
+          "loss": -1.6384272288053463,
+          "batches": 49
+        },
+        {
+          "epoch": 31,
+          "loss": -1.6390607717709664,
+          "batches": 49
+        },
+        {
+          "epoch": 32,
+          "loss": -1.6368623635707757,
+          "batches": 49
+        },
+        {
+          "epoch": 33,
+          "loss": -1.6337702677800106,
+          "batches": 49
+        },
+        {
+          "epoch": 34,
+          "loss": -1.6396583282030546,
+          "batches": 49
+        },
+        {
+          "epoch": 35,
+          "loss": -1.6386760980654986,
+          "batches": 49
+        },
+        {
+          "epoch": 36,
+          "loss": -1.643028668868236,
+          "batches": 49
+        },
+        {
+          "epoch": 37,
+          "loss": -1.6450259667176468,
+          "batches": 49
+        },
+        {
+          "epoch": 38,
+          "loss": -1.6381157496036627,
+          "batches": 49
+        },
+        {
+          "epoch": 39,
+          "loss": -1.6463083621783134,
+          "batches": 49
+        },
+        {
+          "epoch": 40,
+          "loss": -1.6434924596395248,
+          "batches": 49
+        }
+      ]
+    },
+    {
+      "cancer": "kirc",
+      "features": "uni2-h",
+      "ssl_epochs": 50,
+      "final_loss": -1.6460151855762188,
+      "min_loss": {
+        "epoch": 44,
+        "loss": -1.6463633451706323
+      },
+      "source_file": "/data1/decur_runs/HISTOOMICS_EPOCH_SWEEP_FOLD0_20261209_144819/kirc_fold0/uni2-h_ep50/report.json",
+      "history": [
+        {
+          "epoch": 1,
+          "loss": -0.8281306413503794,
+          "batches": 49
+        },
+        {
+          "epoch": 2,
+          "loss": -0.9904456859979874,
+          "batches": 49
+        },
+        {
+          "epoch": 3,
+          "loss": -1.2025763529997606,
+          "batches": 49
+        },
+        {
+          "epoch": 4,
+          "loss": -1.3006589834506694,
+          "batches": 49
+        },
+        {
+          "epoch": 5,
+          "loss": -1.451693275035956,
+          "batches": 49
+        },
+        {
+          "epoch": 6,
+          "loss": -1.4664180822861501,
+          "batches": 49
+        },
+        {
+          "epoch": 7,
+          "loss": -1.5084468309695904,
+          "batches": 49
+        },
+        {
+          "epoch": 8,
+          "loss": -1.5481054966266339,
+          "batches": 49
+        },
+        {
+          "epoch": 9,
+          "loss": -1.5748048757895445,
+          "batches": 49
+        },
+        {
+          "epoch": 10,
+          "loss": -1.542022748482533,
+          "batches": 49
+        },
+        {
+          "epoch": 11,
+          "loss": -1.5472899705935748,
+          "batches": 49
+        },
+        {
+          "epoch": 12,
+          "loss": -1.5792666386335323,
+          "batches": 49
+        },
+        {
+          "epoch": 13,
+          "loss": -1.5979870539445145,
+          "batches": 49
+        },
+        {
+          "epoch": 14,
+          "loss": -1.6209678038572655,
+          "batches": 49
+        },
+        {
+          "epoch": 15,
+          "loss": -1.6197469265033038,
+          "batches": 49
+        },
+        {
+          "epoch": 16,
+          "loss": -1.586122484696217,
+          "batches": 49
+        },
+        {
+          "epoch": 17,
+          "loss": -1.598853726264758,
+          "batches": 49
+        },
+        {
+          "epoch": 18,
+          "loss": -1.6089491905310216,
+          "batches": 49
+        },
+        {
+          "epoch": 19,
+          "loss": -1.6207660723955204,
+          "batches": 49
+        },
+        {
+          "epoch": 20,
+          "loss": -1.6139142990112305,
+          "batches": 49
+        },
+        {
+          "epoch": 21,
+          "loss": -1.6198086365675315,
+          "batches": 49
+        },
+        {
+          "epoch": 22,
+          "loss": -1.617782005896935,
+          "batches": 49
+        },
+        {
+          "epoch": 23,
+          "loss": -1.632288822149619,
+          "batches": 49
+        },
+        {
+          "epoch": 24,
+          "loss": -1.6328598878322504,
+          "batches": 49
+        },
+        {
+          "epoch": 25,
+          "loss": -1.622791069593185,
+          "batches": 49
+        },
+        {
+          "epoch": 26,
+          "loss": -1.6330817057536198,
+          "batches": 49
+        },
+        {
+          "epoch": 27,
+          "loss": -1.6341997409478213,
+          "batches": 49
+        },
+        {
+          "epoch": 28,
+          "loss": -1.6309609529299613,
+          "batches": 49
+        },
+        {
+          "epoch": 29,
+          "loss": -1.6360467073244926,
+          "batches": 49
+        },
+        {
+          "epoch": 30,
+          "loss": -1.6384272288053463,
+          "batches": 49
+        },
+        {
+          "epoch": 31,
+          "loss": -1.6390607717709664,
+          "batches": 49
+        },
+        {
+          "epoch": 32,
+          "loss": -1.6368623635707757,
+          "batches": 49
+        },
+        {
+          "epoch": 33,
+          "loss": -1.6337702677800106,
+          "batches": 49
+        },
+        {
+          "epoch": 34,
+          "loss": -1.6396583282030546,
+          "batches": 49
+        },
+        {
+          "epoch": 35,
+          "loss": -1.6386760980654986,
+          "batches": 49
+        },
+        {
+          "epoch": 36,
+          "loss": -1.643028668868236,
+          "batches": 49
+        },
+        {
+          "epoch": 37,
+          "loss": -1.6450259667176468,
+          "batches": 49
+        },
+        {
+          "epoch": 38,
+          "loss": -1.6381157496036627,
+          "batches": 49
+        },
+        {
+          "epoch": 39,
+          "loss": -1.6463083621783134,
+          "batches": 49
+        },
+        {
+          "epoch": 40,
+          "loss": -1.6434924596395248,
+          "batches": 49
+        },
+        {
+          "epoch": 41,
+          "loss": -1.6414670895307493,
+          "batches": 49
+        },
+        {
+          "epoch": 42,
+          "loss": -1.6437673862163837,
+          "batches": 49
+        },
+        {
+          "epoch": 43,
+          "loss": -1.6449862694128965,
+          "batches": 49
+        },
+        {
+          "epoch": 44,
+          "loss": -1.6463633451706323,
+          "batches": 49
+        },
+        {
+          "epoch": 45,
+          "loss": -1.6391709070939284,
+          "batches": 49
+        },
+        {
+          "epoch": 46,
+          "loss": -1.6388332538115673,
+          "batches": 49
+        },
+        {
+          "epoch": 47,
+          "loss": -1.6424160339893439,
+          "batches": 49
+        },
+        {
+          "epoch": 48,
+          "loss": -1.6399024297029545,
+          "batches": 49
+        },
+        {
+          "epoch": 49,
+          "loss": -1.641038595713102,
+          "batches": 49
+        },
+        {
+          "epoch": 50,
+          "loss": -1.6460151855762188,
+          "batches": 49
+        }
+      ]
+    },
+    {
+      "cancer": "skcm",
+      "features": "uni",
+      "ssl_epochs": 15,
+      "final_loss": -0.9992552841863325,
+      "min_loss": {
+        "epoch": 15,
+        "loss": -0.9992552841863325
+      },
+      "source_file": "/data1/decur_runs/HISTOOMICS_UNI_UNI2H_FOLD0_20261209_130322/skcm_fold0/uni/report.json",
+      "history": [
+        {
+          "epoch": 1,
+          "loss": -0.40141105921037734,
+          "batches": 39
+        },
+        {
+          "epoch": 2,
+          "loss": -0.6708320406175429,
+          "batches": 39
+        },
+        {
+          "epoch": 3,
+          "loss": -0.7868217691298454,
+          "batches": 39
+        },
+        {
+          "epoch": 4,
+          "loss": -0.8423688746267749,
+          "batches": 39
+        },
+        {
+          "epoch": 5,
+          "loss": -0.8366856278911714,
+          "batches": 39
+        },
+        {
+          "epoch": 6,
+          "loss": -0.8130067071607036,
+          "batches": 39
+        },
+        {
+          "epoch": 7,
+          "loss": -0.8339765156469038,
+          "batches": 39
+        },
+        {
+          "epoch": 8,
+          "loss": -0.8060890124690148,
+          "batches": 39
+        },
+        {
+          "epoch": 9,
+          "loss": -0.8617341610693162,
+          "batches": 39
+        },
+        {
+          "epoch": 10,
+          "loss": -0.798304150565978,
+          "batches": 39
+        },
+        {
+          "epoch": 11,
+          "loss": -0.8140420929078133,
+          "batches": 39
+        },
+        {
+          "epoch": 12,
+          "loss": -0.870750295346783,
+          "batches": 39
+        },
+        {
+          "epoch": 13,
+          "loss": -0.966863061535743,
+          "batches": 39
+        },
+        {
+          "epoch": 14,
+          "loss": -0.9832151374509258,
+          "batches": 39
+        },
+        {
+          "epoch": 15,
+          "loss": -0.9992552841863325,
+          "batches": 39
+        }
+      ]
+    },
+    {
+      "cancer": "skcm",
+      "features": "uni",
+      "ssl_epochs": 30,
+      "final_loss": -1.1375234046289997,
+      "min_loss": {
+        "epoch": 25,
+        "loss": -1.1561230974812662
+      },
+      "source_file": "/data1/decur_runs/HISTOOMICS_EPOCH_SWEEP_FOLD0_20261209_144819/skcm_fold0/uni_ep30/report.json",
+      "history": [
+        {
+          "epoch": 1,
+          "loss": -0.40141105921037734,
+          "batches": 39
+        },
+        {
+          "epoch": 2,
+          "loss": -0.6708320406175429,
+          "batches": 39
+        },
+        {
+          "epoch": 3,
+          "loss": -0.7868217691298454,
+          "batches": 39
+        },
+        {
+          "epoch": 4,
+          "loss": -0.8423688746267749,
+          "batches": 39
+        },
+        {
+          "epoch": 5,
+          "loss": -0.8366856278911714,
+          "batches": 39
+        },
+        {
+          "epoch": 6,
+          "loss": -0.8130067071607036,
+          "batches": 39
+        },
+        {
+          "epoch": 7,
+          "loss": -0.8339765156469038,
+          "batches": 39
+        },
+        {
+          "epoch": 8,
+          "loss": -0.8060890124690148,
+          "batches": 39
+        },
+        {
+          "epoch": 9,
+          "loss": -0.8617341610693162,
+          "batches": 39
+        },
+        {
+          "epoch": 10,
+          "loss": -0.798304150565978,
+          "batches": 39
+        },
+        {
+          "epoch": 11,
+          "loss": -0.8140420929078133,
+          "batches": 39
+        },
+        {
+          "epoch": 12,
+          "loss": -0.870750295346783,
+          "batches": 39
+        },
+        {
+          "epoch": 13,
+          "loss": -0.966863061535743,
+          "batches": 39
+        },
+        {
+          "epoch": 14,
+          "loss": -0.9832151374509258,
+          "batches": 39
+        },
+        {
+          "epoch": 15,
+          "loss": -0.9992552841863325,
+          "batches": 39
+        },
+        {
+          "epoch": 16,
+          "loss": -1.0576842631063155,
+          "batches": 39
+        },
+        {
+          "epoch": 17,
+          "loss": -1.0806756173410723,
+          "batches": 39
+        },
+        {
+          "epoch": 18,
+          "loss": -1.097878360748291,
+          "batches": 39
+        },
+        {
+          "epoch": 19,
+          "loss": -1.11118394021065,
+          "batches": 39
+        },
+        {
+          "epoch": 20,
+          "loss": -1.1161204930274717,
+          "batches": 39
+        },
+        {
+          "epoch": 21,
+          "loss": -1.1185898542404176,
+          "batches": 39
+        },
+        {
+          "epoch": 22,
+          "loss": -1.130492171933574,
+          "batches": 39
+        },
+        {
+          "epoch": 23,
+          "loss": -1.1341099246855706,
+          "batches": 39
+        },
+        {
+          "epoch": 24,
+          "loss": -1.1232113176776517,
+          "batches": 39
+        },
+        {
+          "epoch": 25,
+          "loss": -1.1561230974812662,
+          "batches": 39
+        },
+        {
+          "epoch": 26,
+          "loss": -1.1368772583623086,
+          "batches": 39
+        },
+        {
+          "epoch": 27,
+          "loss": -1.1050853744629892,
+          "batches": 39
+        },
+        {
+          "epoch": 28,
+          "loss": -1.1307669255041306,
+          "batches": 39
+        },
+        {
+          "epoch": 29,
+          "loss": -1.1322385618763586,
+          "batches": 39
+        },
+        {
+          "epoch": 30,
+          "loss": -1.1375234046289997,
+          "batches": 39
+        }
+      ]
+    },
+    {
+      "cancer": "skcm",
+      "features": "uni",
+      "ssl_epochs": 40,
+      "final_loss": -1.1590295299406974,
+      "min_loss": {
+        "epoch": 40,
+        "loss": -1.1590295299406974
+      },
+      "source_file": "/data1/decur_runs/HISTOOMICS_EPOCH_SWEEP_FOLD0_20261209_144819/skcm_fold0/uni_ep40/report.json",
+      "history": [
+        {
+          "epoch": 1,
+          "loss": -0.40141105921037734,
+          "batches": 39
+        },
+        {
+          "epoch": 2,
+          "loss": -0.6708320406175429,
+          "batches": 39
+        },
+        {
+          "epoch": 3,
+          "loss": -0.7868217691298454,
+          "batches": 39
+        },
+        {
+          "epoch": 4,
+          "loss": -0.8423688746267749,
+          "batches": 39
+        },
+        {
+          "epoch": 5,
+          "loss": -0.8366856278911714,
+          "batches": 39
+        },
+        {
+          "epoch": 6,
+          "loss": -0.8130067071607036,
+          "batches": 39
+        },
+        {
+          "epoch": 7,
+          "loss": -0.8339765156469038,
+          "batches": 39
+        },
+        {
+          "epoch": 8,
+          "loss": -0.8060890124690148,
+          "batches": 39
+        },
+        {
+          "epoch": 9,
+          "loss": -0.8617341610693162,
+          "batches": 39
+        },
+        {
+          "epoch": 10,
+          "loss": -0.798304150565978,
+          "batches": 39
+        },
+        {
+          "epoch": 11,
+          "loss": -0.8140420929078133,
+          "batches": 39
+        },
+        {
+          "epoch": 12,
+          "loss": -0.870750295346783,
+          "batches": 39
+        },
+        {
+          "epoch": 13,
+          "loss": -0.966863061535743,
+          "batches": 39
+        },
+        {
+          "epoch": 14,
+          "loss": -0.9832151374509258,
+          "batches": 39
+        },
+        {
+          "epoch": 15,
+          "loss": -0.9992552841863325,
+          "batches": 39
+        },
+        {
+          "epoch": 16,
+          "loss": -1.0576842631063155,
+          "batches": 39
+        },
+        {
+          "epoch": 17,
+          "loss": -1.0806756173410723,
+          "batches": 39
+        },
+        {
+          "epoch": 18,
+          "loss": -1.097878360748291,
+          "batches": 39
+        },
+        {
+          "epoch": 19,
+          "loss": -1.11118394021065,
+          "batches": 39
+        },
+        {
+          "epoch": 20,
+          "loss": -1.1161204930274717,
+          "batches": 39
+        },
+        {
+          "epoch": 21,
+          "loss": -1.1185898542404176,
+          "batches": 39
+        },
+        {
+          "epoch": 22,
+          "loss": -1.130492171933574,
+          "batches": 39
+        },
+        {
+          "epoch": 23,
+          "loss": -1.1341099246855706,
+          "batches": 39
+        },
+        {
+          "epoch": 24,
+          "loss": -1.1232113176776517,
+          "batches": 39
+        },
+        {
+          "epoch": 25,
+          "loss": -1.1561230974812662,
+          "batches": 39
+        },
+        {
+          "epoch": 26,
+          "loss": -1.1368772583623086,
+          "batches": 39
+        },
+        {
+          "epoch": 27,
+          "loss": -1.1050853744629892,
+          "batches": 39
+        },
+        {
+          "epoch": 28,
+          "loss": -1.1307669255041306,
+          "batches": 39
+        },
+        {
+          "epoch": 29,
+          "loss": -1.1322385618763586,
+          "batches": 39
+        },
+        {
+          "epoch": 30,
+          "loss": -1.1375234046289997,
+          "batches": 39
+        },
+        {
+          "epoch": 31,
+          "loss": -1.1224372956060593,
+          "batches": 39
+        },
+        {
+          "epoch": 32,
+          "loss": -1.1510168190925352,
+          "batches": 39
+        },
+        {
+          "epoch": 33,
+          "loss": -1.1328303744716028,
+          "batches": 39
+        },
+        {
+          "epoch": 34,
+          "loss": -1.1490499704114852,
+          "batches": 39
+        },
+        {
+          "epoch": 35,
+          "loss": -1.143922512762008,
+          "batches": 39
+        },
+        {
+          "epoch": 36,
+          "loss": -1.1533008790785266,
+          "batches": 39
+        },
+        {
+          "epoch": 37,
+          "loss": -1.132131633450908,
+          "batches": 39
+        },
+        {
+          "epoch": 38,
+          "loss": -1.1365023182284448,
+          "batches": 39
+        },
+        {
+          "epoch": 39,
+          "loss": -1.1558836367822463,
+          "batches": 39
+        },
+        {
+          "epoch": 40,
+          "loss": -1.1590295299406974,
+          "batches": 39
+        }
+      ]
+    },
+    {
+      "cancer": "skcm",
+      "features": "uni",
+      "ssl_epochs": 50,
+      "final_loss": -1.1715458354642314,
+      "min_loss": {
+        "epoch": 50,
+        "loss": -1.1715458354642314
+      },
+      "source_file": "/data1/decur_runs/HISTOOMICS_EPOCH_SWEEP_FOLD0_20261209_144819/skcm_fold0/uni_ep50/report.json",
+      "history": [
+        {
+          "epoch": 1,
+          "loss": -0.40141105921037734,
+          "batches": 39
+        },
+        {
+          "epoch": 2,
+          "loss": -0.6708320406175429,
+          "batches": 39
+        },
+        {
+          "epoch": 3,
+          "loss": -0.7868217691298454,
+          "batches": 39
+        },
+        {
+          "epoch": 4,
+          "loss": -0.8423688746267749,
+          "batches": 39
+        },
+        {
+          "epoch": 5,
+          "loss": -0.8366856278911714,
+          "batches": 39
+        },
+        {
+          "epoch": 6,
+          "loss": -0.8130067071607036,
+          "batches": 39
+        },
+        {
+          "epoch": 7,
+          "loss": -0.8339765156469038,
+          "batches": 39
+        },
+        {
+          "epoch": 8,
+          "loss": -0.8060890124690148,
+          "batches": 39
+        },
+        {
+          "epoch": 9,
+          "loss": -0.8617341610693162,
+          "batches": 39
+        },
+        {
+          "epoch": 10,
+          "loss": -0.798304150565978,
+          "batches": 39
+        },
+        {
+          "epoch": 11,
+          "loss": -0.8140420929078133,
+          "batches": 39
+        },
+        {
+          "epoch": 12,
+          "loss": -0.870750295346783,
+          "batches": 39
+        },
+        {
+          "epoch": 13,
+          "loss": -0.966863061535743,
+          "batches": 39
+        },
+        {
+          "epoch": 14,
+          "loss": -0.9832151374509258,
+          "batches": 39
+        },
+        {
+          "epoch": 15,
+          "loss": -0.9992552841863325,
+          "batches": 39
+        },
+        {
+          "epoch": 16,
+          "loss": -1.0576842631063155,
+          "batches": 39
+        },
+        {
+          "epoch": 17,
+          "loss": -1.0806756173410723,
+          "batches": 39
+        },
+        {
+          "epoch": 18,
+          "loss": -1.097878360748291,
+          "batches": 39
+        },
+        {
+          "epoch": 19,
+          "loss": -1.11118394021065,
+          "batches": 39
+        },
+        {
+          "epoch": 20,
+          "loss": -1.1161204930274717,
+          "batches": 39
+        },
+        {
+          "epoch": 21,
+          "loss": -1.1185898542404176,
+          "batches": 39
+        },
+        {
+          "epoch": 22,
+          "loss": -1.130492171933574,
+          "batches": 39
+        },
+        {
+          "epoch": 23,
+          "loss": -1.1341099246855706,
+          "batches": 39
+        },
+        {
+          "epoch": 24,
+          "loss": -1.1232113176776517,
+          "batches": 39
+        },
+        {
+          "epoch": 25,
+          "loss": -1.1561230974812662,
+          "batches": 39
+        },
+        {
+          "epoch": 26,
+          "loss": -1.1368772583623086,
+          "batches": 39
+        },
+        {
+          "epoch": 27,
+          "loss": -1.1050853744629892,
+          "batches": 39
+        },
+        {
+          "epoch": 28,
+          "loss": -1.1307669255041306,
+          "batches": 39
+        },
+        {
+          "epoch": 29,
+          "loss": -1.1322385618763586,
+          "batches": 39
+        },
+        {
+          "epoch": 30,
+          "loss": -1.1375234046289997,
+          "batches": 39
+        },
+        {
+          "epoch": 31,
+          "loss": -1.1224372956060593,
+          "batches": 39
+        },
+        {
+          "epoch": 32,
+          "loss": -1.1510168190925352,
+          "batches": 39
+        },
+        {
+          "epoch": 33,
+          "loss": -1.1328303744716028,
+          "batches": 39
+        },
+        {
+          "epoch": 34,
+          "loss": -1.1490499704114852,
+          "batches": 39
+        },
+        {
+          "epoch": 35,
+          "loss": -1.143922512762008,
+          "batches": 39
+        },
+        {
+          "epoch": 36,
+          "loss": -1.1533008790785266,
+          "batches": 39
+        },
+        {
+          "epoch": 37,
+          "loss": -1.132131633450908,
+          "batches": 39
+        },
+        {
+          "epoch": 38,
+          "loss": -1.1365023182284448,
+          "batches": 39
+        },
+        {
+          "epoch": 39,
+          "loss": -1.1558836367822463,
+          "batches": 39
+        },
+        {
+          "epoch": 40,
+          "loss": -1.1590295299406974,
+          "batches": 39
+        },
+        {
+          "epoch": 41,
+          "loss": -1.1662456112523232,
+          "batches": 39
+        },
+        {
+          "epoch": 42,
+          "loss": -1.1604266197450699,
+          "batches": 39
+        },
+        {
+          "epoch": 43,
+          "loss": -1.1573806224330778,
+          "batches": 39
+        },
+        {
+          "epoch": 44,
+          "loss": -1.1635581854851016,
+          "batches": 39
+        },
+        {
+          "epoch": 45,
+          "loss": -1.1626078959434263,
+          "batches": 39
+        },
+        {
+          "epoch": 46,
+          "loss": -1.1585882840618011,
+          "batches": 39
+        },
+        {
+          "epoch": 47,
+          "loss": -1.1711539814549108,
+          "batches": 39
+        },
+        {
+          "epoch": 48,
+          "loss": -1.1586080274274273,
+          "batches": 39
+        },
+        {
+          "epoch": 49,
+          "loss": -1.167528639301177,
+          "batches": 39
+        },
+        {
+          "epoch": 50,
+          "loss": -1.1715458354642314,
+          "batches": 39
+        }
+      ]
+    },
+    {
+      "cancer": "skcm",
+      "features": "uni2-h",
+      "ssl_epochs": 15,
+      "final_loss": -1.614201114254613,
+      "min_loss": {
+        "epoch": 15,
+        "loss": -1.614201114254613
+      },
+      "source_file": "/data1/decur_runs/HISTOOMICS_UNI_UNI2H_FOLD0_20261209_130322/skcm_fold0/uni2-h/report.json",
+      "history": [
+        {
+          "epoch": 1,
+          "loss": -0.8153321650720412,
+          "batches": 39
+        },
+        {
+          "epoch": 2,
+          "loss": -0.8845897912979126,
+          "batches": 39
+        },
+        {
+          "epoch": 3,
+          "loss": -1.0313705175153671,
+          "batches": 39
+        },
+        {
+          "epoch": 4,
+          "loss": -1.1927421416005781,
+          "batches": 39
+        },
+        {
+          "epoch": 5,
+          "loss": -1.3345988981185422,
+          "batches": 39
+        },
+        {
+          "epoch": 6,
+          "loss": -1.4303508627799248,
+          "batches": 39
+        },
+        {
+          "epoch": 7,
+          "loss": -1.4744259418979768,
+          "batches": 39
+        },
+        {
+          "epoch": 8,
+          "loss": -1.5023350938673943,
+          "batches": 39
+        },
+        {
+          "epoch": 9,
+          "loss": -1.549622025028352,
+          "batches": 39
+        },
+        {
+          "epoch": 10,
+          "loss": -1.5628451624224262,
+          "batches": 39
+        },
+        {
+          "epoch": 11,
+          "loss": -1.5646883579992479,
+          "batches": 39
+        },
+        {
+          "epoch": 12,
+          "loss": -1.6026449872601416,
+          "batches": 39
+        },
+        {
+          "epoch": 13,
+          "loss": -1.6052270773918398,
+          "batches": 39
+        },
+        {
+          "epoch": 14,
+          "loss": -1.6132770722912204,
+          "batches": 39
+        },
+        {
+          "epoch": 15,
+          "loss": -1.614201114254613,
+          "batches": 39
+        }
+      ]
+    },
+    {
+      "cancer": "skcm",
+      "features": "uni2-h",
+      "ssl_epochs": 30,
+      "final_loss": -1.649915890539846,
+      "min_loss": {
+        "epoch": 27,
+        "loss": -1.654036235040234
+      },
+      "source_file": "/data1/decur_runs/HISTOOMICS_EPOCH_SWEEP_FOLD0_20261209_144819/skcm_fold0/uni2-h_ep30/report.json",
+      "history": [
+        {
+          "epoch": 1,
+          "loss": -0.8153321650720412,
+          "batches": 39
+        },
+        {
+          "epoch": 2,
+          "loss": -0.8845897912979126,
+          "batches": 39
+        },
+        {
+          "epoch": 3,
+          "loss": -1.0313705175153671,
+          "batches": 39
+        },
+        {
+          "epoch": 4,
+          "loss": -1.1927421416005781,
+          "batches": 39
+        },
+        {
+          "epoch": 5,
+          "loss": -1.3345988981185422,
+          "batches": 39
+        },
+        {
+          "epoch": 6,
+          "loss": -1.4303508627799248,
+          "batches": 39
+        },
+        {
+          "epoch": 7,
+          "loss": -1.4744259418979768,
+          "batches": 39
+        },
+        {
+          "epoch": 8,
+          "loss": -1.5023350938673943,
+          "batches": 39
+        },
+        {
+          "epoch": 9,
+          "loss": -1.549622025028352,
+          "batches": 39
+        },
+        {
+          "epoch": 10,
+          "loss": -1.5628451624224262,
+          "batches": 39
+        },
+        {
+          "epoch": 11,
+          "loss": -1.5646883579992479,
+          "batches": 39
+        },
+        {
+          "epoch": 12,
+          "loss": -1.6026449872601416,
+          "batches": 39
+        },
+        {
+          "epoch": 13,
+          "loss": -1.6052270773918398,
+          "batches": 39
+        },
+        {
+          "epoch": 14,
+          "loss": -1.6132770722912204,
+          "batches": 39
+        },
+        {
+          "epoch": 15,
+          "loss": -1.614201114254613,
+          "batches": 39
+        },
+        {
+          "epoch": 16,
+          "loss": -1.6211694148279006,
+          "batches": 39
+        },
+        {
+          "epoch": 17,
+          "loss": -1.6125718078305644,
+          "batches": 39
+        },
+        {
+          "epoch": 18,
+          "loss": -1.621881482678075,
+          "batches": 39
+        },
+        {
+          "epoch": 19,
+          "loss": -1.6277997339925458,
+          "batches": 39
+        },
+        {
+          "epoch": 20,
+          "loss": -1.6308778247525615,
+          "batches": 39
+        },
+        {
+          "epoch": 21,
+          "loss": -1.6244586536961216,
+          "batches": 39
+        },
+        {
+          "epoch": 22,
+          "loss": -1.6371612018154513,
+          "batches": 39
+        },
+        {
+          "epoch": 23,
+          "loss": -1.6357249482985465,
+          "batches": 39
+        },
+        {
+          "epoch": 24,
+          "loss": -1.637299943739368,
+          "batches": 39
+        },
+        {
+          "epoch": 25,
+          "loss": -1.637726499957423,
+          "batches": 39
+        },
+        {
+          "epoch": 26,
+          "loss": -1.63587686861715,
+          "batches": 39
+        },
+        {
+          "epoch": 27,
+          "loss": -1.654036235040234,
+          "batches": 39
+        },
+        {
+          "epoch": 28,
+          "loss": -1.6478249042264876,
+          "batches": 39
+        },
+        {
+          "epoch": 29,
+          "loss": -1.6500261783599854,
+          "batches": 39
+        },
+        {
+          "epoch": 30,
+          "loss": -1.649915890539846,
+          "batches": 39
+        }
+      ]
+    },
+    {
+      "cancer": "skcm",
+      "features": "uni2-h",
+      "ssl_epochs": 40,
+      "final_loss": -1.6504675342190651,
+      "min_loss": {
+        "epoch": 31,
+        "loss": -1.6580239649741881
+      },
+      "source_file": "/data1/decur_runs/HISTOOMICS_EPOCH_SWEEP_FOLD0_20261209_144819/skcm_fold0/uni2-h_ep40/report.json",
+      "history": [
+        {
+          "epoch": 1,
+          "loss": -0.8153321650720412,
+          "batches": 39
+        },
+        {
+          "epoch": 2,
+          "loss": -0.8845897912979126,
+          "batches": 39
+        },
+        {
+          "epoch": 3,
+          "loss": -1.0313705175153671,
+          "batches": 39
+        },
+        {
+          "epoch": 4,
+          "loss": -1.1927421416005781,
+          "batches": 39
+        },
+        {
+          "epoch": 5,
+          "loss": -1.3345988981185422,
+          "batches": 39
+        },
+        {
+          "epoch": 6,
+          "loss": -1.4303508627799248,
+          "batches": 39
+        },
+        {
+          "epoch": 7,
+          "loss": -1.4744259418979768,
+          "batches": 39
+        },
+        {
+          "epoch": 8,
+          "loss": -1.5023350938673943,
+          "batches": 39
+        },
+        {
+          "epoch": 9,
+          "loss": -1.549622025028352,
+          "batches": 39
+        },
+        {
+          "epoch": 10,
+          "loss": -1.5628451624224262,
+          "batches": 39
+        },
+        {
+          "epoch": 11,
+          "loss": -1.5646883579992479,
+          "batches": 39
+        },
+        {
+          "epoch": 12,
+          "loss": -1.6026449872601416,
+          "batches": 39
+        },
+        {
+          "epoch": 13,
+          "loss": -1.6052270773918398,
+          "batches": 39
+        },
+        {
+          "epoch": 14,
+          "loss": -1.6132770722912204,
+          "batches": 39
+        },
+        {
+          "epoch": 15,
+          "loss": -1.614201114254613,
+          "batches": 39
+        },
+        {
+          "epoch": 16,
+          "loss": -1.6211694148279006,
+          "batches": 39
+        },
+        {
+          "epoch": 17,
+          "loss": -1.6125718078305644,
+          "batches": 39
+        },
+        {
+          "epoch": 18,
+          "loss": -1.621881482678075,
+          "batches": 39
+        },
+        {
+          "epoch": 19,
+          "loss": -1.6277997339925458,
+          "batches": 39
+        },
+        {
+          "epoch": 20,
+          "loss": -1.6308778247525615,
+          "batches": 39
+        },
+        {
+          "epoch": 21,
+          "loss": -1.6244586536961216,
+          "batches": 39
+        },
+        {
+          "epoch": 22,
+          "loss": -1.6371612018154513,
+          "batches": 39
+        },
+        {
+          "epoch": 23,
+          "loss": -1.6357249482985465,
+          "batches": 39
+        },
+        {
+          "epoch": 24,
+          "loss": -1.637299943739368,
+          "batches": 39
+        },
+        {
+          "epoch": 25,
+          "loss": -1.637726499957423,
+          "batches": 39
+        },
+        {
+          "epoch": 26,
+          "loss": -1.63587686861715,
+          "batches": 39
+        },
+        {
+          "epoch": 27,
+          "loss": -1.654036235040234,
+          "batches": 39
+        },
+        {
+          "epoch": 28,
+          "loss": -1.6478249042264876,
+          "batches": 39
+        },
+        {
+          "epoch": 29,
+          "loss": -1.6500261783599854,
+          "batches": 39
+        },
+        {
+          "epoch": 30,
+          "loss": -1.649915890539846,
+          "batches": 39
+        },
+        {
+          "epoch": 31,
+          "loss": -1.6580239649741881,
+          "batches": 39
+        },
+        {
+          "epoch": 32,
+          "loss": -1.6541426858594341,
+          "batches": 39
+        },
+        {
+          "epoch": 33,
+          "loss": -1.6578114971037834,
+          "batches": 39
+        },
+        {
+          "epoch": 34,
+          "loss": -1.6470083121330508,
+          "batches": 39
+        },
+        {
+          "epoch": 35,
+          "loss": -1.6492170241571242,
+          "batches": 39
+        },
+        {
+          "epoch": 36,
+          "loss": -1.651843084058454,
+          "batches": 39
+        },
+        {
+          "epoch": 37,
+          "loss": -1.6488585402888636,
+          "batches": 39
+        },
+        {
+          "epoch": 38,
+          "loss": -1.6478132347906789,
+          "batches": 39
+        },
+        {
+          "epoch": 39,
+          "loss": -1.6576231525790306,
+          "batches": 39
+        },
+        {
+          "epoch": 40,
+          "loss": -1.6504675342190651,
+          "batches": 39
+        }
+      ]
+    },
+    {
+      "cancer": "skcm",
+      "features": "uni2-h",
+      "ssl_epochs": 50,
+      "final_loss": -1.6515199622800274,
+      "min_loss": {
+        "epoch": 31,
+        "loss": -1.6580239649741881
+      },
+      "source_file": "/data1/decur_runs/HISTOOMICS_EPOCH_SWEEP_FOLD0_20261209_144819/skcm_fold0/uni2-h_ep50/report.json",
+      "history": [
+        {
+          "epoch": 1,
+          "loss": -0.8153321650720412,
+          "batches": 39
+        },
+        {
+          "epoch": 2,
+          "loss": -0.8845897912979126,
+          "batches": 39
+        },
+        {
+          "epoch": 3,
+          "loss": -1.0313705175153671,
+          "batches": 39
+        },
+        {
+          "epoch": 4,
+          "loss": -1.1927421416005781,
+          "batches": 39
+        },
+        {
+          "epoch": 5,
+          "loss": -1.3345988981185422,
+          "batches": 39
+        },
+        {
+          "epoch": 6,
+          "loss": -1.4303508627799248,
+          "batches": 39
+        },
+        {
+          "epoch": 7,
+          "loss": -1.4744259418979768,
+          "batches": 39
+        },
+        {
+          "epoch": 8,
+          "loss": -1.5023350938673943,
+          "batches": 39
+        },
+        {
+          "epoch": 9,
+          "loss": -1.549622025028352,
+          "batches": 39
+        },
+        {
+          "epoch": 10,
+          "loss": -1.5628451624224262,
+          "batches": 39
+        },
+        {
+          "epoch": 11,
+          "loss": -1.5646883579992479,
+          "batches": 39
+        },
+        {
+          "epoch": 12,
+          "loss": -1.6026449872601416,
+          "batches": 39
+        },
+        {
+          "epoch": 13,
+          "loss": -1.6052270773918398,
+          "batches": 39
+        },
+        {
+          "epoch": 14,
+          "loss": -1.6132770722912204,
+          "batches": 39
+        },
+        {
+          "epoch": 15,
+          "loss": -1.614201114254613,
+          "batches": 39
+        },
+        {
+          "epoch": 16,
+          "loss": -1.6211694148279006,
+          "batches": 39
+        },
+        {
+          "epoch": 17,
+          "loss": -1.6125718078305644,
+          "batches": 39
+        },
+        {
+          "epoch": 18,
+          "loss": -1.621881482678075,
+          "batches": 39
+        },
+        {
+          "epoch": 19,
+          "loss": -1.6277997339925458,
+          "batches": 39
+        },
+        {
+          "epoch": 20,
+          "loss": -1.6308778247525615,
+          "batches": 39
+        },
+        {
+          "epoch": 21,
+          "loss": -1.6244586536961216,
+          "batches": 39
+        },
+        {
+          "epoch": 22,
+          "loss": -1.6371612018154513,
+          "batches": 39
+        },
+        {
+          "epoch": 23,
+          "loss": -1.6357249482985465,
+          "batches": 39
+        },
+        {
+          "epoch": 24,
+          "loss": -1.637299943739368,
+          "batches": 39
+        },
+        {
+          "epoch": 25,
+          "loss": -1.637726499957423,
+          "batches": 39
+        },
+        {
+          "epoch": 26,
+          "loss": -1.63587686861715,
+          "batches": 39
+        },
+        {
+          "epoch": 27,
+          "loss": -1.654036235040234,
+          "batches": 39
+        },
+        {
+          "epoch": 28,
+          "loss": -1.6478249042264876,
+          "batches": 39
+        },
+        {
+          "epoch": 29,
+          "loss": -1.6500261783599854,
+          "batches": 39
+        },
+        {
+          "epoch": 30,
+          "loss": -1.649915890539846,
+          "batches": 39
+        },
+        {
+          "epoch": 31,
+          "loss": -1.6580239649741881,
+          "batches": 39
+        },
+        {
+          "epoch": 32,
+          "loss": -1.6541426858594341,
+          "batches": 39
+        },
+        {
+          "epoch": 33,
+          "loss": -1.6578114971037834,
+          "batches": 39
+        },
+        {
+          "epoch": 34,
+          "loss": -1.6470083121330508,
+          "batches": 39
+        },
+        {
+          "epoch": 35,
+          "loss": -1.6492170241571242,
+          "batches": 39
+        },
+        {
+          "epoch": 36,
+          "loss": -1.651843084058454,
+          "batches": 39
+        },
+        {
+          "epoch": 37,
+          "loss": -1.6488585402888636,
+          "batches": 39
+        },
+        {
+          "epoch": 38,
+          "loss": -1.6478132347906789,
+          "batches": 39
+        },
+        {
+          "epoch": 39,
+          "loss": -1.6576231525790306,
+          "batches": 39
+        },
+        {
+          "epoch": 40,
+          "loss": -1.6504675342190651,
+          "batches": 39
+        },
+        {
+          "epoch": 41,
+          "loss": -1.6507435029552828,
+          "batches": 39
+        },
+        {
+          "epoch": 42,
+          "loss": -1.6529475527424966,
+          "batches": 39
+        },
+        {
+          "epoch": 43,
+          "loss": -1.6540634601346909,
+          "batches": 39
+        },
+        {
+          "epoch": 44,
+          "loss": -1.6549615621566773,
+          "batches": 39
+        },
+        {
+          "epoch": 45,
+          "loss": -1.646795205916128,
+          "batches": 39
+        },
+        {
+          "epoch": 46,
+          "loss": -1.6449153331018262,
+          "batches": 39
+        },
+        {
+          "epoch": 47,
+          "loss": -1.6567246529363817,
+          "batches": 39
+        },
+        {
+          "epoch": 48,
+          "loss": -1.651945201812252,
+          "batches": 39
+        },
+        {
+          "epoch": 49,
+          "loss": -1.6482901542417465,
+          "batches": 39
+        },
+        {
+          "epoch": 50,
+          "loss": -1.6515199622800274,
+          "batches": 39
+        }
+      ]
+    }
+  ],
+  "missing": []
+}
