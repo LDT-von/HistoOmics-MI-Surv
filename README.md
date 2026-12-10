@@ -1,12 +1,8 @@
 # HistoOmics-MI-Surv
 
-HistoOmics-MI-Surv 是本项目的主方法。它将 MIIB 用于配对的病理全切片（WSI）和 RNA，固定融合编码器，只训练线性离散时间生存预测头。MIIB 原方法见 [论文](https://arxiv.org/abs/2611.07718) 和 [作者实现](https://github.com/wanglingzaishi/MIIB)。
+HistoOmics-MI-Surv 对配对的病理全切片（WSI）和 RNA 做 **20 轮 MIIB 自监督预训练**。随后冻结编码器，拼接 Fusion、WSI、RNA 和 Synergy 四个 CLS，用 **15 轮训练线性离散危险率头**。现有实验记录见 [results/](results/)。MIIB 原方法见 [论文](https://arxiv.org/abs/2611.07718) 和 [作者实现](https://github.com/wanglingzaishi/MIIB)。
 
-**本仓库目前只有一个方法：`miib_full_query`（独立 MIIB）。** 其余对照臂、项目主方法和相关记录已在 2026-12-06 删除，历史代码见 Git 提交 `3359d15` 与其父提交。
-
-## 现状：从零开始跑
-
-仓库已清空到只剩这一条路径。**当前没有任何已归档的分数** —— `results/` 已删除，`/data1/decur_runs` 下旧实验归档（多癌种已跑结果、旧种子重训、冻结读出对照、routed 归档等）已一并清除。你跑出来的第一个数字就是唯一存在的数字。
+## 服务器输入
 
 **保留的数据基础设施**（跑动必需，勿删）：
 
@@ -19,9 +15,9 @@ HistoOmics-MI-Surv 是本项目的主方法。它将 MIIB 用于配对的病理�
 
 **已删除的目录清单**存档在 `/data1/decur_runs/_DELETED_20261206/DELETED_LIST.txt`。
 
-## 唯一的方法：`miib_full_query`
+## 带输入指纹的训练入口
 
-- [comparison_fold0.py](comparison_fold0.py) 提供 `plan` / `run` / `summary` 三个子命令。**臂清单只有一项**，即 `miib_full_query`；先做 MIIB 自监督训练，再冻结 Fusion 并训练患者级离散 NLL 生存头。
+- [comparison_fold0.py](comparison_fold0.py) 提供 `plan` / `run` / `summary`。命令行沿用 `miib_full_query` 作为模型标识，训练固定的四路 CLS 生存头。
 - [comparison_miib.py](comparison_miib.py) 是 MIIB 编码器（`FullQueryMIIB`）与自监督损失的独立实现，不依赖本仓库其它模块。
 - [comparison_miib_runner.py](comparison_miib_runner.py) 是该臂的训练运行器；[comparison_batching.py](comparison_batching.py) 负责患者级批次、供体预留和配置校验。
 - 复用旧数据时**必须重新生成计划**，以记录当前源码哈希；计划与运行时的源码不一致会被拒绝。
@@ -44,9 +40,9 @@ python comparison_fold0.py summary --runs out/run --out out/summary.json
 
 - [多癌种 MIIB 队列](scripts/run_multicancer_fivefold_queue.sh) 运行同一两阶段方法。每折通过 `REFERENCE_ROOT` 读取已有参考产物，用来校验样本、数据与生存分箱。
 
-## 服务器多癌种读出对照
+## 服务器多癌种运行
 
-默认在 BLCA、KIRC、LUAD、HNSC、SKCM 的 DSS fold 0 上分别使用 UNI 和 UNI2-h 特征，共 10 个运行。每位患者最多用 4096 个病理 patch。每个运行预训练一次 MIIB（15 轮），冻结后分别拟合 Fusion CLS 与四路拼接 CLS（Fusion、WSI、RNA、Synergy）线性生存头，各 15 轮。两组共享训练患者、批次顺序和时间分箱，比较第 15 轮。
+默认在 BLCA、KIRC、LUAD、HNSC、SKCM 的 DSS fold 0 上分别使用 UNI 和 UNI2-h 特征。每位患者最多用 4096 个病理 patch。每组运行一次 20 轮自监督预训练和 15 轮四路 CLS 生存头训练，以第 15 轮为主结果。
 
 ```bash
 bash scripts/run_multicancer_readouts.sh --prepare-only
@@ -55,9 +51,9 @@ bash scripts/run_multicancer_readouts.sh
 
 脚本用 `/data1/decur_runs/MULTICANCER_5FOLD_INPUTS` 下的现有 `manifest.csv` 和 `survival_reference.csv`。UNI 使用原清单中的特征。UNI2-h 按相同切片文件名匹配 `.pt`，沿用同一批患者、划分、RNA 和 DSS 标签。预检会报告缺失的特征目录或切片。若特征目录在其他位置，两个命令都加上 `--uni2-dir-template '/你的特征目录/{cancer}/pt_files'`，其中 `{cancer}` 会换成癌种名。
 
-脚本按顺序使用 `cuda:0`，可通过 `--device cuda:1` 换卡，或用 `--cancers blca` 只运行一个癌种的两套特征。`summary.csv` 汇总每组的 Harrell C-index、NLL 和四路减 Fusion 的差值。各运行目录的 `report.json` 还记录输入哈希、共享编码器和两个探针的权重哈希，并附两组逐患者开发验证预测。
+脚本按顺序使用 `cuda:0`，可通过 `--device cuda:1` 换卡，或用 `--cancers blca` 只运行一个癌种的两套特征。`summary.csv` 汇总末轮 C-index、NLL 和最高 C-index 对应轮次。各运行目录的 `report.json` 还记录逐轮 C-index、NLL 和输入哈希，同时保存末轮权重、最高 C-index 对应的权重以及逐患者验证预测。
 
-原单癌种入口 `bash scripts/run_blca_readouts.sh 0` 仍可单独运行服务器的 BLCA UNI 特征，默认也用 4096 个 patch 以及 15 轮预训练和探针训练。
+`bash scripts/run_blca_readouts.sh 0` 可单独运行服务器的 BLCA UNI 特征，采用同一个 20＋15 轮的四路 CLS 方案。
 
 ## 目录结构
 
@@ -83,7 +79,7 @@ bash scripts/run_multicancer_readouts.sh
 ## 测试
 
 ```bash
-python -m pytest -q
+CUBLAS_WORKSPACE_CONFIG=:4096:8 python -m pytest -q --ignore=outputs
 ```
 
 测试覆盖：计划与输入锁定、MIIB 目标与梯度、验证曲线保持 last、单臂训练与产物、摘要守卫、跨解释器哈希种子一致性、严格确定性、标签分箱与离散 NLL、指标参考一致性、尾部批次合并。

@@ -5,7 +5,7 @@
 #
 #   stage 1  self-supervised pretraining of the joint fusion encoder
 #            (MIIB_SETTINGS['ssl_epochs'] epochs)
-#   stage 2  the frozen fusion CLS read-out, a linear discrete-hazard probe
+#   stage 2  the frozen four-CLS readout, a linear discrete-hazard probe
 #            (the plan's supervised epoch budget)
 #
 # Nothing is reused from an earlier run.  The encoder starts from random
@@ -22,7 +22,7 @@
 #   PY       interpreter                       (default /data1/venv_cu128/bin/python)
 #   INPUTS   input root with the fold inputs  (default /data1/decur_runs/MULTICANCER_5FOLD_INPUTS)
 #   DEVICE   CUDA device                      (default cuda:0)
-#   EPOCHS   supervised epoch budget          (default 35)
+#   EPOCHS   supervised epoch budget          (default 15)
 #   REFERENCE_ROOT  archived run root containing <cancer>_fold<fold>/reference
 set -euo pipefail
 
@@ -35,7 +35,7 @@ fold=$2
 PY=${PY:-/data1/venv_cu128/bin/python}
 INPUTS=${INPUTS:-/data1/decur_runs/MULTICANCER_5FOLD_INPUTS}
 DEVICE=${DEVICE:-cuda:0}
-EPOCHS=${EPOCHS:-35}
+EPOCHS=${EPOCHS:-15}
 ROOT=${3:-/data1/decur_runs/MULTICANCER_5FOLD_RUNS}
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."

@@ -1,4 +1,4 @@
-"""Run paired Fusion/four-CLS comparisons with UNI and UNI2-h on matching DSS folds."""
+"""Run the four-CLS method with UNI and UNI2-h on matching DSS folds."""
 
 import argparse
 import csv
@@ -12,8 +12,7 @@ import sys
 CANCERS = ('blca', 'kirc', 'luad', 'hnsc', 'skcm')
 ENCODERS = ('uni', 'uni2-h')
 UNI2_NAMES = ('uni2', 'uni2h', 'uni2-h', 'uni2_h', 'uni_v2')
-SUMMARY_FIELDS = ('fold', 'features', 'status', 'fusion_c', 'four_c', 'delta_c',
-                  'fusion_nll', 'four_nll', 'delta_nll', 'log')
+SUMMARY_FIELDS = ('fold', 'features', 'status', 'four_c', 'four_nll', 'best_c', 'best_c_epoch', 'log')
 
 
 def remap_manifest(manifest, args, cancer):
@@ -62,11 +61,10 @@ def remap_manifest(manifest, args, cancer):
 def run_job(args, label, encoder, manifest, reference):
     destination = args.out / label / encoder
     log_path = args.out / f'{label}_{encoder}.log'
-    command = [sys.executable, '-B', '-u', str(Path(__file__).with_name('compare_blca_readouts.py')),
+    command = [sys.executable, '-B', '-u', str(Path(__file__).with_name('train_four_cls.py')),
                '--manifest', str(manifest), '--survival-reference', str(reference),
                '--fold-label', label, '--pathology-features', encoder,
-               '--device', args.device, '--seed', str(args.seed), '--out', str(destination),
-               '--patches', '4096', '--ssl-epochs', '15', '--probe-epochs', '15']
+               '--device', args.device, '--seed', str(args.seed), '--out', str(destination)]
     print(f'Running {label} {encoder}. Log: {log_path}', flush=True)
     with log_path.open('x', encoding='utf-8') as log:
         process = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=False)
@@ -76,10 +74,9 @@ def run_job(args, label, encoder, manifest, reference):
               flush=True)
         return dict(row, status=f'failed ({process.returncode})')
     report = json.loads((destination / 'report.json').read_text(encoding='utf-8'))
-    fusion, four = (report['results'][readout] for readout in ('fusion', 'four'))
-    delta = report['four_minus_fusion']
-    return dict(row, status='complete', fusion_c=fusion['Harrell_C'], four_c=four['Harrell_C'],
-                delta_c=delta['Harrell_C'], fusion_nll=fusion['NLL'], four_nll=four['NLL'], delta_nll=delta['NLL'])
+    four = report['results']['four']
+    return dict(row, status='complete', four_c=four['Harrell_C'], four_nll=four['NLL'],
+                best_c=four['best_c']['c_index'], best_c_epoch=four['best_c']['epoch'])
 
 
 def main():
@@ -95,7 +92,7 @@ def main():
     parser.add_argument('--out', type=Path)
     args = parser.parse_args()
     args.out = (args.out or Path('/data1/decur_runs') /
-                f'HISTOOMICS_UNI_UNI2H_FOLD{args.fold}_{datetime.now():%Y%m%d_%H%M%S}').resolve()
+                f'HISTOOMICS_FOUR_CLS_FOLD{args.fold}_{datetime.now():%Y%m%d_%H%M%S}').resolve()
     jobs = {}
     errors = []
     for cancer in dict.fromkeys(args.cancers):

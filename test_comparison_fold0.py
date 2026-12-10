@@ -96,7 +96,8 @@ class Fold0ComparisonTest(unittest.TestCase):
         path, _ = self.plan()
         plan = json.loads(path.read_text(encoding='utf-8'))
         self.assertEqual(plan['settings']['fold'], 0)
-        self.assertEqual(plan['settings']['epochs'], 30)
+        self.assertEqual(plan['settings']['epochs'], 15)
+        self.assertEqual(plan['miib_settings']['ssl_epochs'], 20)
         self.assertEqual(plan['inputs']['patients'], {'train': 40, 'val': 4})
         self.assertEqual(plan['inputs']['bin_edges'], self.original['bin_edges'])
         self.assertEqual(plan['available_models'], [compare.MIIB_MODEL])
@@ -111,12 +112,8 @@ class Fold0ComparisonTest(unittest.TestCase):
     def test_the_epoch_budget_travels_with_the_plan(self):
         """The supervised budget is a plan property, not a runner default.
 
-        The multi-cancer five fold protocol runs the sixth arm for 35
-        supervised epochs after 30 self supervised epochs, while the
-        historical single fold protocol used 30 of each.  The budget
-        therefore cannot live in a module constant: it has to be recorded
-        in the plan, and the runner has to verify the plan it is given
-        against a freshly built plan that carries the same budget.
+        The runner verifies a plan against a freshly built plan with the
+        same probe budget. Changing that budget leaves pretraining intact.
         """
         default = compare.make_plan(self.manifest, self.reference, self.ref_run)
         self.assertEqual(default['settings']['epochs'], compare.SETTINGS['epochs'])
@@ -199,7 +196,9 @@ class Fold0ComparisonTest(unittest.TestCase):
             self.assertEqual(report['gradient_parameter_names'], ['probe.weight', 'probe.bias'])
             checkpoint = torch.load(output / 'checkpoint_last.pt', weights_only=True)
             self.assertEqual(checkpoint['architecture'], 'FullQueryMIIB')
-            self.assertIn('probe_state', checkpoint)
+            self.assertEqual(checkpoint['probe_readout'], 'four')
+            self.assertEqual(checkpoint['probe_state']['weight'].shape,
+                             (4, 4 * checkpoint['model_kwargs']['width']))
             for filename, point in (
                 ('checkpoint_best_c.pt', max(points, key=lambda p: p['Harrell_C'])),
                 ('checkpoint_min_nll.pt', min(points, key=lambda p: p['NLL'])),

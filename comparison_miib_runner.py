@@ -1,4 +1,4 @@
-"""Standalone MIIB pretraining and frozen-fusion survival readout."""
+"""MIIB pretraining and frozen four-CLS survival readout for reference-locked inputs."""
 import json
 import time
 
@@ -8,7 +8,7 @@ from cancer_parity import discrete_nll
 from cancer_parity_bag import BudgetedPatientBag
 from cancer_rna import fit_rna_scaler, transform_rna
 from comparison_batching import patient_batches, reserve_reference_donors
-from comparison_miib import MIIB_MODEL, fit_miib
+from comparison_miib import MIIB_MODEL, PROBE_FEATURES, fit_miib
 
 
 def run_miib(plan, plan_sha, destination, device, runtime, smoke,
@@ -102,9 +102,10 @@ def run_miib(plan, plan_sha, destination, device, runtime, smoke,
     check_inputs()
     torch.save(miib_checkpoint(count, state), destination / 'checkpoint_last.pt')
     save_predictions(destination / 'val_predictions_last.csv', cohort['val']['ids'], survival)
-    result = dict(**comparison, model_id=MIIB_MODEL, miib_settings=plan['miib_settings'], last_validation=metrics,
+    result = dict(**comparison, model_id=MIIB_MODEL, probe_readout='four', probe_feature_order=list(PROBE_FEATURES),
+                  miib_settings=plan['miib_settings'], last_validation=metrics,
                   ssl_pretrain=ssl, optimizer_steps=sum(expected_batches),
-                  training_objective='Full MIIB self-supervision then frozen-fusion patientwise NLL probe with L2',
+                  training_objective='MIIB self-supervision then a frozen four-CLS patientwise NLL probe with L2',
                   gradient_parameter_names=parameters, updated_parameter_tensors=len(parameters),
                   updated_scalar_parameters=scalars, history=history, wall_seconds=time.perf_counter() - started)
     write_new(destination / 'report.json', result)

@@ -1,4 +1,4 @@
-"""Full-query MIIB pretraining and a frozen-fusion survival probe for fold0.
+"""Full-query MIIB pretraining and a frozen four-CLS survival probe.
 
 Implements the concat, single-block MIIB encoder and cosine-diversity objective
 used by the local MIIB-full-query BLCA adapter (Wen et al., arXiv:2611.07718).
@@ -34,15 +34,13 @@ from torch.utils.checkpoint import checkpoint
 
 
 MIIB_MODEL = 'miib_full_query'
-PROBE_FEATURES = {
-    'fusion': ('fusion_cls',),
-    'four': ('fusion_cls', 'wsi_cls', 'rna_cls', 'synergy_cls'),
-}
+PROBE_EPOCHS = 15
+PROBE_FEATURES = ('fusion_cls', 'wsi_cls', 'rna_cls', 'synergy_cls')
 MIIB_SETTINGS = dict(heads=8, view_noise=.20, entropy_weight=.01, diversity_margin=.10,
                      ssl_lr=3e-4, ssl_weight_decay=.01, probe_l2=.05,
-                     ssl_epochs=30, selection='prespecified_last',
+                     ssl_epochs=20, selection='prespecified_last',
                      encoding='full UNI width; RNA packed in gene order with final-token zero padding',
-                     prediction='frozen joint fusion CLS followed by a linear discrete-hazard probe',
+                     prediction='four frozen CLS representations followed by a linear discrete-hazard probe',
                      attention='explicit float32 CLS-row attention; no Flash Attention dispatch',
                      attention_precision='float32',
                      attention_backend='explicit_matmul')
@@ -171,9 +169,6 @@ class FullQueryMIIB(nn.Module):
                            self.path_readout(self.synergy, path, rna))
         return tuple(F.normalize(self.project(z).float(), dim=1) for z in representations)
 
-    def fused(self, path, rna):
-        return self.path_readout(self.fusion, [p + self.path_type for p in path], self.rna_input(rna))
-
     def four_cls(self, path, rna):
         """Concatenate clean pre-projection CLS features in survival-head order."""
         path = [patches + self.path_type for patches in path]
@@ -226,18 +221,13 @@ def load_patches(bags, indices, chunk_size, device):
     return result
 
 
-def encode_fused(model, bags, rna, settings, device):
-    return encode_probe_features(model, bags, rna, settings, device, 'fusion')
-
-
 @torch.no_grad()
-def encode_probe_features(model, bags, rna, settings, device, readout):
-    read_features = {'fusion': model.fused, 'four': model.four_cls}[readout]
+def encode_probe_features(model, bags, rna, settings, device):
     features = []
     for i in range(len(bags)):
         patches = load_patches(bags, torch.tensor([i]), settings['patch_chunk_size'], device)
         with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == 'cuda'):
-            features.append(read_features(patches, rna[i:i+1].to(device)).float().cpu())
+            features.append(model.four_cls(patches, rna[i:i+1].to(device)).float().cpu())
     return torch.cat(features)
 
 
@@ -284,19 +274,19 @@ def fit_miib(plan, train, val_bags, val_rna, schedules, device, likelihood, *, a
 
 
 def fit_frozen_probe(model, kwargs, plan, train, val_bags, val_rna, schedules, device, likelihood,
-                     *, readout='fusion', after_epoch=None):
+                     *, after_epoch=None):
     settings, cfg = plan['settings'], plan['miib_settings']
-    features = encode_probe_features(model, train['bags'], train['rna'], settings, device, readout).to(device)
+    features = encode_probe_features(model, train['bags'], train['rna'], settings, device).to(device)
     probe = nn.Linear(features.shape[1], settings['n_bins']).to(device)
     nn.init.zeros_(probe.weight)
     nn.init.zeros_(probe.bias)
     optimizer = torch.optim.AdamW(probe.parameters(), lr=settings['lr'],
                                   weight_decay=settings['weight_decay'])
-    validation_features = encode_probe_features(model, val_bags, val_rna, settings, device, readout).to(device)
+    validation_features = encode_probe_features(model, val_bags, val_rna, settings, device).to(device)
 
     def checkpoint_state():
         return dict(architecture='FullQueryMIIB', model_kwargs=kwargs, model_state=model.state_dict(),
-                    probe_state=probe.state_dict())
+                    probe_state=probe.state_dict(), probe_readout='four', probe_feature_order=PROBE_FEATURES)
 
     @torch.no_grad()
     def validation_logits():

@@ -1,4 +1,4 @@
-"""Compare two linear survival readouts on the same frozen MIIB encoder."""
+"""Train MIIB and a single frozen four-CLS survival head on a DSS fold."""
 
 import argparse
 import csv
@@ -18,7 +18,7 @@ from cancer_rna import fit_rna_scaler, transform_rna
 from cancer_stream_data import load_stream_manifest, stream_cohort_fingerprint
 from comparison_batching import patient_batches
 from comparison_fold0 import close, digest, evaluate_logits, read_reference, save_predictions, write_new
-from comparison_miib import FullQueryMIIB, MIIB_SETTINGS, PROBE_FEATURES, fit_frozen_probe, fit_miib
+from comparison_miib import MIIB_SETTINGS, PROBE_EPOCHS, PROBE_FEATURES, fit_miib
 
 PATHOLOGY_WIDTHS = {'uni': 1024, 'uni2-h': 1536}
 
@@ -27,11 +27,12 @@ def likelihood(logits, targets):
     return discrete_nll(logits.double(), targets['label'], targets['censorship'].double(), alpha=.5)
 
 
-def compare(args, device, cohort, input_hashes):
+def train_fold(args, device, cohort, input_hashes):
     reference = read_reference(args.survival_reference, cohort)
     edges = dct_bin_edges(*reference['train'], 4)
     train_labels, val_labels = [torch.from_numpy(discretize_labels(reference[split][0], edges))
                                 for split in ('train', 'val')]
+    val_censor = torch.from_numpy(1 - reference['val'][1])
     scaler = fit_rna_scaler(cohort['train']['rna'], 'clamp')
     train_rna, val_rna = [transform_rna(cohort[split]['rna'], scaler) for split in ('train', 'val')]
     train_bags, val_bags = [[BudgetedPatientBag(bag, args.patches, 'eval', 3)
@@ -48,30 +49,26 @@ def compare(args, device, cohort, input_hashes):
     probe_batches = batches[:args.probe_epochs]
     torch.manual_seed(args.seed)
 
-    def validation_curve():
-        def after_epoch(epoch, logits, _state):
-            survival = discrete_survival(logits).numpy()
-            metrics = parity_metrics(*reference['train'], *reference['val'], survival, edges)
-            curve.append(dict(epoch=epoch, c_index=metrics['c_index'],
-                              nll=float(discrete_nll(logits, val_labels, torch.tensor(1 - reference['val'][1]),
-                                                    alpha=.5))))
-        curve = []
-        return curve, after_epoch
+    curve = []
+    best_point = None
+    best_probe = None
 
-    print('Training MIIB and the Fusion CLS head', flush=True)
-    fusion_curve, fusion_after_epoch = validation_curve()
-    fusion, state, fusion_history, ssl, _, _ = fit_miib(
+    def after_epoch(epoch, logits, checkpoint_state):
+        nonlocal best_point, best_probe
+        survival = discrete_survival(logits).numpy()
+        metrics = parity_metrics(*reference['train'], *reference['val'], survival, edges)
+        point = dict(epoch=epoch, c_index=float(metrics['c_index']),
+                     nll=float(discrete_nll(logits, val_labels, val_censor, alpha=.5)))
+        curve.append(point)
+        if best_point is None or point['c_index'] > best_point['c_index']:
+            best_point = point
+            best_probe = {key: value.detach().to('cpu', copy=True)
+                          for key, value in checkpoint_state()['probe_state'].items()}
+
+    print('Training MIIB and the frozen four-CLS survival head', flush=True)
+    logits, state, history, ssl, _, _ = fit_miib(
         plan, training, val_bags, val_rna, probe_batches, device, likelihood,
-        ssl_schedules=batches[:args.ssl_epochs], after_epoch=fusion_after_epoch)
-
-    kwargs = state['model_kwargs']
-    frozen = FullQueryMIIB(**kwargs).to(device).eval().requires_grad_(False)
-    frozen.load_state_dict(state['model_state'], strict=True)
-    print('Training the four-CLS head on the same frozen encoder', flush=True)
-    four_curve, four_after_epoch = validation_curve()
-    four, four_state, four_history, _, _ = fit_frozen_probe(
-        frozen, kwargs, plan, training, val_bags, val_rna, probe_batches, device, likelihood,
-        readout='four', after_epoch=four_after_epoch)
+        ssl_schedules=batches[:args.ssl_epochs], after_epoch=after_epoch)
 
     for group in cohort.values():
         for bag in group['bags']:
@@ -80,28 +77,27 @@ def compare(args, device, cohort, input_hashes):
             or digest(args.survival_reference) != input_hashes['survival_reference']):
         raise ValueError('The manifest or survival reference changed during training')
 
-    results = {}
-    for readout, logits, history, curve in [('fusion', fusion, fusion_history, fusion_curve),
-                                           ('four', four, four_history, four_curve)]:
-        metrics, survival = evaluate_logits(logits, val_labels, reference, edges)
-        results[readout] = dict(Harrell_C=float(metrics['c_index']), NLL=float(metrics['validation_nll']),
-                                feature_order=PROBE_FEATURES[readout], history=history,
-                                validation_history=curve)
-        save_predictions(args.out / f'{readout}_val_predictions.csv', cohort['val']['ids'], survival)
+    metrics, survival = evaluate_logits(logits, val_labels, reference, edges)
+    result = dict(Harrell_C=float(metrics['c_index']), NLL=float(metrics['validation_nll']),
+                  feature_order=PROBE_FEATURES, history=history, validation_history=curve, best_c=best_point)
+    save_predictions(args.out / 'four_val_predictions.csv', cohort['val']['ids'], survival)
 
     checkpoint = args.out / 'checkpoint_last.pt'
-    torch.save(dict(**state, four_probe_state=four_state['probe_state'], feature_order=PROBE_FEATURES,
-                    rna_scaler=scaler, num_patches=args.patches, bin_edges=edges.tolist()), checkpoint)
-    deltas = {metric: results['four'][metric] - results['fusion'][metric] for metric in ('Harrell_C', 'NLL')}
+    state = dict(**state, rna_scaler=scaler, num_patches=args.patches, bin_edges=edges.tolist(),
+                 epoch=args.probe_epochs, validation_point=curve[-1])
+    torch.save(state, checkpoint)
+    best_checkpoint = args.out / 'checkpoint_best_c.pt'
+    torch.save(dict(state, probe_state=best_probe, epoch=best_point['epoch'], validation_point=best_point),
+               best_checkpoint)
     report = dict(fold=args.fold_label, endpoint='DSS', pathology_features=args.pathology_features,
-                  pathology_width=kwargs['width'], train_patients=len(train_bags),
+                  pathology_width=state['model_kwargs']['width'], train_patients=len(train_bags),
                   validation_patients=len(val_bags), validation_events=int(reference['val'][1].sum()),
                   initialization_seed=args.seed, schedule_seed=3, patient_batch_size=8, patch_budget=args.patches,
                   rna_scaling='clamp', probe_epochs=args.probe_epochs, ssl=ssl,
                   bin_edges=[None, *edges[1:-1].tolist(), None], input_sha256=input_hashes,
-                  source_commit=os.environ.get('HISTOOMICS_PAIR_COMMIT'),
+                  source_commit=os.environ.get('HISTOOMICS_SOURCE_COMMIT'),
                   device=str(device), torch=str(torch.__version__), checkpoint_sha256=digest(checkpoint),
-                  results=results, four_minus_fusion=deltas)
+                  best_checkpoint_sha256=digest(best_checkpoint), results={'four': result})
     write_new(args.out / 'report.json', report)
     print(f'Report: {args.out / "report.json"}', flush=True)
 
@@ -116,8 +112,8 @@ def main():
     parser.add_argument('--device', default='cuda:0')
     parser.add_argument('--seed', type=int, default=3)
     parser.add_argument('--patches', type=int, default=4096)
-    parser.add_argument('--ssl-epochs', type=int, default=15)
-    parser.add_argument('--probe-epochs', type=int, default=15)
+    parser.add_argument('--ssl-epochs', type=int, default=MIIB_SETTINGS['ssl_epochs'])
+    parser.add_argument('--probe-epochs', type=int, default=PROBE_EPOCHS)
     args = parser.parse_args()
     if min(args.patches, args.ssl_epochs, args.probe_epochs) < 1:
         parser.error('The patch and epoch budgets must be positive')
@@ -144,7 +140,7 @@ def main():
                          f'feature columns, found {width}')
         input_hashes['cohort_input'] = stream_cohort_fingerprint(cohort, 'single_view')
         args.out.mkdir(parents=True, exist_ok=False)
-        compare(args, device, cohort, input_hashes)
+        train_fold(args, device, cohort, input_hashes)
     finally:
         close(cohort)
 

@@ -30,7 +30,7 @@ from cancer_parity_bag import BudgetedPatientBag
 from comparison_batching import ReferenceBatchConfig, patient_batches, validate_config
 from cancer_rna import fit_rna_scaler, transform_rna
 from cancer_stream_data import load_stream_manifest, stream_cohort_fingerprint
-from comparison_miib import MIIB_MODEL, MIIB_SETTINGS
+from comparison_miib import MIIB_MODEL, MIIB_SETTINGS, PROBE_EPOCHS
 from comparison_miib_runner import run_miib
 
 
@@ -68,7 +68,7 @@ def cohort_identity(report, cohort):
         return None, None
     return match.group(1), int(match.group(2))
 
-SETTINGS = dict(fold=0, endpoint='DSS', time_unit='months', seed=3, epochs=30,
+SETTINGS = dict(fold=0, endpoint='DSS', time_unit='months', seed=3, epochs=PROBE_EPOCHS,
                 init_seed=3,
                 patient_batch_size=20, num_patches=4096, patch_chunk_size=4096,
                 n_bins=4, alpha_surv=.5, lr=5e-4, weight_decay=5e-4,
