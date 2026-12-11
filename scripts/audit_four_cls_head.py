@@ -3,6 +3,7 @@
 import argparse
 import csv
 import json
+import math
 import os
 import sys
 from pathlib import Path
@@ -94,7 +95,7 @@ def replay(features, reference, labels, schedule, centered, contrast_epoch=None,
     return history, val_survival, crossover
 
 
-def verify_replay(run, ids, result, history, survival):
+def verify_last(run, ids, result, last, survival):
     with (run / 'four_val_predictions.csv').open(encoding='utf-8-sig', newline='') as handle:
         rows = list(csv.DictReader(handle))
     by_id = {r['patient_id']: r for r in rows}
@@ -102,9 +103,13 @@ def verify_replay(run, ids, result, history, survival):
         raise ValueError('Saved validation IDs and replay IDs differ')
     expected = np.array([[float(by_id[i][f'survival_bin_{k}']) for k in range(4)] for i in ids])
     np.testing.assert_allclose(survival, expected, rtol=0, atol=2e-5)
-    last = history[-1]['val']
     np.testing.assert_allclose([last['c_index'], last['nll']], [result['Harrell_C'], result['NLL']],
                                rtol=0, atol=1e-5)
+    return float(np.abs(survival - expected).max())
+
+
+def verify_replay(run, ids, result, history, survival):
+    error = verify_last(run, ids, result, history[-1]['val'], survival)
     if 'validation_history' in result:
         saved = result['validation_history']
         if [p['epoch'] for p in saved] != [p['epoch'] for p in history]:
@@ -112,7 +117,38 @@ def verify_replay(run, ids, result, history, survival):
         for old, new in zip(saved, history):
             np.testing.assert_allclose([new['val'][k] for k in ('c_index', 'nll')],
                                        [old[k] for k in ('c_index', 'nll')], rtol=0, atol=1e-5)
-    return float(np.abs(survival - expected).max())
+    return error
+
+
+def fit_bin_offsets(train_logits, labels, events):
+    """Fit additive constants at fixed slopes using the original weighted, clamped training NLL."""
+    z = train_logits.detach().cpu().double()
+    y = labels.detach().cpu()
+    censor = 1 - torch.as_tensor(events, dtype=torch.float64)
+    bins = torch.arange(z.shape[1])
+    # For a bin with no failure or no survivor contribution there is no identified finite optimum.
+    failures = ((censor == 0)[:, None] & (y[:, None] == bins)).any(0)
+    survivors = ((y[:, None] > bins) | ((censor == 1)[:, None] & (y[:, None] == bins))).any(0)
+    active = failures & survivors
+    offsets = torch.zeros_like(bins, dtype=torch.float64, requires_grad=True)
+    optimizer = torch.optim.LBFGS([offsets], max_iter=100, tolerance_grad=1e-10,
+                                  tolerance_change=1e-14, line_search_fn='strong_wolfe')
+
+    def objective():
+        return discrete_nll(z + offsets * active, y, censor, alpha=.5)
+
+    def closure():
+        optimizer.zero_grad()
+        loss = objective()
+        loss.backward()
+        return loss
+
+    initial = objective().item()
+    optimizer.step(closure)
+    final = closure().item()
+    if not math.isfinite(final) or final > initial + 1e-9 or not (offsets.grad.abs().max() < 1e-6):
+        raise ValueError('Could not verify the training-only offset fit')
+    return offsets.detach() * active, active
 
 
 def audit(args):
@@ -159,6 +195,25 @@ def audit(args):
     finally:
         close(cohort)
     del model
+    metadata = dict(fold=report['fold'], pathology_features=report['pathology_features'],
+                    ssl_epochs=report['ssl']['epochs'], source_commit=report['source_commit'],
+                    input_sha256=hashes, checkpoint_sha256=report['checkpoint_sha256'],
+                    device=str(device), torch=str(torch.__version__),
+                    patients={s: len(t) for s, (t, _) in reference.items()},
+                    events={s: int(e.sum()) for s, (_, e) in reference.items()})
+    if getattr(args, 'fit_offsets_only', False):
+        head = state['four_probe_state'] if 'four_probe_state' in state else state['probe_state']
+        logits = {s: torch.nn.functional.linear(x, head['weight'].to(device), head['bias'].to(device)).cpu()
+                  for s, x in zip(('train', 'val'), features)}
+        train_scores, _ = score(logits['train'], *reference['train'], labels['train'])
+        val_scores, survival = score(logits['val'], *reference['val'], labels['val'])
+        before = dict(train=train_scores, val=val_scores)
+        error = verify_last(args.run, ids, result, val_scores, survival)
+        offsets, active = fit_bin_offsets(logits['train'], labels['train'], reference['train'][1])
+        after = {s: score(z + offsets.to(z), *reference[s], labels[s])[0] for s, z in logits.items()}
+        return dict(**metadata, replay_max_survival_error=error, original_last=before,
+                    adjusted_last=after, logit_offsets=offsets.tolist(), fitted_bins=active.tolist())
+
     generator = torch.Generator().manual_seed(report['schedule_seed'])
     schedule = [patient_batches(torch.randperm(len(features[0]), generator=generator), 8, minimum=2)
                 for _ in range(15)]
@@ -170,12 +225,7 @@ def audit(args):
     bias = initial_bias(labels['train'], reference['train'][1])
     raw_prior, _, _ = replay(features, reference, labels, schedule, centered=False, bias=bias)
     centered_prior, _, _ = replay(features, reference, labels, schedule, centered=True, bias=bias)
-    return dict(fold=report['fold'], pathology_features=report['pathology_features'],
-                ssl_epochs=report['ssl']['epochs'], source_commit=report['source_commit'],
-                input_sha256=hashes, checkpoint_sha256=report['checkpoint_sha256'],
-                replay_max_survival_error=error, device=str(device), torch=str(torch.__version__),
-                patients={s: len(t) for s, (t, _) in reference.items()},
-                events={s: int(e.sum()) for s, (_, e) in reference.items()},
+    return dict(**metadata, replay_max_survival_error=error,
                 original=original, train_mean_centered=centered, raw_with_train_bias=raw_prior,
                 centered_with_train_bias=centered_prior, initial_train_bias=bias.tolist(),
                 descriptive_peak_to_last_swap=crossover)
@@ -188,6 +238,8 @@ def main():
     parser.add_argument('--survival-reference', required=True, type=Path)
     parser.add_argument('--out', required=True, type=Path, help='New aggregate JSON file')
     parser.add_argument('--device', help='Defaults to the device in the source report')
+    parser.add_argument('--fit-offsets-only', action='store_true',
+                        help='Compare the saved last head with a training-only refit of four additive constants')
     args = parser.parse_args()
     if args.out.exists():
         parser.error(f'Choose a new output file: {args.out}')
@@ -201,6 +253,9 @@ def main():
     with args.out.open('x', encoding='utf-8') as handle:
         json.dump(record, handle, indent=2, allow_nan=False)
         handle.write('\n')
+    if args.fit_offsets_only:
+        print(record['fold'], 'original', record['original_last']['val'], 'adjusted', record['adjusted_last']['val'])
+        return
     print(f"Replayed {record['fold']}. Fixed epoch 15 validation scores:")
     for arm in ('original', 'train_mean_centered', 'raw_with_train_bias', 'centered_with_train_bias'):
         print(arm, record[arm][-1]['val'])
