@@ -35,6 +35,7 @@ from torch.utils.checkpoint import checkpoint
 
 MIIB_MODEL = 'miib_full_query'
 PROBE_EPOCHS = 15
+PROGNOSIS_GUIDANCE_WEIGHT = 0.1
 PROBE_FEATURES = ('fusion_cls', 'wsi_cls', 'rna_cls', 'synergy_cls')
 MIIB_SETTINGS = dict(heads=8, view_noise=.20, entropy_weight=.01, diversity_margin=.10,
                      ssl_lr=3e-4, ssl_weight_decay=.01, probe_l2=.05,
@@ -161,13 +162,17 @@ class FullQueryMIIB(nn.Module):
             result.append(checkpoint(pool, tokens, use_reentrant=False) if torch.is_grad_enabled() else pool(tokens))
         return torch.cat(result)
 
-    def ssl_view(self, path, rna, sigma):
+    def ssl_view(self, path, rna, sigma, *, return_cls=False):
         path = [p + sigma * torch.randn_like(p) + self.path_type for p in path]
         rna = self.rna_input(rna + sigma * torch.randn_like(rna))
         representations = (self.path_readout(self.fusion, path), self.fusion(rna),
                            self.path_readout(self.fusion, path, rna),
                            self.path_readout(self.synergy, path, rna))
-        return tuple(F.normalize(self.project(z).float(), dim=1) for z in representations)
+        projected = tuple(F.normalize(self.project(z).float(), dim=1) for z in representations)
+        if return_cls:
+            wsi, omics, fusion, synergy = representations
+            return projected, torch.cat((fusion, wsi, omics, synergy), dim=1)
+        return projected
 
     def four_cls(self, path, rna):
         """Concatenate clean pre-projection CLS features in survival-head order."""
@@ -231,42 +236,88 @@ def encode_probe_features(model, bags, rna, settings, device):
     return torch.cat(features)
 
 
+def guidance_gradient_check(model, ssl_loss, weighted_dss, epoch, step):
+    parameters = (model.fusion.cls, model.synergy.cls)
+    norms = {}
+    for name, term in [('miib', ssl_loss), ('weighted_dss', weighted_dss)]:
+        gradients = torch.autograd.grad(term, parameters, retain_graph=True)
+        norms[name] = {branch: grad.detach().norm().item()
+                       for branch, grad in zip(('fusion_cls', 'synergy_cls'), gradients)}
+    ratios = {branch: norms['weighted_dss'][branch] / n if n > 0 else None
+              for branch, n in norms['miib'].items()}
+    return dict(epoch=epoch, optimizer_step=step, norms=norms, weighted_dss_over_miib=ratios)
+
+
 def fit_miib(plan, train, val_bags, val_rna, schedules, device, likelihood, *, after_epoch=None,
-             ssl_schedules=None):
+             ssl_schedules=None, prognosis_guided=False):
     settings, cfg = plan['settings'], plan['miib_settings']
     kwargs = dict(width=plan['inputs']['path_dim'], rna_dim=plan['inputs']['rna_dim'], heads=cfg['heads'])
     model = FullQueryMIIB(**kwargs).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=cfg['ssl_lr'], weight_decay=cfg['ssl_weight_decay'])
+    auxiliary = None
+    gradient_checks = []
+    if prognosis_guided:
+        # Linear's constructor draws random CPU weights even though we overwrite them.
+        with torch.random.fork_rng(devices=[]):
+            auxiliary = nn.Linear(4 * kwargs['width'], settings['n_bins'])
+        nn.init.zeros_(auxiliary.weight)
+        nn.init.zeros_(auxiliary.bias)
+        auxiliary.to(device)
+        optimizer.add_param_group({'params': auxiliary.parameters()})
+    steps = 0
     ssl_history = []
     ssl_start = time.perf_counter()
     if ssl_schedules is None:
         ssl_schedules = schedules[:cfg['ssl_epochs']]
     for epoch, batches in enumerate(ssl_schedules, 1):
         total = 0.
-        for ix in batches:
+        dss_total = 0.
+        for batch_index, ix in enumerate(batches):
             patches = load_patches(train['bags'], ix, settings['patch_chunk_size'], device)
             rna = train['rna'][ix].to(device)
             optimizer.zero_grad(set_to_none=True)
             with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == 'cuda'):
-                views = tuple(model.ssl_view(patches, rna, cfg['view_noise']) for _ in range(2))
-            loss = miib_loss(views, cfg)
+                if auxiliary is None:
+                    views = tuple(model.ssl_view(patches, rna, cfg['view_noise']) for _ in range(2))
+                else:
+                    views, cls = zip(*(model.ssl_view(patches, rna, cfg['view_noise'], return_cls=True)
+                                       for _ in range(2)))
+            ssl_loss = miib_loss(views, cfg)
+            loss = ssl_loss
+            if auxiliary is not None:
+                targets = {key: train[key][ix].to(device) for key in ('label', 'censorship')}
+                dss = sum(likelihood(auxiliary(x.float()), targets) for x in cls) / len(cls)
+                weighted_dss = PROGNOSIS_GUIDANCE_WEIGHT * dss
+                loss = ssl_loss + weighted_dss
+                if steps == 1 or (batch_index == 0 and epoch in (10, 20)):
+                    gradient_checks.append(guidance_gradient_check(model, ssl_loss, weighted_dss, epoch, steps + 1))
+                dss_total += len(ix) * dss.item()
             if not torch.isfinite(loss):
                 raise FloatingPointError('Nonfinite full-query MIIB objective')
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), float('inf'), error_if_nonfinite=True)
+            if auxiliary is not None:
+                torch.nn.utils.clip_grad_norm_(auxiliary.parameters(), float('inf'), error_if_nonfinite=True)
             optimizer.step()
-            total += len(ix) * loss.item()
+            steps += 1
+            total += len(ix) * ssl_loss.item()
         row = dict(epoch=epoch, batches=len(batches), loss=total / len(train['rna']))
+        if auxiliary is not None:
+            row['auxiliary_dss_nll'] = dss_total / len(train['rna'])
+            row['combined_loss'] = row['loss'] + PROGNOSIS_GUIDANCE_WEIGHT * row['auxiliary_dss_nll']
         ssl_history.append(row)
         print(json.dumps({'stage': 'miib_ssl', **row}), flush=True)
 
-    del optimizer
+    del optimizer, auxiliary
     model.zero_grad(set_to_none=True)
     model.eval().requires_grad_(False)
     ssl_info = dict(epochs=len(ssl_history), optimizer_steps=sum(row['batches'] for row in ssl_history),
                     updated_parameter_tensors=len(list(model.parameters())),
                     updated_scalar_parameters=sum(p.numel() for p in model.parameters()),
                     wall_seconds=time.perf_counter() - ssl_start, history=ssl_history)
+    if prognosis_guided:
+        ssl_info['prognosis_guidance'] = dict(weight=PROGNOSIS_GUIDANCE_WEIGHT, feature_order=PROBE_FEATURES,
+                                             gradient_checks=gradient_checks, views='mean of two per-view DSS losses')
     logits, state, history, parameters, scalars = fit_frozen_probe(
         model, kwargs, plan, train, val_bags, val_rna, schedules, device, likelihood,
         after_epoch=after_epoch)

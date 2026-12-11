@@ -66,9 +66,10 @@ def train_fold(args, device, cohort, input_hashes):
                           for key, value in checkpoint_state()['probe_state'].items()}
 
     print('Training MIIB and the frozen four-CLS survival head', flush=True)
+    guided = getattr(args, 'prognosis_guided', False)
     logits, state, history, ssl, _, _ = fit_miib(
         plan, training, val_bags, val_rna, probe_batches, device, likelihood,
-        ssl_schedules=batches[:args.ssl_epochs], after_epoch=after_epoch)
+        ssl_schedules=batches[:args.ssl_epochs], after_epoch=after_epoch, prognosis_guided=guided)
 
     for group in cohort.values():
         for bag in group['bags']:
@@ -85,6 +86,8 @@ def train_fold(args, device, cohort, input_hashes):
     checkpoint = args.out / 'checkpoint_last.pt'
     state = dict(**state, rna_scaler=scaler, num_patches=args.patches, bin_edges=edges.tolist(),
                  epoch=args.probe_epochs, validation_point=curve[-1])
+    if guided:
+        state['stage_one_method'] = 'miib_with_train_dss'
     torch.save(state, checkpoint)
     best_checkpoint = args.out / 'checkpoint_best_c.pt'
     torch.save(dict(state, probe_state=best_probe, epoch=best_point['epoch'], validation_point=best_point),
@@ -98,6 +101,8 @@ def train_fold(args, device, cohort, input_hashes):
                   source_commit=os.environ.get('HISTOOMICS_SOURCE_COMMIT'),
                   device=str(device), torch=str(torch.__version__), checkpoint_sha256=digest(checkpoint),
                   best_checkpoint_sha256=digest(best_checkpoint), results={'four': result})
+    if guided:
+        report['stage_one_method'] = state['stage_one_method']
     write_new(args.out / 'report.json', report)
     print(f'Report: {args.out / "report.json"}', flush=True)
 
@@ -114,6 +119,8 @@ def main():
     parser.add_argument('--patches', type=int, default=4096)
     parser.add_argument('--ssl-epochs', type=int, default=MIIB_SETTINGS['ssl_epochs'])
     parser.add_argument('--probe-epochs', type=int, default=PROBE_EPOCHS)
+    parser.add_argument('--prognosis-guided', action='store_true',
+                        help='Research arm B: add training-fold DSS guidance during MIIB pretraining')
     args = parser.parse_args()
     if min(args.patches, args.ssl_epochs, args.probe_epochs) < 1:
         parser.error('The patch and epoch budgets must be positive')
