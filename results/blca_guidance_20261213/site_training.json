@@ -1,0 +1,44 @@
+{
+  "start": "2026-12-13 02:22:41",
+  "seeds": [
+    13,
+    29
+  ],
+  "schedule_seed": 3,
+  "geometry_weight": 1.0,
+  "supervised": false,
+  "guidance_weight": 0.0,
+  "ssl_epochs": 20,
+  "probe_epochs": 15,
+  "input_sha256": {
+    "comparison_miib.py": "d380541c94b6cdec9144e0c618b012b210ed36763845a4d5550af58c23af1726",
+    "scripts/local_dss_cache.py": "e1bc0ce240ebdba7784dae83410a409aa121946d3502653f6512485c026118e4",
+    "cancer_rna.py": "a336a3973023b412fea390744d0fcfa318eaa306e3d3dfda17256ab009b25c6a",
+    "cancer_parity.py": "6c5a27fd78cf1027b86d8c8b3977d167f687951ce67367caeee84794fb325415",
+    "comparison_batching.py": "a06066a2fc50d1fb883b5f3a11c138842d77123a4c9de30b7f1b1a29dc1f82db",
+    "fold_0.csv": "8db16c7bce54173f82418e7a6b5d2ea1ca899a0ec2ee9588e53c17cc631e61f9",
+    "fold_1.csv": "461e77cb073faf31f181629b562b548a2ac25d3a82cae9a6119934776f092751",
+    "fold_2.csv": "69511098780c8e5f16fbbdb3ce3e7cb1714eb2d2dbac356e3c3609ece4ad627c",
+    "fold_3.csv": "6810b4cad858e60cf195c6a611531d7be0c17fa13c4a10beb27098f3ed76072f",
+    "fold_4.csv": "a15f7ae30b45ea69015c977210f418c222e37cd99c4ef05daa94fd6fae40841c"
+  },
+  "cache_sha256": "c59a594db920565064f79979eb88cafd6081a7c6112a0e0c13c30ecff4e83ba6",
+  "reference_sha256": "a27dacdf04ce72680255fa2bc8efeb7612fa42929f1eae15e0a444486fdca68a",
+  "folds_seconds": {
+    "13": [
+      107.8,
+      117.8,
+      116.5,
+      116.3,
+      116.7
+    ],
+    "29": [
+      117.5,
+      115.9,
+      115.7,
+      115.8,
+      115.9
+    ]
+  },
+  "end": "2026-12-13 02:42:05"
+}

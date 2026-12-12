@@ -79,6 +79,13 @@ def initial_features(cache, patches):
 
 
 def readouts(before, after, initial):
+    representations = {"initial": initial, "old": before["four"], "new": after["four"]}
+    heads = {"old": before["logits"], "new": after["logits"]}
+    return readout_set(before, representations, heads)
+
+
+def readout_set(before, representations, heads):
+    """Identical train-only fit for each named representation, plus shared direct baselines."""
     n = before["train_size"]
     t, e = (before[k].numpy()[:n] for k in ("time", "event"))
     y = discretize_labels(t, dct_bin_edges(t, e, 4))
@@ -89,7 +96,8 @@ def readouts(before, after, initial):
     def with_offsets(risk):
         return risk[n:, None] + _offsets(risk[:n], *target)
 
-    for key, four in [("initial", initial), ("old", before["four"]), ("new", after["four"])]:
+    offset = None
+    for key, four in representations.items():
         blocks = feature_blocks(four.numpy(), *other)
         train = {k: a[:n] for k, a in blocks.items()}
         stats[key] = geometry(train)
@@ -99,8 +107,10 @@ def readouts(before, after, initial):
 
         four_logits = fit(FOUR).predict(blocks)
         z[key + "_four"] = four_logits[n:]
-        stats[key]["four_train_c"] = metrics(four_logits[:n], t, e, y)[0]["c"]
-        if key == "initial":
+        train_score = metrics(four_logits[:n], t, e, y)[0]
+        stats[key]["four_train_c"] = train_score["c"]
+        stats[key]["four_train_nll"] = train_score["nll"]
+        if offset is None:
             branch = []
             for k, weights in {**BASES, "direct": DIRECT}.items():
                 model = fit(weights)
@@ -112,20 +122,24 @@ def readouts(before, after, initial):
                 else:
                     branch.append(raw)
             z["late_equal"] = with_offsets(np.mean(branch, axis=0))
-        z[key + "_joint"] = fit(COMBINED).predict(blocks)[n:]
+        joint_logits = fit(COMBINED).predict(blocks)
+        z[key + "_joint"] = joint_logits[n:]
+        joint_score = metrics(joint_logits[:n], t, e, y)[0]
+        stats[key]["joint_train_c"] = joint_score["c"]
+        stats[key]["joint_train_nll"] = joint_score["nll"]
         extra = fit_residual(linear_gram(blocks, FOUR, n), t, e, offset)
         z[key + "_residual"] = with_offsets(offset + extra)
-    for key, c in [("old", before), ("new", after)]:
-        z[key + "_head"] = c["logits"].numpy()
-    if any(a.shape != (len(initial) - n, 4) or not np.isfinite(a).all() for a in z.values()):
+    for key, logits in heads.items():
+        z[key + "_head"] = logits.numpy()
+    if any(a.shape != (len(before["time"]) - n, 4) or not np.isfinite(a).all() for a in z.values()):
         raise ValueError("Invalid validation logits")
     return z, stats
 
 
-def check_cache(c, seed, weight, order, raw):
+def check_cache(c, seed, weight, order, raw, *, guided=False):
     train, val = order
     ix = torch.cat(order)
-    if config(c) != (seed, weight, False) or c["train_size"] != len(train):
+    if config(c) != (seed, weight, guided) or c["train_size"] != len(train):
         raise ValueError("Inconsistent protocol")
     if not torch.equal(c["indices"], ix):
         raise ValueError("Inconsistent patient order")
@@ -175,7 +189,7 @@ def fold_results(root, raw, order, fold):
     ), dict(time=t, event=e, risks={s: b for s, (_, b) in results.items()})
 
 
-def summarize(rows, predictions, group):
+def summarize(rows, predictions, group, *, contrasts=CONTRASTS):
     keys = rows[0]["scores"][group[0]].keys()
 
     def fold_mean(row, key, stat):
@@ -186,7 +200,7 @@ def summarize(rows, predictions, group):
         for key in keys
     }
     paired = {}
-    for a, b in CONTRASTS:
+    for a, b in contrasts:
         folds = [
             dict(
                 time=d["time"],

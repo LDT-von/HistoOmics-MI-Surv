@@ -2,6 +2,8 @@
 
 ## BLCA 五折诊断与可选生存模型
 
+[训练折 DSS 辅助监督实验](results/blca_guidance_20261213/README.md) 在相同联合 Cox 下，两个种子的训练 C 提高，验证 C 从 0.6874 降至 0.6673。该选项保持关闭。[站点互斥实验](results/blca_guidance_20261213/SITE_RESULTS.md) 从头重训无指导模型。联合与直连的五折 C 为 0.6481 和 0.6472，尚未观察到稳定增量。
+
 [多种子与站点复核](results/blca_multiseed_20261213/README.md) 在两个新种子下，投影前约束将四路 Cox 从 0.6034 提到 0.6775。新四路联合直连为 0.6874，相对直连的差值区间跨零。[十癌 CPU 复核命令](results/blca_multiseed_20261213/REPRODUCE.md) 使用原末轮保存的曲线，无需加载 MIIB 权重。独立训练入口加入可选的 `--fusion late_equal`。
 
 [预训练约束实验与下一轮复核](results/blca_geometry_20261213/README.md) 使用相同的五折划分。可选的 `--geometry-weight 1` 在投影前增加患者相似度约束，默认关闭。
