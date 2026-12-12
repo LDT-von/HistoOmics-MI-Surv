@@ -2,6 +2,8 @@
 
 ## BLCA 五折诊断与可选生存模型
 
+[多种子与站点复核](results/blca_multiseed_20261213/README.md) 在两个新种子下，投影前约束将四路 Cox 从 0.6034 提到 0.6775。新四路联合直连为 0.6874，相对直连的差值区间跨零。[十癌 CPU 复核命令](results/blca_multiseed_20261213/REPRODUCE.md) 使用原末轮保存的曲线，无需加载 MIIB 权重。独立训练入口加入可选的 `--fusion late_equal`。
+
 [预训练约束实验与下一轮复核](results/blca_geometry_20261213/README.md) 使用相同的五折划分。可选的 `--geometry-weight 1` 在投影前增加患者相似度约束，默认关闭。
 
 [实验报告和十癌复核命令](results/blca_readout_20261213/README.md) 记录了本地 379 人开发五折的匹配对照。[直接训练入口](scripts/train_direct_cox.py) 用 RNA 和病理统计拟合正则化 Cox 模型。[回放入口](scripts/replay_survival_queue.py) 复用原末轮检查点，比较原模型、四路读出、两路直连和联合模型。服务器十癌效果尚待同折验证。

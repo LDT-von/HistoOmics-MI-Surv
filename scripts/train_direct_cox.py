@@ -1,6 +1,7 @@
 """Fit a deterministic direct WSI-RNA survival model on a DSS manifest, without SSL."""
 
 import argparse
+from contextlib import contextmanager
 import csv
 import json
 from pathlib import Path
@@ -19,7 +20,7 @@ from cancer_stream_data import load_stream_manifest, stream_cohort_fingerprint
 from comparison_fold0 import close, digest, read_reference, save_predictions
 from comparison_miib import load_patches
 from scripts.compare_survival_readouts import metrics
-from survival_readout import DIRECT, RIDGE, fit_readout, Readout
+from survival_readout import DIRECT, MODALITIES, RIDGE, fit_equal_late, fit_readout, Readout
 
 
 def predict_saved(path, raw_rna, mean, std):
@@ -38,7 +39,9 @@ def predict_saved(path, raw_rna, mean, std):
         return model.predict(dict(rna=rna.clip(-5, 5), mean=mean, std=std))
 
 
-def run(manifest, reference_path, patches, dest):
+@contextmanager
+def input_blocks(manifest, reference_path, patches):
+    """Share the same verified raw-feature path between training and queue comparisons."""
     with manifest.open(encoding="utf-8-sig", newline="") as f:
         if any(row["split"].strip().lower() not in ("train", "val") for row in csv.DictReader(f)):
             raise ValueError("Expected train and validation inputs only")
@@ -72,8 +75,21 @@ def run(manifest, reference_path, patches, dest):
             or digest(reference_path) != hashes["survival_reference"]
         ):
             raise ValueError("Input files changed during extraction")
+        yield cohort, ref, edges, scaler, blocks, hashes
+    finally:
+        close(cohort)
+
+
+def run(manifest, reference_path, patches, dest, fusion="joint"):
+    if fusion not in ("joint", "late_equal"):
+        raise ValueError("Unexpected fusion setting")
+    with input_blocks(manifest, reference_path, patches) as data:
+        cohort, ref, edges, scaler, blocks, hashes = data
         y = {k: discretize_labels(t, edges) for k, (t, _) in ref.items()}
-        model = fit_readout(blocks["train"], *ref["train"], y["train"], DIRECT)
+        if fusion == "joint":
+            model = fit_readout(blocks["train"], *ref["train"], y["train"], DIRECT)
+        else:
+            model = fit_equal_late(blocks["train"], *ref["train"], y["train"])
         z = model.predict(blocks["val"])
         val, _ = metrics(z, *ref["val"], y["val"])
         train, _ = metrics(model.predict(blocks["train"]), *ref["train"], y["train"])
@@ -82,6 +98,7 @@ def run(manifest, reference_path, patches, dest):
         np.savez(
             ck,
             intercept=model.intercept,
+            fusion=fusion,
             edges=edges,
             patches=patches,
             rna_mean=scaler["rna_mean"].numpy(),
@@ -105,7 +122,9 @@ def run(manifest, reference_path, patches, dest):
             patch_budget=patches,
             input_sha256=hashes,
             checkpoint_sha256=digest(ck),
-            block_weights=DIRECT,
+            fusion=fusion,
+            block_weights=DIRECT if fusion == "joint" else MODALITIES,
+            log_risk_weights=None if fusion == "joint" else {"rna": 0.5, "wsi": 0.5},
             validation=val,
             train=train,
             train_patients=len(y["train"]),
@@ -114,8 +133,6 @@ def run(manifest, reference_path, patches, dest):
         )
         (dest / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
         print(report, flush=True)
-    finally:
-        close(cohort)
 
 
 if __name__ == "__main__":
@@ -123,10 +140,11 @@ if __name__ == "__main__":
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--survival-reference", type=Path, required=True)
     parser.add_argument("--patches", type=int, default=4096)
+    parser.add_argument("--fusion", choices=("joint", "late_equal"), default="joint")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     if args.patches < 1 or args.out.exists():
         parser.error("Use a positive patch count and a new output directory")
     torch.set_num_threads(2)
     with threadpool_limits(limits=1):
-        run(args.manifest, args.survival_reference, args.patches, args.out)
+        run(args.manifest, args.survival_reference, args.patches, args.out, args.fusion)

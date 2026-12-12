@@ -99,7 +99,8 @@ def test_fivefold_queue_protocol(tmp_path):
         jobs(tmp_path, "uni", None)
 
 
-def test_direct_fit_reload_padding_and_rejection(tmp_path):
+@pytest.mark.parametrize("fusion", ["joint", "late_equal"])
+def test_direct_fit_reload_padding_and_rejection(tmp_path, fusion):
     import torch
     import json
     from scripts.train_direct_cox import run, predict_saved
@@ -120,8 +121,9 @@ def test_direct_fit_reload_padding_and_rejection(tmp_path):
     m.write_text("\n".join(rows))
     r.write_text("\n".join(ref))
     dest = tmp_path / "out"
-    run(m, r, 10, dest)
-    assert json.loads((dest / "report.json").read_text())["val_patients"] == 6
+    run(m, r, 10, dest, fusion=fusion)
+    report = json.loads((dest / "report.json").read_text())
+    assert report["val_patients"] == 6 and report["fusion"] == fusion
     logits = predict_saved(dest / "direct_cox.npz", z[None], x.mean(0)[None], x.std(0)[None])
     import csv
 

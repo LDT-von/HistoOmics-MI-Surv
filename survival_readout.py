@@ -8,6 +8,7 @@ from scipy.special import expit, logsumexp
 
 CLS = ("fusion", "wsi_cls", "rna_cls", "synergy")
 DIRECT = {"rna": 0.5, "mean": 0.25, "std": 0.25}
+MODALITIES = {"wsi": {"mean": 0.5, "std": 0.5}, "rna": {"rna": 1.0}}
 FOUR = {key: 0.25 for key in CLS}
 COMBINED = {**{key: w * 2 / 3 for key, w in DIRECT.items()}, **{key: w / 3 for key, w in FOUR.items()}}
 RIDGE = 0.03
@@ -20,10 +21,20 @@ def feature_blocks(four, rna, mean, std):
     return dict(zip(CLS, np.split(four, 4, axis=1)), rna=np.clip(rna, -5.0, 5.0), mean=mean, std=std)
 
 
-def _cox_risk_sets(time, event):
+def _cox_risk_sets(time, event, strata=None):
     # Unique event times, all subjects observed through that time including tied censorings.
-    ticks, counts = np.unique(time[event == 1], return_counts=True)
-    mask = np.where(time[None, :] >= ticks[:, None], 0.0, -np.inf)
+    if strata is None:
+        ticks, counts = np.unique(time[event == 1], return_counts=True)
+        at_risk = time[None, :] >= ticks[:, None]
+    else:
+        strata = np.asarray(strata)
+        if strata.shape != time.shape or (strata.dtype.kind in "fc" and not np.isfinite(strata).all()):
+            raise ValueError("Expected one valid stratum per training patient")
+        # Ties are shared only within one stratum. One row per event, including repeated rows.
+        observed = event == 1
+        counts = np.ones(int(observed.sum()), dtype=float)
+        at_risk = (time[None, :] >= time[observed, None]) & (strata[None, :] == strata[observed, None])
+    mask = np.where(at_risk, 0.0, -np.inf)
 
     def loss(risk):
         scores = mask + risk[None, :]
@@ -68,11 +79,13 @@ class Readout:
         )
 
 
-def fit_readout(blocks, time, event, labels, weights, *, objective="cox", ridge=RIDGE):
+def fit_readout(blocks, time, event, labels, weights, *, objective="cox", ridge=RIDGE, strata=None):
     """Fit a linear readout. Coefficients are returned in the original block units.
 
     Use a common risk score for Cox or shared-slope logistic hazards, or four
     independent slopes for the discrete control. The latter two use alpha=.5.
+    Optional strata restrict Cox comparisons at fit time. The held-out log-risk
+    uses a common slope and pooled training intercepts, without test-site labels.
     """
     t, e, labels = (np.asarray(a, dtype=np.float64) for a in (time, event, labels))
     if (
@@ -101,7 +114,9 @@ def fit_readout(blocks, time, event, labels, weights, *, objective="cox", ridge=
         parts.append(x * scales[k])
     design = np.ascontiguousarray(np.concatenate(parts, axis=1))
     y, weight = _weighted_targets(labels, e)
-    cox = _cox_risk_sets(t, e)
+    if strata is not None and objective != "cox":
+        raise ValueError("Stratification is available only for the Cox objective")
+    cox = _cox_risk_sets(t, e, strata)
     width = 4 if objective == "discrete" else 1
     size = design.shape[1] * width
     init = np.zeros(size)
@@ -132,3 +147,20 @@ def fit_readout(blocks, time, event, labels, weights, *, objective="cox", ridge=
     intercept = _offsets((design @ beta)[:, 0], y, weight) if objective == "cox" else result.x[size:]
     pieces = np.split(beta, np.cumsum([x.shape[1] for x in parts])[:-1])
     return Readout(centers, {k: b * scales[k] for k, b in zip(weights, pieces)}, intercept)
+
+
+def fit_equal_late(blocks, time, event, labels, *, ridge=RIDGE):
+    """Fit two Cox models, average their log risks and refit the four training biases.
+
+    The disjoint inputs allow this predictor to use the same checkpoint format as
+    the joint Cox model. Never average independent bin intercepts or hazard logits.
+    """
+    centers, coefficients = {}, {}
+    for weights in MODALITIES.values():
+        branch = fit_readout(blocks, time, event, labels, weights, ridge=ridge)
+        centers.update(branch.centers)
+        coefficients.update({k: 0.5 * v for k, v in branch.coefficients.items()})
+    model = Readout(centers, coefficients, np.zeros(4))
+    target = _weighted_targets(np.asarray(labels), np.asarray(event))
+    model.intercept = _offsets(model.predict(blocks)[:, 0], *target)
+    return model

@@ -18,7 +18,7 @@ from scripts.compare_survival_readouts import metrics
 from scripts.paired_c_bootstrap import paired_interval
 from cancer_parity import dct_bin_edges, discretize_labels, select_patch_rows
 from cancer_rna import fit_rna_scaler, transform_rna
-from survival_readout import fit_readout, DIRECT
+from survival_readout import fit_equal_late, fit_readout, DIRECT
 
 
 def pool(manifest, cache):
@@ -78,13 +78,18 @@ def main():
                     DIRECT,
                 ),
                 "direct_4096": (mean, std, DIRECT),
+                "late_equal_4096": (mean, std, None),
                 "wsi_4096": (mean, std, {"mean": 0.5, "std": 0.5}),
                 "rna": (mean, std, {"rna": 1.0}),
             }
             fold, risks = {}, {}
             for arm, (m, s, w) in choices.items():
                 blocks = dict(mean=m, std=s, rna=rna)
-                head = fit_readout({k: x[t] for k, x in blocks.items()}, times[t], events[t], y[t], w)
+                train = {k: x[t] for k, x in blocks.items()}
+                if w is None:
+                    head = fit_equal_late(train, times[t], events[t], y[t])
+                else:
+                    head = fit_readout(train, times[t], events[t], y[t], w)
                 z = head.predict({k: x[v] for k, x in blocks.items()})
                 fold[arm], risks[arm] = metrics(z, times[v], events[v], y[v])
             out["folds"].append(fold)
@@ -100,7 +105,7 @@ def main():
                     for r in preds
                 ]
             )
-            for k in ("direct_256", "wsi_4096", "rna")
+            for k in ("direct_256", "wsi_4096", "rna", "late_equal_4096")
         }
     print(out["macro"])
     with args.out.open("x") as f:
