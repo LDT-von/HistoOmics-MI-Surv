@@ -1,0 +1,1553 @@
+{
+  "n_patients": 379,
+  "n_sites": 33,
+  "n_events": 127,
+  "seeds": [
+    13,
+    29
+  ],
+  "bag_histogram": {
+    "1": 1,
+    "3": 1,
+    "5": 1,
+    "6": 2,
+    "7": 3,
+    "8": 4,
+    "9": 1,
+    "10": 2,
+    "12": 2,
+    "15": 1,
+    "16": 361
+  },
+  "bootstrap_repeats": 2000,
+  "original": {
+    "neutral_joint_minus_first_joint": {
+      "summary": {
+        "within": {
+          "pairs": 432,
+          "valid_folds": 5,
+          "contribution": -0.00022018708593529282,
+          "baseline": 0.652427365707312,
+          "candidate": 0.6519105262736291,
+          "delta": -0.0005168394336827295
+        },
+        "across": {
+          "pairs": 5230,
+          "valid_folds": 5,
+          "contribution": -0.0013917483578350849,
+          "baseline": 0.6900112352038048,
+          "candidate": 0.6884872699045227,
+          "delta": -0.001523965299282096
+        }
+      },
+      "delete_one": {
+        "valid": 33,
+        "min": -0.0030155457245944345,
+        "max": 0.00010889135502476187,
+        "positive": 1,
+        "negative": 32
+      },
+      "folds": [
+        {
+          "within": {
+            "pairs": 77,
+            "baseline": 0.6363636363636364,
+            "candidate": 0.6363636363636364,
+            "delta": 0.0,
+            "contribution": 0.0
+          },
+          "across": {
+            "pairs": 1115,
+            "baseline": 0.7170403587443946,
+            "candidate": 0.7125560538116592,
+            "delta": -0.004484304932735426,
+            "contribution": -0.0041946308724832215
+          }
+        },
+        {
+          "within": {
+            "pairs": 92,
+            "baseline": 0.7554347826086957,
+            "candidate": 0.7717391304347826,
+            "delta": 0.016304347826086956,
+            "contribution": 0.0012690355329949238
+          },
+          "across": {
+            "pairs": 1090,
+            "baseline": 0.7536697247706422,
+            "candidate": 0.7472477064220183,
+            "delta": -0.006422018348623854,
+            "contribution": -0.005922165820642978
+          }
+        },
+        {
+          "within": {
+            "pairs": 127,
+            "baseline": 0.65748031496063,
+            "candidate": 0.6220472440944882,
+            "delta": -0.03543307086614173,
+            "contribution": -0.003602882305844676
+          },
+          "across": {
+            "pairs": 1122,
+            "baseline": 0.6666666666666666,
+            "candidate": 0.6644385026737968,
+            "delta": -0.0022281639928698753,
+            "contribution": -0.0020016012810248197
+          }
+        },
+        {
+          "within": {
+            "pairs": 57,
+            "baseline": 0.6052631578947368,
+            "candidate": 0.5964912280701754,
+            "delta": -0.008771929824561403,
+            "contribution": -0.000546448087431694
+          },
+          "across": {
+            "pairs": 858,
+            "baseline": 0.6136363636363636,
+            "candidate": 0.6177156177156177,
+            "delta": 0.004079254079254079,
+            "contribution": 0.003825136612021858
+          }
+        },
+        {
+          "within": {
+            "pairs": 79,
+            "baseline": 0.6075949367088608,
+            "candidate": 0.6329113924050633,
+            "delta": 0.02531645569620253,
+            "contribution": 0.0017793594306049821
+          },
+          "across": {
+            "pairs": 1045,
+            "baseline": 0.6990430622009569,
+            "candidate": 0.7004784688995215,
+            "delta": 0.0014354066985645933,
+            "contribution": 0.0013345195729537367
+          }
+        }
+      ]
+    },
+    "whole_joint_minus_neutral_joint": {
+      "summary": {
+        "within": {
+          "pairs": 432,
+          "valid_folds": 5,
+          "contribution": -0.00024402071993165,
+          "baseline": 0.6519105262736291,
+          "candidate": 0.6490370218253215,
+          "delta": -0.002873504448307598
+        },
+        "across": {
+          "pairs": 5230,
+          "valid_folds": 5,
+          "contribution": 0.0006812916477584848,
+          "baseline": 0.6884872699045227,
+          "candidate": 0.6892167740562596,
+          "delta": 0.0007295041517368636
+        }
+      },
+      "delete_one": {
+        "valid": 33,
+        "min": -0.0002277146802694248,
+        "max": 0.0008200769482720838,
+        "positive": 32,
+        "negative": 1
+      },
+      "folds": [
+        {
+          "within": {
+            "pairs": 77,
+            "baseline": 0.6363636363636364,
+            "candidate": 0.6298701298701299,
+            "delta": -0.006493506493506494,
+            "contribution": -0.00041946308724832214
+          },
+          "across": {
+            "pairs": 1115,
+            "baseline": 0.7125560538116592,
+            "candidate": 0.7152466367713004,
+            "delta": 0.0026905829596412557,
+            "contribution": 0.0025167785234899327
+          }
+        },
+        {
+          "within": {
+            "pairs": 92,
+            "baseline": 0.7717391304347826,
+            "candidate": 0.7717391304347826,
+            "delta": 0.0,
+            "contribution": 0.0
+          },
+          "across": {
+            "pairs": 1090,
+            "baseline": 0.7472477064220183,
+            "candidate": 0.7472477064220183,
+            "delta": 0.0,
+            "contribution": 0.0
+          }
+        },
+        {
+          "within": {
+            "pairs": 127,
+            "baseline": 0.6220472440944882,
+            "candidate": 0.6141732283464567,
+            "delta": -0.007874015748031496,
+            "contribution": -0.0008006405124099279
+          },
+          "across": {
+            "pairs": 1122,
+            "baseline": 0.6644385026737968,
+            "candidate": 0.6644385026737968,
+            "delta": 0.0,
+            "contribution": 0.0
+          }
+        },
+        {
+          "within": {
+            "pairs": 57,
+            "baseline": 0.5964912280701754,
+            "candidate": 0.5964912280701754,
+            "delta": 0.0,
+            "contribution": 0.0
+          },
+          "across": {
+            "pairs": 858,
+            "baseline": 0.6177156177156177,
+            "candidate": 0.6177156177156177,
+            "delta": 0.0,
+            "contribution": 0.0
+          }
+        },
+        {
+          "within": {
+            "pairs": 79,
+            "baseline": 0.6329113924050633,
+            "candidate": 0.6329113924050633,
+            "delta": 0.0,
+            "contribution": 0.0
+          },
+          "across": {
+            "pairs": 1045,
+            "baseline": 0.7004784688995215,
+            "candidate": 0.7014354066985646,
+            "delta": 0.0009569377990430622,
+            "contribution": 0.0008896797153024911
+          }
+        }
+      ]
+    },
+    "repeat_joint_minus_first_joint": {
+      "summary": {
+        "within": {
+          "pairs": 432,
+          "valid_folds": 5,
+          "contribution": 2.8515814828682182e-05,
+          "baseline": 0.652427365707312,
+          "candidate": 0.6536060948743833,
+          "delta": 0.0011787291670712994
+        },
+        "across": {
+          "pairs": 5230,
+          "valid_folds": 5,
+          "contribution": -5.516496645481127e-05,
+          "baseline": 0.6900112352038048,
+          "candidate": 0.6899498005768938,
+          "delta": -6.143462691099407e-05
+        }
+      },
+      "delete_one": {
+        "valid": 33,
+        "min": -0.0009777120833368148,
+        "max": 0.00031925876563412847,
+        "positive": 12,
+        "negative": 21
+      },
+      "folds": [
+        {
+          "within": {
+            "pairs": 77,
+            "baseline": 0.6363636363636364,
+            "candidate": 0.6428571428571429,
+            "delta": 0.006493506493506494,
+            "contribution": 0.00041946308724832214
+          },
+          "across": {
+            "pairs": 1115,
+            "baseline": 0.7170403587443946,
+            "candidate": 0.7183856502242153,
+            "delta": 0.0013452914798206279,
+            "contribution": 0.0012583892617449664
+          }
+        },
+        {
+          "within": {
+            "pairs": 92,
+            "baseline": 0.7554347826086957,
+            "candidate": 0.75,
+            "delta": -0.005434782608695652,
+            "contribution": -0.00042301184433164127
+          },
+          "across": {
+            "pairs": 1090,
+            "baseline": 0.7536697247706422,
+            "candidate": 0.7509174311926605,
+            "delta": -0.0027522935779816515,
+            "contribution": -0.0025380710659898475
+          }
+        },
+        {
+          "within": {
+            "pairs": 127,
+            "baseline": 0.65748031496063,
+            "candidate": 0.6535433070866141,
+            "delta": -0.003937007874015748,
+            "contribution": -0.00040032025620496394
+          },
+          "across": {
+            "pairs": 1122,
+            "baseline": 0.6666666666666666,
+            "candidate": 0.6675579322638147,
+            "delta": 0.00089126559714795,
+            "contribution": 0.0008006405124099279
+          }
+        },
+        {
+          "within": {
+            "pairs": 57,
+            "baseline": 0.6052631578947368,
+            "candidate": 0.6140350877192983,
+            "delta": 0.008771929824561403,
+            "contribution": 0.000546448087431694
+          },
+          "across": {
+            "pairs": 858,
+            "baseline": 0.6136363636363636,
+            "candidate": 0.6148018648018648,
+            "delta": 0.0011655011655011655,
+            "contribution": 0.001092896174863388
+          }
+        },
+        {
+          "within": {
+            "pairs": 79,
+            "baseline": 0.6075949367088608,
+            "candidate": 0.6075949367088608,
+            "delta": 0.0,
+            "contribution": 0.0
+          },
+          "across": {
+            "pairs": 1045,
+            "baseline": 0.6990430622009569,
+            "candidate": 0.6980861244019139,
+            "delta": -0.0009569377990430622,
+            "contribution": -0.0008896797153024911
+          }
+        }
+      ]
+    },
+    "whole_joint_minus_repeat_joint": {
+      "summary": {
+        "within": {
+          "pairs": 432,
+          "valid_folds": 5,
+          "contribution": -0.0004927236206956248,
+          "baseline": 0.6536060948743833,
+          "candidate": 0.6490370218253215,
+          "delta": -0.004569073049061628
+        },
+        "across": {
+          "pairs": 5230,
+          "valid_folds": 5,
+          "contribution": -0.0006552917436217887,
+          "baseline": 0.6899498005768938,
+          "candidate": 0.6892167740562596,
+          "delta": -0.0007330265206342387
+        }
+      },
+      "delete_one": {
+        "valid": 33,
+        "min": -0.002775690050554554,
+        "max": 0.0005220436674607988,
+        "positive": 2,
+        "negative": 31
+      },
+      "folds": [
+        {
+          "within": {
+            "pairs": 77,
+            "baseline": 0.6428571428571429,
+            "candidate": 0.6298701298701299,
+            "delta": -0.012987012987012988,
+            "contribution": -0.0008389261744966443
+          },
+          "across": {
+            "pairs": 1115,
+            "baseline": 0.7183856502242153,
+            "candidate": 0.7152466367713004,
+            "delta": -0.003139013452914798,
+            "contribution": -0.002936241610738255
+          }
+        },
+        {
+          "within": {
+            "pairs": 92,
+            "baseline": 0.75,
+            "candidate": 0.7717391304347826,
+            "delta": 0.021739130434782608,
+            "contribution": 0.001692047377326565
+          },
+          "across": {
+            "pairs": 1090,
+            "baseline": 0.7509174311926605,
+            "candidate": 0.7472477064220183,
+            "delta": -0.003669724770642202,
+            "contribution": -0.00338409475465313
+          }
+        },
+        {
+          "within": {
+            "pairs": 127,
+            "baseline": 0.6535433070866141,
+            "candidate": 0.6141732283464567,
+            "delta": -0.03937007874015748,
+            "contribution": -0.0040032025620496394
+          },
+          "across": {
+            "pairs": 1122,
+            "baseline": 0.6675579322638147,
+            "candidate": 0.6644385026737968,
+            "delta": -0.0031194295900178253,
+            "contribution": -0.0028022417934347476
+          }
+        },
+        {
+          "within": {
+            "pairs": 57,
+            "baseline": 0.6140350877192983,
+            "candidate": 0.5964912280701754,
+            "delta": -0.017543859649122806,
+            "contribution": -0.001092896174863388
+          },
+          "across": {
+            "pairs": 858,
+            "baseline": 0.6148018648018648,
+            "candidate": 0.6177156177156177,
+            "delta": 0.002913752913752914,
+            "contribution": 0.00273224043715847
+          }
+        },
+        {
+          "within": {
+            "pairs": 79,
+            "baseline": 0.6075949367088608,
+            "candidate": 0.6329113924050633,
+            "delta": 0.02531645569620253,
+            "contribution": 0.0017793594306049821
+          },
+          "across": {
+            "pairs": 1045,
+            "baseline": 0.6980861244019139,
+            "candidate": 0.7014354066985646,
+            "delta": 0.0033492822966507177,
+            "contribution": 0.003113879003558719
+          }
+        }
+      ]
+    },
+    "whole_joint_minus_first_joint": {
+      "summary": {
+        "within": {
+          "pairs": 432,
+          "valid_folds": 5,
+          "contribution": -0.0004642078058669427,
+          "baseline": 0.652427365707312,
+          "candidate": 0.6490370218253215,
+          "delta": -0.003390343881990327
+        },
+        "across": {
+          "pairs": 5230,
+          "valid_folds": 5,
+          "contribution": -0.0007104567100766001,
+          "baseline": 0.6900112352038048,
+          "candidate": 0.6892167740562596,
+          "delta": -0.0007944611475452331
+        }
+      },
+      "delete_one": {
+        "valid": 33,
+        "min": -0.0027385168925316513,
+        "max": 0.00038348863274361605,
+        "positive": 1,
+        "negative": 32
+      },
+      "folds": [
+        {
+          "within": {
+            "pairs": 77,
+            "baseline": 0.6363636363636364,
+            "candidate": 0.6298701298701299,
+            "delta": -0.006493506493506494,
+            "contribution": -0.00041946308724832214
+          },
+          "across": {
+            "pairs": 1115,
+            "baseline": 0.7170403587443946,
+            "candidate": 0.7152466367713004,
+            "delta": -0.0017937219730941704,
+            "contribution": -0.0016778523489932886
+          }
+        },
+        {
+          "within": {
+            "pairs": 92,
+            "baseline": 0.7554347826086957,
+            "candidate": 0.7717391304347826,
+            "delta": 0.016304347826086956,
+            "contribution": 0.0012690355329949238
+          },
+          "across": {
+            "pairs": 1090,
+            "baseline": 0.7536697247706422,
+            "candidate": 0.7472477064220183,
+            "delta": -0.006422018348623854,
+            "contribution": -0.005922165820642978
+          }
+        },
+        {
+          "within": {
+            "pairs": 127,
+            "baseline": 0.65748031496063,
+            "candidate": 0.6141732283464567,
+            "delta": -0.04330708661417323,
+            "contribution": -0.004403522818254604
+          },
+          "across": {
+            "pairs": 1122,
+            "baseline": 0.6666666666666666,
+            "candidate": 0.6644385026737968,
+            "delta": -0.0022281639928698753,
+            "contribution": -0.0020016012810248197
+          }
+        },
+        {
+          "within": {
+            "pairs": 57,
+            "baseline": 0.6052631578947368,
+            "candidate": 0.5964912280701754,
+            "delta": -0.008771929824561403,
+            "contribution": -0.000546448087431694
+          },
+          "across": {
+            "pairs": 858,
+            "baseline": 0.6136363636363636,
+            "candidate": 0.6177156177156177,
+            "delta": 0.004079254079254079,
+            "contribution": 0.003825136612021858
+          }
+        },
+        {
+          "within": {
+            "pairs": 79,
+            "baseline": 0.6075949367088608,
+            "candidate": 0.6329113924050633,
+            "delta": 0.02531645569620253,
+            "contribution": 0.0017793594306049821
+          },
+          "across": {
+            "pairs": 1045,
+            "baseline": 0.6990430622009569,
+            "candidate": 0.7014354066985646,
+            "delta": 0.0023923444976076554,
+            "contribution": 0.002224199288256228
+          }
+        }
+      ]
+    },
+    "large_neutral_minus_large_direct": {
+      "summary": {
+        "within": {
+          "pairs": 432,
+          "valid_folds": 5,
+          "contribution": 0.00128176265577531,
+          "baseline": 0.6405971875621231,
+          "candidate": 0.6589077861930879,
+          "delta": 0.018310598630964764
+        },
+        "across": {
+          "pairs": 5230,
+          "valid_folds": 5,
+          "contribution": 0.001475620318798479,
+          "baseline": 0.6867565475489196,
+          "candidate": 0.6883687888396096,
+          "delta": 0.0016122412906901216
+        }
+      },
+      "delete_one": {
+        "valid": 33,
+        "min": 0.0008776452281148376,
+        "max": 0.005664430155091384,
+        "positive": 33,
+        "negative": 0
+      },
+      "folds": [
+        {
+          "within": {
+            "pairs": 77,
+            "baseline": 0.6233766233766234,
+            "candidate": 0.6363636363636364,
+            "delta": 0.012987012987012988,
+            "contribution": 0.0008389261744966443
+          },
+          "across": {
+            "pairs": 1115,
+            "baseline": 0.7165919282511211,
+            "candidate": 0.7107623318385651,
+            "delta": -0.005829596412556054,
+            "contribution": -0.005453020134228188
+          }
+        },
+        {
+          "within": {
+            "pairs": 92,
+            "baseline": 0.7282608695652174,
+            "candidate": 0.7717391304347826,
+            "delta": 0.043478260869565216,
+            "contribution": 0.00338409475465313
+          },
+          "across": {
+            "pairs": 1090,
+            "baseline": 0.7385321100917431,
+            "candidate": 0.7477064220183486,
+            "delta": 0.009174311926605505,
+            "contribution": 0.008460236886632826
+          }
+        },
+        {
+          "within": {
+            "pairs": 127,
+            "baseline": 0.6141732283464567,
+            "candidate": 0.6141732283464567,
+            "delta": 0.0,
+            "contribution": 0.0
+          },
+          "across": {
+            "pairs": 1122,
+            "baseline": 0.660427807486631,
+            "candidate": 0.6631016042780749,
+            "delta": 0.00267379679144385,
+            "contribution": 0.0024019215372297837
+          }
+        },
+        {
+          "within": {
+            "pairs": 57,
+            "baseline": 0.5789473684210527,
+            "candidate": 0.6140350877192983,
+            "delta": 0.03508771929824561,
+            "contribution": 0.002185792349726776
+          },
+          "across": {
+            "pairs": 858,
+            "baseline": 0.6072261072261073,
+            "candidate": 0.615967365967366,
+            "delta": 0.008741258741258742,
+            "contribution": 0.00819672131147541
+          }
+        },
+        {
+          "within": {
+            "pairs": 79,
+            "baseline": 0.6582278481012658,
+            "candidate": 0.6582278481012658,
+            "delta": 0.0,
+            "contribution": 0.0
+          },
+          "across": {
+            "pairs": 1045,
+            "baseline": 0.7110047846889952,
+            "candidate": 0.7043062200956938,
+            "delta": -0.0066985645933014355,
+            "contribution": -0.006227758007117438
+          }
+        }
+      ]
+    },
+    "large_neutral_minus_large_late_equal": {
+      "summary": {
+        "within": {
+          "pairs": 432,
+          "valid_folds": 5,
+          "contribution": 0.00044439193003035653,
+          "baseline": 0.650960175699862,
+          "candidate": 0.6589077861930879,
+          "delta": 0.007947610493225978
+        },
+        "across": {
+          "pairs": 5230,
+          "valid_folds": 5,
+          "contribution": 0.0004965211317060075,
+          "baseline": 0.6878365497179096,
+          "candidate": 0.6883687888396096,
+          "delta": 0.000532239121699967
+        }
+      },
+      "delete_one": {
+        "valid": 33,
+        "min": -0.0031793637435974186,
+        "max": 0.007555966266518005,
+        "positive": 26,
+        "negative": 7
+      },
+      "folds": [
+        {
+          "within": {
+            "pairs": 77,
+            "baseline": 0.6623376623376623,
+            "candidate": 0.6363636363636364,
+            "delta": -0.025974025974025976,
+            "contribution": -0.0016778523489932886
+          },
+          "across": {
+            "pairs": 1115,
+            "baseline": 0.7165919282511211,
+            "candidate": 0.7107623318385651,
+            "delta": -0.005829596412556054,
+            "contribution": -0.005453020134228188
+          }
+        },
+        {
+          "within": {
+            "pairs": 92,
+            "baseline": 0.717391304347826,
+            "candidate": 0.7717391304347826,
+            "delta": 0.05434782608695652,
+            "contribution": 0.004230118443316413
+          },
+          "across": {
+            "pairs": 1090,
+            "baseline": 0.7229357798165138,
+            "candidate": 0.7477064220183486,
+            "delta": 0.024770642201834864,
+            "contribution": 0.02284263959390863
+          }
+        },
+        {
+          "within": {
+            "pairs": 127,
+            "baseline": 0.6456692913385826,
+            "candidate": 0.6141732283464567,
+            "delta": -0.031496062992125984,
+            "contribution": -0.0032025620496397116
+          },
+          "across": {
+            "pairs": 1122,
+            "baseline": 0.6720142602495544,
+            "candidate": 0.6631016042780749,
+            "delta": -0.008912655971479501,
+            "contribution": -0.008006405124099279
+          }
+        },
+        {
+          "within": {
+            "pairs": 57,
+            "baseline": 0.5964912280701754,
+            "candidate": 0.6140350877192983,
+            "delta": 0.017543859649122806,
+            "contribution": 0.001092896174863388
+          },
+          "across": {
+            "pairs": 858,
+            "baseline": 0.6223776223776224,
+            "candidate": 0.615967365967366,
+            "delta": -0.00641025641025641,
+            "contribution": -0.006010928961748634
+          }
+        },
+        {
+          "within": {
+            "pairs": 79,
+            "baseline": 0.6329113924050633,
+            "candidate": 0.6582278481012658,
+            "delta": 0.02531645569620253,
+            "contribution": 0.0017793594306049821
+          },
+          "across": {
+            "pairs": 1045,
+            "baseline": 0.7052631578947368,
+            "candidate": 0.7043062200956938,
+            "delta": -0.0009569377990430622,
+            "contribution": -0.0008896797153024911
+          }
+        }
+      ]
+    }
+  },
+  "disjoint": {
+    "neutral_joint_minus_first_joint": {
+      "summary": {
+        "within": {
+          "pairs": 2122,
+          "valid_folds": 5,
+          "contribution": 0.001172859441503132,
+          "baseline": 0.6334310614548999,
+          "candidate": 0.6395141178287619,
+          "delta": 0.006083056373862134
+        },
+        "across": {
+          "pairs": 3620,
+          "valid_folds": 5,
+          "contribution": 0.008606607907315175,
+          "baseline": 0.6537442940221835,
+          "candidate": 0.6655921257654438,
+          "delta": 0.011847831743260354
+        }
+      },
+      "delete_one": {
+        "valid": 33,
+        "min": 0.0074864446241409074,
+        "max": 0.012075185207237132,
+        "positive": 33,
+        "negative": 0
+      },
+      "folds": [
+        {
+          "within": {
+            "pairs": 812,
+            "baseline": 0.5387931034482759,
+            "candidate": 0.5301724137931034,
+            "delta": -0.008620689655172414,
+            "contribution": -0.004605263157894736
+          },
+          "across": {
+            "pairs": 708,
+            "baseline": 0.635593220338983,
+            "candidate": 0.6334745762711864,
+            "delta": -0.00211864406779661,
+            "contribution": -0.000986842105263158
+          }
+        },
+        {
+          "within": {
+            "pairs": 503,
+            "baseline": 0.7306163021868787,
+            "candidate": 0.7335984095427436,
+            "delta": 0.002982107355864811,
+            "contribution": 0.0013761467889908258
+          },
+          "across": {
+            "pairs": 587,
+            "baseline": 0.6115843270868825,
+            "candidate": 0.6243611584327087,
+            "delta": 0.012776831345826235,
+            "contribution": 0.006880733944954129
+          }
+        },
+        {
+          "within": {
+            "pairs": 280,
+            "baseline": 0.5982142857142857,
+            "candidate": 0.6160714285714286,
+            "delta": 0.017857142857142856,
+            "contribution": 0.005246589716684155
+          },
+          "across": {
+            "pairs": 673,
+            "baseline": 0.6753343239227341,
+            "candidate": 0.6894502228826151,
+            "delta": 0.01411589895988113,
+            "contribution": 0.009968520461699895
+          }
+        },
+        {
+          "within": {
+            "pairs": 427,
+            "baseline": 0.5995316159250585,
+            "candidate": 0.607728337236534,
+            "delta": 0.00819672131147541,
+            "contribution": 0.0022595222724338285
+          },
+          "across": {
+            "pairs": 1122,
+            "baseline": 0.6131907308377896,
+            "candidate": 0.6287878787878788,
+            "delta": 0.015597147950089126,
+            "contribution": 0.011297611362169141
+          }
+        },
+        {
+          "within": {
+            "pairs": 100,
+            "baseline": 0.7,
+            "candidate": 0.71,
+            "delta": 0.01,
+            "contribution": 0.0015873015873015873
+          },
+          "across": {
+            "pairs": 530,
+            "baseline": 0.7330188679245283,
+            "candidate": 0.7518867924528302,
+            "delta": 0.018867924528301886,
+            "contribution": 0.015873015873015872
+          }
+        }
+      ]
+    },
+    "whole_joint_minus_neutral_joint": {
+      "summary": {
+        "within": {
+          "pairs": 2122,
+          "valid_folds": 5,
+          "contribution": -0.0001454611298889425,
+          "baseline": 0.6395141178287619,
+          "candidate": 0.6392959685960792,
+          "delta": -0.00021814923268272148
+        },
+        "across": {
+          "pairs": 3620,
+          "valid_folds": 5,
+          "contribution": -3.592697339679495e-06,
+          "baseline": 0.6655921257654438,
+          "candidate": 0.6659608900969871,
+          "delta": 0.0003687643315433148
+        }
+      },
+      "delete_one": {
+        "valid": 33,
+        "min": -0.0013485101642996382,
+        "max": 0.0003271366489618542,
+        "positive": 6,
+        "negative": 27
+      },
+      "folds": [
+        {
+          "within": {
+            "pairs": 812,
+            "baseline": 0.5301724137931034,
+            "candidate": 0.5270935960591133,
+            "delta": -0.003078817733990148,
+            "contribution": -0.001644736842105263
+          },
+          "across": {
+            "pairs": 708,
+            "baseline": 0.6334745762711864,
+            "candidate": 0.635593220338983,
+            "delta": 0.00211864406779661,
+            "contribution": 0.000986842105263158
+          }
+        },
+        {
+          "within": {
+            "pairs": 503,
+            "baseline": 0.7335984095427436,
+            "candidate": 0.73558648111332,
+            "delta": 0.0019880715705765406,
+            "contribution": 0.0009174311926605505
+          },
+          "across": {
+            "pairs": 587,
+            "baseline": 0.6243611584327087,
+            "candidate": 0.626916524701874,
+            "delta": 0.002555366269165247,
+            "contribution": 0.0013761467889908258
+          }
+        },
+        {
+          "within": {
+            "pairs": 280,
+            "baseline": 0.6160714285714286,
+            "candidate": 0.6160714285714286,
+            "delta": 0.0,
+            "contribution": 0.0
+          },
+          "across": {
+            "pairs": 673,
+            "baseline": 0.6894502228826151,
+            "candidate": 0.6894502228826151,
+            "delta": 0.0,
+            "contribution": 0.0
+          }
+        },
+        {
+          "within": {
+            "pairs": 427,
+            "baseline": 0.607728337236534,
+            "candidate": 0.607728337236534,
+            "delta": 0.0,
+            "contribution": 0.0
+          },
+          "across": {
+            "pairs": 1122,
+            "baseline": 0.6287878787878788,
+            "candidate": 0.6287878787878788,
+            "delta": 0.0,
+            "contribution": 0.0
+          }
+        },
+        {
+          "within": {
+            "pairs": 100,
+            "baseline": 0.71,
+            "candidate": 0.71,
+            "delta": 0.0,
+            "contribution": 0.0
+          },
+          "across": {
+            "pairs": 530,
+            "baseline": 0.7518867924528302,
+            "candidate": 0.7490566037735849,
+            "delta": -0.002830188679245283,
+            "contribution": -0.002380952380952381
+          }
+        }
+      ]
+    },
+    "repeat_joint_minus_first_joint": {
+      "summary": {
+        "within": {
+          "pairs": 2122,
+          "valid_folds": 5,
+          "contribution": 0.00016810255864029136,
+          "baseline": 0.6334310614548999,
+          "candidate": 0.6343953801217568,
+          "delta": 0.0009643186668569701
+        },
+        "across": {
+          "pairs": 3620,
+          "valid_folds": 5,
+          "contribution": 0.0006467101986927326,
+          "baseline": 0.6537442940221835,
+          "candidate": 0.6547728026020123,
+          "delta": 0.0010285085798287983
+        }
+      },
+      "delete_one": {
+        "valid": 33,
+        "min": 0.0003345391902427365,
+        "max": 0.0011870560499302987,
+        "positive": 33,
+        "negative": 0
+      },
+      "folds": [
+        {
+          "within": {
+            "pairs": 812,
+            "baseline": 0.5387931034482759,
+            "candidate": 0.5350985221674877,
+            "delta": -0.003694581280788177,
+            "contribution": -0.001973684210526316
+          },
+          "across": {
+            "pairs": 708,
+            "baseline": 0.635593220338983,
+            "candidate": 0.6377118644067796,
+            "delta": 0.00211864406779661,
+            "contribution": 0.000986842105263158
+          }
+        },
+        {
+          "within": {
+            "pairs": 503,
+            "baseline": 0.7306163021868787,
+            "candidate": 0.7326043737574552,
+            "delta": 0.0019880715705765406,
+            "contribution": 0.0009174311926605505
+          },
+          "across": {
+            "pairs": 587,
+            "baseline": 0.6115843270868825,
+            "candidate": 0.6115843270868825,
+            "delta": 0.0,
+            "contribution": 0.0
+          }
+        },
+        {
+          "within": {
+            "pairs": 280,
+            "baseline": 0.5982142857142857,
+            "candidate": 0.6035714285714285,
+            "delta": 0.005357142857142857,
+            "contribution": 0.0015739769150052466
+          },
+          "across": {
+            "pairs": 673,
+            "baseline": 0.6753343239227341,
+            "candidate": 0.6783060921248143,
+            "delta": 0.0029717682020802376,
+            "contribution": 0.002098635886673662
+          }
+        },
+        {
+          "within": {
+            "pairs": 427,
+            "baseline": 0.5995316159250585,
+            "candidate": 0.6007025761124122,
+            "delta": 0.00117096018735363,
+            "contribution": 0.00032278889606197545
+          },
+          "across": {
+            "pairs": 1122,
+            "baseline": 0.6131907308377896,
+            "candidate": 0.6122994652406417,
+            "delta": -0.00089126559714795,
+            "contribution": -0.0006455777921239509
+          }
+        },
+        {
+          "within": {
+            "pairs": 100,
+            "baseline": 0.7,
+            "candidate": 0.7,
+            "delta": 0.0,
+            "contribution": 0.0
+          },
+          "across": {
+            "pairs": 530,
+            "baseline": 0.7330188679245283,
+            "candidate": 0.7339622641509433,
+            "delta": 0.0009433962264150943,
+            "contribution": 0.0007936507936507937
+          }
+        }
+      ]
+    },
+    "whole_joint_minus_repeat_joint": {
+      "summary": {
+        "within": {
+          "pairs": 2122,
+          "valid_folds": 5,
+          "contribution": 0.000859295752973898,
+          "baseline": 0.6343953801217568,
+          "candidate": 0.6392959685960792,
+          "delta": 0.0049005884743224416
+        },
+        "across": {
+          "pairs": 3620,
+          "valid_folds": 5,
+          "contribution": 0.007956305011282763,
+          "baseline": 0.6547728026020123,
+          "candidate": 0.6659608900969871,
+          "delta": 0.01118808749497487
+        }
+      },
+      "delete_one": {
+        "valid": 33,
+        "min": 0.006917690521022678,
+        "max": 0.011103152440875863,
+        "positive": 33,
+        "negative": 0
+      },
+      "folds": [
+        {
+          "within": {
+            "pairs": 812,
+            "baseline": 0.5350985221674877,
+            "candidate": 0.5270935960591133,
+            "delta": -0.008004926108374385,
+            "contribution": -0.0042763157894736845
+          },
+          "across": {
+            "pairs": 708,
+            "baseline": 0.6377118644067796,
+            "candidate": 0.635593220338983,
+            "delta": -0.00211864406779661,
+            "contribution": -0.000986842105263158
+          }
+        },
+        {
+          "within": {
+            "pairs": 503,
+            "baseline": 0.7326043737574552,
+            "candidate": 0.73558648111332,
+            "delta": 0.002982107355864811,
+            "contribution": 0.0013761467889908258
+          },
+          "across": {
+            "pairs": 587,
+            "baseline": 0.6115843270868825,
+            "candidate": 0.626916524701874,
+            "delta": 0.015332197614991482,
+            "contribution": 0.008256880733944955
+          }
+        },
+        {
+          "within": {
+            "pairs": 280,
+            "baseline": 0.6035714285714285,
+            "candidate": 0.6160714285714286,
+            "delta": 0.0125,
+            "contribution": 0.0036726128016789086
+          },
+          "across": {
+            "pairs": 673,
+            "baseline": 0.6783060921248143,
+            "candidate": 0.6894502228826151,
+            "delta": 0.011144130757800892,
+            "contribution": 0.007869884575026232
+          }
+        },
+        {
+          "within": {
+            "pairs": 427,
+            "baseline": 0.6007025761124122,
+            "candidate": 0.607728337236534,
+            "delta": 0.00702576112412178,
+            "contribution": 0.001936733376371853
+          },
+          "across": {
+            "pairs": 1122,
+            "baseline": 0.6122994652406417,
+            "candidate": 0.6287878787878788,
+            "delta": 0.016488413547237075,
+            "contribution": 0.011943189154293092
+          }
+        },
+        {
+          "within": {
+            "pairs": 100,
+            "baseline": 0.7,
+            "candidate": 0.71,
+            "delta": 0.01,
+            "contribution": 0.0015873015873015873
+          },
+          "across": {
+            "pairs": 530,
+            "baseline": 0.7339622641509433,
+            "candidate": 0.7490566037735849,
+            "delta": 0.01509433962264151,
+            "contribution": 0.012698412698412698
+          }
+        }
+      ]
+    },
+    "whole_joint_minus_first_joint": {
+      "summary": {
+        "within": {
+          "pairs": 2122,
+          "valid_folds": 5,
+          "contribution": 0.0010273983116141894,
+          "baseline": 0.6334310614548999,
+          "candidate": 0.6392959685960792,
+          "delta": 0.005864907141179413
+        },
+        "across": {
+          "pairs": 3620,
+          "valid_folds": 5,
+          "contribution": 0.008603015209975497,
+          "baseline": 0.6537442940221835,
+          "candidate": 0.6659608900969871,
+          "delta": 0.012216596074803668
+        }
+      },
+      "delete_one": {
+        "valid": 33,
+        "min": 0.007813581273102761,
+        "max": 0.011437691631118598,
+        "positive": 33,
+        "negative": 0
+      },
+      "folds": [
+        {
+          "within": {
+            "pairs": 812,
+            "baseline": 0.5387931034482759,
+            "candidate": 0.5270935960591133,
+            "delta": -0.011699507389162561,
+            "contribution": -0.00625
+          },
+          "across": {
+            "pairs": 708,
+            "baseline": 0.635593220338983,
+            "candidate": 0.635593220338983,
+            "delta": 0.0,
+            "contribution": 0.0
+          }
+        },
+        {
+          "within": {
+            "pairs": 503,
+            "baseline": 0.7306163021868787,
+            "candidate": 0.73558648111332,
+            "delta": 0.004970178926441352,
+            "contribution": 0.0022935779816513763
+          },
+          "across": {
+            "pairs": 587,
+            "baseline": 0.6115843270868825,
+            "candidate": 0.626916524701874,
+            "delta": 0.015332197614991482,
+            "contribution": 0.008256880733944955
+          }
+        },
+        {
+          "within": {
+            "pairs": 280,
+            "baseline": 0.5982142857142857,
+            "candidate": 0.6160714285714286,
+            "delta": 0.017857142857142856,
+            "contribution": 0.005246589716684155
+          },
+          "across": {
+            "pairs": 673,
+            "baseline": 0.6753343239227341,
+            "candidate": 0.6894502228826151,
+            "delta": 0.01411589895988113,
+            "contribution": 0.009968520461699895
+          }
+        },
+        {
+          "within": {
+            "pairs": 427,
+            "baseline": 0.5995316159250585,
+            "candidate": 0.607728337236534,
+            "delta": 0.00819672131147541,
+            "contribution": 0.0022595222724338285
+          },
+          "across": {
+            "pairs": 1122,
+            "baseline": 0.6131907308377896,
+            "candidate": 0.6287878787878788,
+            "delta": 0.015597147950089126,
+            "contribution": 0.011297611362169141
+          }
+        },
+        {
+          "within": {
+            "pairs": 100,
+            "baseline": 0.7,
+            "candidate": 0.71,
+            "delta": 0.01,
+            "contribution": 0.0015873015873015873
+          },
+          "across": {
+            "pairs": 530,
+            "baseline": 0.7330188679245283,
+            "candidate": 0.7490566037735849,
+            "delta": 0.016037735849056604,
+            "contribution": 0.013492063492063493
+          }
+        }
+      ]
+    },
+    "large_neutral_minus_large_direct": {
+      "summary": {
+        "within": {
+          "pairs": 2122,
+          "valid_folds": 5,
+          "contribution": -0.0006083702202358094,
+          "baseline": 0.6392153359420317,
+          "candidate": 0.6385731779877146,
+          "delta": -0.000642157954317221
+        },
+        "across": {
+          "pairs": 3620,
+          "valid_folds": 5,
+          "contribution": 0.009518860426534704,
+          "baseline": 0.6539231721694554,
+          "candidate": 0.6659661545894509,
+          "delta": 0.012042982419995301
+        }
+      },
+      "delete_one": {
+        "valid": 33,
+        "min": 0.004635053412876488,
+        "max": 0.016430028092809256,
+        "positive": 33,
+        "negative": 0
+      },
+      "folds": [
+        {
+          "within": {
+            "pairs": 812,
+            "baseline": 0.5443349753694581,
+            "candidate": 0.5301724137931034,
+            "delta": -0.01416256157635468,
+            "contribution": -0.007565789473684211
+          },
+          "across": {
+            "pairs": 708,
+            "baseline": 0.6483050847457628,
+            "candidate": 0.634180790960452,
+            "delta": -0.014124293785310734,
+            "contribution": -0.006578947368421052
+          }
+        },
+        {
+          "within": {
+            "pairs": 503,
+            "baseline": 0.7296222664015904,
+            "candidate": 0.731610337972167,
+            "delta": 0.0019880715705765406,
+            "contribution": 0.0009174311926605505
+          },
+          "across": {
+            "pairs": 587,
+            "baseline": 0.6047700170357752,
+            "candidate": 0.6226575809199318,
+            "delta": 0.01788756388415673,
+            "contribution": 0.00963302752293578
+          }
+        },
+        {
+          "within": {
+            "pairs": 280,
+            "baseline": 0.5821428571428572,
+            "candidate": 0.6125,
+            "delta": 0.030357142857142857,
+            "contribution": 0.008919202518363064
+          },
+          "across": {
+            "pairs": 673,
+            "baseline": 0.6686478454680534,
+            "candidate": 0.6924219910846954,
+            "delta": 0.0237741456166419,
+            "contribution": 0.016789087093389297
+          }
+        },
+        {
+          "within": {
+            "pairs": 427,
+            "baseline": 0.629976580796253,
+            "candidate": 0.6135831381733021,
+            "delta": -0.01639344262295082,
+            "contribution": -0.004519044544867657
+          },
+          "across": {
+            "pairs": 1122,
+            "baseline": 0.6327985739750446,
+            "candidate": 0.6305704099821747,
+            "delta": -0.0022281639928698753,
+            "contribution": -0.0016139444803098773
+          }
+        },
+        {
+          "within": {
+            "pairs": 100,
+            "baseline": 0.71,
+            "candidate": 0.705,
+            "delta": -0.005,
+            "contribution": -0.0007936507936507937
+          },
+          "across": {
+            "pairs": 530,
+            "baseline": 0.7150943396226415,
+            "candidate": 0.75,
+            "delta": 0.03490566037735849,
+            "contribution": 0.029365079365079365
+          }
+        }
+      ]
+    },
+    "large_neutral_minus_large_late_equal": {
+      "summary": {
+        "within": {
+          "pairs": 2122,
+          "valid_folds": 5,
+          "contribution": -0.0040819487803876635,
+          "baseline": 0.6463553582807442,
+          "candidate": 0.6385731779877146,
+          "delta": -0.007782180293029838
+        },
+        "across": {
+          "pairs": 3620,
+          "valid_folds": 5,
+          "contribution": 0.0030452883331304873,
+          "baseline": 0.6618699532920189,
+          "candidate": 0.6659661545894509,
+          "delta": 0.004096201297431849
+        }
+      },
+      "delete_one": {
+        "valid": 33,
+        "min": -0.004812043869881844,
+        "max": 0.009982707544587879,
+        "positive": 6,
+        "negative": 27
+      },
+      "folds": [
+        {
+          "within": {
+            "pairs": 812,
+            "baseline": 0.5615763546798029,
+            "candidate": 0.5301724137931034,
+            "delta": -0.03140394088669951,
+            "contribution": -0.016776315789473684
+          },
+          "across": {
+            "pairs": 708,
+            "baseline": 0.655367231638418,
+            "candidate": 0.634180790960452,
+            "delta": -0.0211864406779661,
+            "contribution": -0.009868421052631578
+          }
+        },
+        {
+          "within": {
+            "pairs": 503,
+            "baseline": 0.7534791252485089,
+            "candidate": 0.731610337972167,
+            "delta": -0.02186878727634195,
+            "contribution": -0.010091743119266056
+          },
+          "across": {
+            "pairs": 587,
+            "baseline": 0.6030664395229983,
+            "candidate": 0.6226575809199318,
+            "delta": 0.019591141396933562,
+            "contribution": 0.01055045871559633
+          }
+        },
+        {
+          "within": {
+            "pairs": 280,
+            "baseline": 0.5714285714285714,
+            "candidate": 0.6125,
+            "delta": 0.04107142857142857,
+            "contribution": 0.012067156348373556
+          },
+          "across": {
+            "pairs": 673,
+            "baseline": 0.6552748885586924,
+            "candidate": 0.6924219910846954,
+            "delta": 0.03714710252600297,
+            "contribution": 0.026232948583420776
+          }
+        },
+        {
+          "within": {
+            "pairs": 427,
+            "baseline": 0.6252927400468384,
+            "candidate": 0.6135831381733021,
+            "delta": -0.0117096018735363,
+            "contribution": -0.0032278889606197547
+          },
+          "across": {
+            "pairs": 1122,
+            "baseline": 0.6390374331550802,
+            "candidate": 0.6305704099821747,
+            "delta": -0.008467023172905526,
+            "contribution": -0.006132989025177534
+          }
+        },
+        {
+          "within": {
+            "pairs": 100,
+            "baseline": 0.72,
+            "candidate": 0.705,
+            "delta": -0.015,
+            "contribution": -0.002380952380952381
+          },
+          "across": {
+            "pairs": 530,
+            "baseline": 0.7566037735849057,
+            "candidate": 0.75,
+            "delta": -0.006603773584905661,
+            "contribution": -0.005555555555555556
+          }
+        }
+      ]
+    }
+  }
+}
