@@ -71,7 +71,11 @@ def main():
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--seed", type=int, default=3)
     p.add_argument("--archived-ssl", action="store_true")
+    p.add_argument("--geometry-weight", type=float, default=0.0)
+    p.add_argument("--prognosis-guided", action="store_true")
     args = p.parse_args()
+    if args.archived_ssl and (args.geometry_weight or args.prognosis_guided):
+        p.error("Archived encoders cannot be retrained with extra losses")
     args.out.mkdir(parents=True, exist_ok=False)
     torch.set_num_threads(3)
     torch.use_deterministic_algorithms(True)
@@ -122,8 +126,9 @@ def main():
                 )
                 saved = state["val_logits"]
             history = []
+            ssl = {}
         else:
-            saved, state, history, _, _, _ = miib.fit_miib(
+            saved, state, history, ssl, _, _ = miib.fit_miib(
                 plan,
                 train,
                 val_bags,
@@ -132,6 +137,8 @@ def main():
                 device,
                 lambda z, b: discrete_nll(z.double(), b["label"], b["censorship"].double(), alpha=0.5),
                 ssl_schedules=batches,
+                geometry_weight=args.geometry_weight,
+                prognosis_guided=args.prognosis_guided,
             )
         model = BatchedMIIB(**state["model_kwargs"]).to(device).eval().requires_grad_(False)
         model.load_state_dict(state["model_state"])
@@ -158,6 +165,12 @@ def main():
             seed=args.seed,
             ssl_epochs=10 if args.archived_ssl else 20,
             history=history,
+            ssl=ssl,
+            geometry_weight=args.geometry_weight,
+            prognosis_guided=args.prognosis_guided,
+            train_logits=torch.nn.functional.linear(
+                feats[: len(t)], probe["weight"].cpu(), probe["bias"].cpu()
+            ),
             indices=ix,
             model_state=model.cpu().state_dict(),
             model_kwargs=state["model_kwargs"],

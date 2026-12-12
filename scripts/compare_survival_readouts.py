@@ -111,6 +111,8 @@ def compare(cache, save_dir=None):
         val_size=len(t) - n,
         val_events=int(e[n:].sum()),
         ssl_epochs=cache["ssl_epochs"],
+        geometry_weight=cache.get("geometry_weight", 0.),
+        prognosis_guided=cache.get("prognosis_guided", False),
         seed=cache["seed"],
         train_geometry=geometry(train),
         scores=scores,
@@ -176,7 +178,8 @@ def main():
             records.append(record)
             predictions.append(risks)
             print(fold, {k: round(v["c"], 4) for k, v in record["scores"].items()}, flush=True)
-        if len(seen) != 379 or len({(r["seed"], r["ssl_epochs"]) for r in records}) != 1:
+        settings = {(r["seed"], r["ssl_epochs"], r["geometry_weight"], r["prognosis_guided"]) for r in records}
+        if len(seen) != 379 or len(settings) != 1:
             raise ValueError("Incomplete or mixed experiment")
         summary = summarize(records, predictions)
     (args.out / "summary.json").write_text(json.dumps(summary, indent=2, allow_nan=False) + "\n")

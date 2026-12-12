@@ -1,0 +1,604 @@
+{
+  "before": {
+    "seed": 3,
+    "geometry_weight": 0.0,
+    "prognosis_guided": false
+  },
+  "after": {
+    "seed": 3,
+    "geometry_weight": 1.0,
+    "prognosis_guided": false
+  },
+  "macro": {
+    "direct": {
+      "c": 0.6840948017670866,
+      "nll": 0.8130184999978936,
+      "pairs": 1132.4,
+      "risk_sd": 0.2641981517848383,
+      "train_c": 0.8375259669379893
+    },
+    "old_geometry": {
+      "fusion_wsi_cka": 0.5209344328720467,
+      "fusion_rna_cka": 0.5238244031179333,
+      "fusion_synergy_cka": 0.5660838728441481,
+      "fusion_pc1_fraction": 0.8723445530804987,
+      "wsi_cls_pc1_fraction": 0.5899199760537861,
+      "rna_cls_pc1_fraction": 0.5589810979219778,
+      "synergy_pc1_fraction": 0.5835181499504302,
+      "fusion_effective_rank": 1.3216856632249023,
+      "wsi_cls_effective_rank": 2.4992876416850867,
+      "rna_cls_effective_rank": 2.6704656057228275,
+      "synergy_effective_rank": 2.3606877350657363
+    },
+    "old_original": {
+      "c": 0.5913852663507996,
+      "nll": 0.9901625633239746,
+      "pairs": 1132.4,
+      "risk_sd": 0.4287637734339649
+    },
+    "old_cox_four": {
+      "c": 0.5808348148153097,
+      "nll": 0.8328180049386422,
+      "pairs": 1132.4,
+      "risk_sd": 0.22293270642965995,
+      "train_c": 0.6580583117935236
+    },
+    "old_cox_combined": {
+      "c": 0.6691620037048847,
+      "nll": 0.8156191276499849,
+      "pairs": 1132.4,
+      "risk_sd": 0.25827417274036313,
+      "train_c": 0.8010526803302529
+    },
+    "old_discrete_four": {
+      "c": 0.5833931754530255,
+      "nll": 0.8379924460472834,
+      "pairs": 1132.4,
+      "risk_sd": 0.12280710370463746,
+      "train_c": 0.6077594066411752
+    },
+    "new_geometry": {
+      "fusion_wsi_cka": 0.8285974216272219,
+      "fusion_rna_cka": 0.667763488983337,
+      "fusion_synergy_cka": 0.7224581683498159,
+      "fusion_pc1_fraction": 0.1583086727957731,
+      "wsi_cls_pc1_fraction": 0.19241052455164764,
+      "rna_cls_pc1_fraction": 0.1434829234895318,
+      "synergy_pc1_fraction": 0.11592765015811546,
+      "fusion_effective_rank": 21.8190456605063,
+      "wsi_cls_effective_rank": 18.40133005892981,
+      "rna_cls_effective_rank": 21.814820894668703,
+      "synergy_effective_rank": 24.982151195150927
+    },
+    "new_original": {
+      "c": 0.6474967081303408,
+      "nll": 0.9121054530143737,
+      "pairs": 1132.4,
+      "risk_sd": 0.42489614818798566,
+      "train_c": 0.871966840330377
+    },
+    "new_cox_four": {
+      "c": 0.659938097956776,
+      "nll": 0.8207337152126923,
+      "pairs": 1132.4,
+      "risk_sd": 0.2611268224720278,
+      "train_c": 0.8038337161371996
+    },
+    "new_cox_combined": {
+      "c": 0.6792726347720095,
+      "nll": 0.8142640376986601,
+      "pairs": 1132.4,
+      "risk_sd": 0.25961568662225776,
+      "train_c": 0.8328593598950933
+    },
+    "new_discrete_four": {
+      "c": 0.6388641621671212,
+      "nll": 0.8359384296961695,
+      "pairs": 1132.4,
+      "risk_sd": 0.053744246529664044,
+      "train_c": 0.7133010099545355
+    }
+  },
+  "paired": {
+    "new_original_minus_old_original": {
+      "delta": 0.05611144177954117,
+      "lower": -0.004644577701909071,
+      "upper": 0.11165450325947453,
+      "valid_repeats": 2000,
+      "wins": 4,
+      "delta_nll": -0.07805711030960083
+    },
+    "new_cox_four_minus_old_cox_four": {
+      "delta": 0.07910328314146617,
+      "lower": 0.029876239315499653,
+      "upper": 0.13096497945268742,
+      "valid_repeats": 2000,
+      "wins": 5,
+      "delta_nll": -0.012084289725949882
+    },
+    "new_cox_combined_minus_old_cox_combined": {
+      "delta": 0.010110631067124959,
+      "lower": -0.008743876184160497,
+      "upper": 0.0302798312852325,
+      "valid_repeats": 2000,
+      "wins": 3,
+      "delta_nll": -0.0013550899513248282
+    },
+    "new_cox_combined_minus_direct": {
+      "delta": -0.004822166995077032,
+      "lower": -0.01770149003125571,
+      "upper": 0.008033219384303417,
+      "valid_repeats": 2000,
+      "wins": 2,
+      "delta_nll": 0.0012455377007665192
+    },
+    "new_cox_four_minus_direct": {
+      "delta": -0.02415670381031059,
+      "lower": -0.05600925715070538,
+      "upper": 0.007109087117053755,
+      "valid_repeats": 2000,
+      "wins": 1,
+      "delta_nll": 0.007715215214798787
+    },
+    "new_discrete_four_minus_direct": {
+      "delta": -0.04523063959996548,
+      "lower": -0.08358269161683414,
+      "upper": -0.007724314479132554,
+      "valid_repeats": 2000,
+      "wins": 2,
+      "delta_nll": 0.022919929698275943
+    }
+  },
+  "folds": [
+    {
+      "direct": {
+        "c": 0.7181208053691275,
+        "nll": 0.8351184188492796,
+        "pairs": 1192,
+        "risk_sd": 0.22213079004165717,
+        "train_c": 0.8395748706248957
+      },
+      "old_geometry": {
+        "fusion_wsi_cka": 0.7502185997307335,
+        "fusion_rna_cka": 0.7315456762434918,
+        "fusion_synergy_cka": 0.8268417524413609,
+        "fusion_pc1_fraction": 0.8959848734278527,
+        "wsi_cls_pc1_fraction": 0.6378078528789363,
+        "rna_cls_pc1_fraction": 0.5823914734291045,
+        "synergy_pc1_fraction": 0.685197296525265,
+        "fusion_effective_rank": 1.2404356028751633,
+        "wsi_cls_effective_rank": 2.294454867993563,
+        "rna_cls_effective_rank": 2.4829269144033095,
+        "synergy_effective_rank": 1.985728147032561
+      },
+      "old_original": {
+        "c": 0.5989932885906041,
+        "nll": 1.2057231664657593,
+        "pairs": 1192,
+        "risk_sd": 0.34291014745171755
+      },
+      "old_cox_four": {
+        "c": 0.6258389261744967,
+        "nll": 0.8456635259549636,
+        "pairs": 1192,
+        "risk_sd": 0.25579149024930253,
+        "train_c": 0.6696900562016582
+      },
+      "old_cox_combined": {
+        "c": 0.6921140939597316,
+        "nll": 0.8312866528900728,
+        "pairs": 1192,
+        "risk_sd": 0.25813073687425075,
+        "train_c": 0.7941127371876913
+      },
+      "old_discrete_four": {
+        "c": 0.6711409395973155,
+        "nll": 0.8554457491934704,
+        "pairs": 1192,
+        "risk_sd": 0.1778593307652164,
+        "train_c": 0.623560180290468
+      },
+      "new_geometry": {
+        "fusion_wsi_cka": 0.8512314907112837,
+        "fusion_rna_cka": 0.7389779526193234,
+        "fusion_synergy_cka": 0.7819871302649692,
+        "fusion_pc1_fraction": 0.14783757794414892,
+        "wsi_cls_pc1_fraction": 0.196600178577494,
+        "rna_cls_pc1_fraction": 0.14336701458833925,
+        "synergy_pc1_fraction": 0.12871437590533408,
+        "fusion_effective_rank": 23.13379840025261,
+        "wsi_cls_effective_rank": 16.689760961069947,
+        "rna_cls_effective_rank": 21.603457712676818,
+        "synergy_effective_rank": 23.568694015787766
+      },
+      "new_original": {
+        "c": 0.6409395973154363,
+        "nll": 1.0554429292678833,
+        "pairs": 1192,
+        "risk_sd": 0.43958197253039794,
+        "train_c": 0.9535918980579823
+      },
+      "new_cox_four": {
+        "c": 0.6912751677852349,
+        "nll": 0.8376145762439181,
+        "pairs": 1192,
+        "risk_sd": 0.23612639442764802,
+        "train_c": 0.7982304824439375
+      },
+      "new_cox_combined": {
+        "c": 0.7088926174496645,
+        "nll": 0.834624904202141,
+        "pairs": 1192,
+        "risk_sd": 0.22237125002528818,
+        "train_c": 0.8352345445439875
+      },
+      "new_discrete_four": {
+        "c": 0.7449664429530202,
+        "nll": 0.8583022799716213,
+        "pairs": 1192,
+        "risk_sd": 0.043570567445316476,
+        "train_c": 0.7210505814924044
+      }
+    },
+    {
+      "direct": {
+        "c": 0.7377326565143824,
+        "nll": 0.8389080426368718,
+        "pairs": 1182,
+        "risk_sd": 0.22903890557284898,
+        "train_c": 0.8472098710538017
+      },
+      "old_geometry": {
+        "fusion_wsi_cka": 0.15795665743384654,
+        "fusion_rna_cka": 0.15924244566136295,
+        "fusion_synergy_cka": 0.2182956436354684,
+        "fusion_pc1_fraction": 0.9378114161217118,
+        "wsi_cls_pc1_fraction": 0.5440057857357782,
+        "rna_cls_pc1_fraction": 0.5359120957366423,
+        "synergy_pc1_fraction": 0.5576099932370017,
+        "fusion_effective_rank": 1.1354901946856,
+        "wsi_cls_effective_rank": 2.7516182125956905,
+        "rna_cls_effective_rank": 2.833772417707957,
+        "synergy_effective_rank": 2.4583584246734884
+      },
+      "old_original": {
+        "c": 0.6446700507614214,
+        "nll": 0.9679792523384094,
+        "pairs": 1182,
+        "risk_sd": 0.4602630899946601
+      },
+      "old_cox_four": {
+        "c": 0.6658206429780034,
+        "nll": 0.8553091852585484,
+        "pairs": 1182,
+        "risk_sd": 0.20818858960316075,
+        "train_c": 0.6605157847932415
+      },
+      "old_cox_combined": {
+        "c": 0.7131979695431472,
+        "nll": 0.8399859037146966,
+        "pairs": 1182,
+        "risk_sd": 0.23074401107940076,
+        "train_c": 0.8022454424188529
+      },
+      "old_discrete_four": {
+        "c": 0.6362098138747885,
+        "nll": 0.8660673869826606,
+        "pairs": 1182,
+        "risk_sd": 0.11366010515861724,
+        "train_c": 0.6069919964428635
+      },
+      "new_geometry": {
+        "fusion_wsi_cka": 0.799809983792173,
+        "fusion_rna_cka": 0.7433842179915242,
+        "fusion_synergy_cka": 0.7303694298360958,
+        "fusion_pc1_fraction": 0.15096572087916618,
+        "wsi_cls_pc1_fraction": 0.16942938885680017,
+        "rna_cls_pc1_fraction": 0.15632609619162252,
+        "synergy_pc1_fraction": 0.1130539563508692,
+        "fusion_effective_rank": 23.046720362196286,
+        "wsi_cls_effective_rank": 21.914574210254877,
+        "rna_cls_effective_rank": 20.396994222326388,
+        "synergy_effective_rank": 23.950914737560396
+      },
+      "new_original": {
+        "c": 0.7377326565143824,
+        "nll": 0.8782980442047119,
+        "pairs": 1182,
+        "risk_sd": 0.32300628390378633,
+        "train_c": 0.7748999555357937
+      },
+      "new_cox_four": {
+        "c": 0.7318104906937394,
+        "nll": 0.8470254000484956,
+        "pairs": 1182,
+        "risk_sd": 0.22706896041745198,
+        "train_c": 0.8001333926189418
+      },
+      "new_cox_combined": {
+        "c": 0.745346869712352,
+        "nll": 0.8402771803887028,
+        "pairs": 1182,
+        "risk_sd": 0.2257555756313293,
+        "train_c": 0.8347043130280124
+      },
+      "new_discrete_four": {
+        "c": 0.7072758037225042,
+        "nll": 0.866602219221835,
+        "pairs": 1182,
+        "risk_sd": 0.05883393473495526,
+        "train_c": 0.6921409515340151
+      }
+    },
+    {
+      "direct": {
+        "c": 0.6541232986389112,
+        "nll": 0.8459801094241823,
+        "pairs": 1249,
+        "risk_sd": 0.27531738384894183,
+        "train_c": 0.8378317715055272
+      },
+      "old_geometry": {
+        "fusion_wsi_cka": 0.9475801925664291,
+        "fusion_rna_cka": 0.9469292522760577,
+        "fusion_synergy_cka": 0.9596215209962216,
+        "fusion_pc1_fraction": 0.8275121968175831,
+        "wsi_cls_pc1_fraction": 0.6642849282624826,
+        "rna_cls_pc1_fraction": 0.6365830038545437,
+        "synergy_pc1_fraction": 0.6624697950482106,
+        "fusion_effective_rank": 1.4424475989569923,
+        "wsi_cls_effective_rank": 2.1003437937751004,
+        "rna_cls_effective_rank": 2.238562473721288,
+        "synergy_effective_rank": 2.07607879181501
+      },
+      "old_original": {
+        "c": 0.6124899919935949,
+        "nll": 1.009634256362915,
+        "pairs": 1249,
+        "risk_sd": 0.6183547456860112
+      },
+      "old_cox_four": {
+        "c": 0.5828662930344275,
+        "nll": 0.8736844843003014,
+        "pairs": 1249,
+        "risk_sd": 0.2584343484560367,
+        "train_c": 0.6770102687840188
+      },
+      "old_cox_combined": {
+        "c": 0.644515612489992,
+        "nll": 0.8541564249864695,
+        "pairs": 1249,
+        "risk_sd": 0.26647247596116325,
+        "train_c": 0.8048931036417709
+      },
+      "old_discrete_four": {
+        "c": 0.5380304243394716,
+        "nll": 0.8728703597808408,
+        "pairs": 1249,
+        "risk_sd": 0.11529570548756164,
+        "train_c": 0.6135458167330677
+      },
+      "new_geometry": {
+        "fusion_wsi_cka": 0.8809401167990791,
+        "fusion_rna_cka": 0.559613319423409,
+        "fusion_synergy_cka": 0.6620170787637149,
+        "fusion_pc1_fraction": 0.17322581343706406,
+        "wsi_cls_pc1_fraction": 0.1802697704460213,
+        "rna_cls_pc1_fraction": 0.13997157946723676,
+        "synergy_pc1_fraction": 0.11174382766124089,
+        "fusion_effective_rank": 19.698003624598126,
+        "wsi_cls_effective_rank": 20.001421623962838,
+        "rna_cls_effective_rank": 22.399671797783387,
+        "synergy_effective_rank": 23.350201931908472
+      },
+      "new_original": {
+        "c": 0.600480384307446,
+        "nll": 0.9244909882545471,
+        "pairs": 1249,
+        "risk_sd": 0.38044652081243496,
+        "train_c": 0.8845182649682958
+      },
+      "new_cox_four": {
+        "c": 0.622898318654924,
+        "nll": 0.8612785149610607,
+        "pairs": 1249,
+        "risk_sd": 0.23901780219144947,
+        "train_c": 0.8138151618876607
+      },
+      "new_cox_combined": {
+        "c": 0.644515612489992,
+        "nll": 0.8495756154193472,
+        "pairs": 1249,
+        "risk_sd": 0.2583231377931998,
+        "train_c": 0.838785702261377
+      },
+      "new_discrete_four": {
+        "c": 0.5724579663730984,
+        "nll": 0.8746533279824635,
+        "pairs": 1249,
+        "risk_sd": 0.04507159178000425,
+        "train_c": 0.7228550586386847
+      }
+    },
+    {
+      "direct": {
+        "c": 0.6076502732240437,
+        "nll": 0.7429366340154726,
+        "pairs": 915,
+        "risk_sd": 0.3136054055671206,
+        "train_c": 0.8319618428638818
+      },
+      "old_geometry": {
+        "fusion_wsi_cka": 0.6292560358031432,
+        "fusion_rna_cka": 0.6734982625224989,
+        "fusion_synergy_cka": 0.691649736764357,
+        "fusion_pc1_fraction": 0.776541172212091,
+        "wsi_cls_pc1_fraction": 0.535258633602642,
+        "rna_cls_pc1_fraction": 0.5289632975777537,
+        "synergy_pc1_fraction": 0.4837525567255926,
+        "fusion_effective_rank": 1.6206976462642824,
+        "wsi_cls_effective_rank": 2.676870492946472,
+        "rna_cls_effective_rank": 2.761831918172324,
+        "synergy_effective_rank": 2.6476271119212123
+      },
+      "old_original": {
+        "c": 0.5180327868852459,
+        "nll": 0.9058054089546204,
+        "pairs": 915,
+        "risk_sd": 0.4701175617216641
+      },
+      "old_cox_four": {
+        "c": 0.5278688524590164,
+        "nll": 0.7614070291047995,
+        "pairs": 915,
+        "risk_sd": 0.18960373911293413,
+        "train_c": 0.6447402903716127
+      },
+      "old_cox_combined": {
+        "c": 0.6109289617486339,
+        "nll": 0.7454921451506947,
+        "pairs": 915,
+        "risk_sd": 0.2716018790785286,
+        "train_c": 0.8140887887205829
+      },
+      "old_discrete_four": {
+        "c": 0.571584699453552,
+        "nll": 0.7554198683833274,
+        "pairs": 915,
+        "risk_sd": 0.07611872598843962,
+        "train_c": 0.5772839247340007
+      },
+      "new_geometry": {
+        "fusion_wsi_cka": 0.8301054651260127,
+        "fusion_rna_cka": 0.6701617396441835,
+        "fusion_synergy_cka": 0.7416065065879314,
+        "fusion_pc1_fraction": 0.15581198479714045,
+        "wsi_cls_pc1_fraction": 0.18641831793287916,
+        "rna_cls_pc1_fraction": 0.14039663512410439,
+        "synergy_pc1_fraction": 0.10506855270045348,
+        "fusion_effective_rank": 22.462970728546257,
+        "wsi_cls_effective_rank": 18.697457833204236,
+        "rna_cls_effective_rank": 22.263981315076457,
+        "synergy_effective_rank": 28.907906473081056
+      },
+      "new_original": {
+        "c": 0.6524590163934426,
+        "nll": 0.8429391980171204,
+        "pairs": 915,
+        "risk_sd": 0.6366150967211115,
+        "train_c": 0.9511504795848839
+      },
+      "new_cox_four": {
+        "c": 0.6371584699453552,
+        "nll": 0.7392867256405807,
+        "pairs": 915,
+        "risk_sd": 0.33115480226978433,
+        "train_c": 0.7953247025525447
+      },
+      "new_cox_combined": {
+        "c": 0.6196721311475409,
+        "nll": 0.7401288441309307,
+        "pairs": 915,
+        "risk_sd": 0.3180121985705985,
+        "train_c": 0.8232611772105456
+      },
+      "new_discrete_four": {
+        "c": 0.6251366120218579,
+        "nll": 0.7483756358213164,
+        "pairs": 915,
+        "risk_sd": 0.0636364587356018,
+        "train_c": 0.7311703967713192
+      }
+    },
+    {
+      "direct": {
+        "c": 0.702846975088968,
+        "nll": 0.8021492950636618,
+        "pairs": 1124,
+        "risk_sd": 0.2808982738936227,
+        "train_c": 0.83105147864184
+      },
+      "old_geometry": {
+        "fusion_wsi_cka": 0.1196606788260809,
+        "fusion_rna_cka": 0.10790637888625515,
+        "fusion_synergy_cka": 0.13401071038333232,
+        "fusion_pc1_fraction": 0.9238731068232559,
+        "wsi_cls_pc1_fraction": 0.5682426797890913,
+        "rna_cls_pc1_fraction": 0.5110556190118447,
+        "synergy_pc1_fraction": 0.5285611082160806,
+        "fusion_effective_rank": 1.169357273342474,
+        "wsi_cls_effective_rank": 2.6731508411146074,
+        "rna_cls_effective_rank": 3.03523430460926,
+        "synergy_effective_rank": 2.63564619988641
+      },
+      "old_original": {
+        "c": 0.5827402135231317,
+        "nll": 0.861670732498169,
+        "pairs": 1124,
+        "risk_sd": 0.25217332231577133
+      },
+      "old_cox_four": {
+        "c": 0.501779359430605,
+        "nll": 0.8280258000745979,
+        "pairs": 1124,
+        "risk_sd": 0.20264536472686578,
+        "train_c": 0.6383351588170866
+      },
+      "old_cox_combined": {
+        "c": 0.6850533807829181,
+        "nll": 0.8071745115079906,
+        "pairs": 1124,
+        "risk_sd": 0.26442176070847223,
+        "train_c": 0.7899233296823658
+      },
+      "old_discrete_four": {
+        "c": 0.5,
+        "nll": 0.8401588658961175,
+        "pairs": 1124,
+        "risk_sd": 0.13110165112335234,
+        "train_c": 0.6174151150054764
+      },
+      "new_geometry": {
+        "fusion_wsi_cka": 0.7809000517075613,
+        "fusion_rna_cka": 0.6266802152382448,
+        "fusion_synergy_cka": 0.6963106962963681,
+        "fusion_pc1_fraction": 0.16370226692134585,
+        "wsi_cls_pc1_fraction": 0.22933496694504357,
+        "rna_cls_pc1_fraction": 0.137353292076356,
+        "synergy_pc1_fraction": 0.12105753817267964,
+        "fusion_effective_rank": 20.753735186938226,
+        "wsi_cls_effective_rank": 14.703435666157139,
+        "rna_cls_effective_rank": 22.40999942548046,
+        "synergy_effective_rank": 25.13303881741694
+      },
+      "new_original": {
+        "c": 0.6058718861209964,
+        "nll": 0.8593561053276062,
+        "pairs": 1124,
+        "risk_sd": 0.3448308669721974,
+        "train_c": 0.7956736035049288
+      },
+      "new_cox_four": {
+        "c": 0.6165480427046264,
+        "nll": 0.8184633591694062,
+        "pairs": 1124,
+        "risk_sd": 0.272266153053805,
+        "train_c": 0.8116648411829135
+      },
+      "new_cox_combined": {
+        "c": 0.6779359430604982,
+        "nll": 0.8067136443521781,
+        "pairs": 1124,
+        "risk_sd": 0.2736162710908727,
+        "train_c": 0.8323110624315444
+      },
+      "new_discrete_four": {
+        "c": 0.5444839857651246,
+        "nll": 0.8317586854836115,
+        "pairs": 1124,
+        "risk_sd": 0.05760867995244242,
+        "train_c": 0.6992880613362541
+      }
+    }
+  ]
+}

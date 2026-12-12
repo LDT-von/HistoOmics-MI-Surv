@@ -1,0 +1,137 @@
+{
+  "protocol": {
+    "main_ridge": 0.03,
+    "residual_ridge": 0.12,
+    "ssl_epochs": 20,
+    "seed": 3,
+    "geometry_weight": 1.0,
+    "prognosis_guided": false,
+    "baseline": "Fixed in-sample direct Cox offset with coefficient 1",
+    "plus_cls": "Add ridge Cox on four frozen pre-projection CLS blocks",
+    "plus_product": "Add ridge Cox on centered WSI times RNA tensor product",
+    "inference": "Within-fold, fixed-prediction paired patient bootstrap"
+  },
+  "macro_c": {
+    "direct": 0.6840948017670866,
+    "plus_cls": 0.6826667883108741,
+    "plus_product": 0.6828055494691275
+  },
+  "paired_vs_direct": {
+    "plus_cls": {
+      "delta": -0.0014280134562123484,
+      "lower": -0.011408589048314896,
+      "upper": 0.008920007593096422,
+      "valid_repeats": 2000,
+      "wins": 3
+    },
+    "plus_product": {
+      "delta": -0.001289252297959016,
+      "lower": -0.007901049170981106,
+      "upper": 0.004746056259073985,
+      "valid_repeats": 2000,
+      "wins": 1
+    }
+  },
+  "folds": [
+    {
+      "fold": 0,
+      "n_val": 76,
+      "n_events": 26,
+      "direct": {
+        "c": 0.7181208053691275,
+        "train_c": 0.8395748706248957,
+        "residual_sd": 0.0
+      },
+      "plus_cls": {
+        "c": 0.709731543624161,
+        "train_c": 0.8408547103667019,
+        "residual_sd": 0.06827464966737234
+      },
+      "plus_product": {
+        "c": 0.7130872483221476,
+        "train_c": 0.8649490846363586,
+        "residual_sd": 0.02687775437905481
+      }
+    },
+    {
+      "fold": 1,
+      "n_val": 75,
+      "n_events": 26,
+      "direct": {
+        "c": 0.7377326565143824,
+        "train_c": 0.8472098710538017,
+        "residual_sd": 0.0
+      },
+      "plus_cls": {
+        "c": 0.748730964467005,
+        "train_c": 0.8402623388172521,
+        "residual_sd": 0.07026796893019223
+      },
+      "plus_product": {
+        "c": 0.7360406091370558,
+        "train_c": 0.8718319253001334,
+        "residual_sd": 0.02075638431549592
+      }
+    },
+    {
+      "fold": 2,
+      "n_val": 76,
+      "n_events": 27,
+      "direct": {
+        "c": 0.6541232986389112,
+        "train_c": 0.8378317715055272,
+        "residual_sd": 0.0
+      },
+      "plus_cls": {
+        "c": 0.6549239391513211,
+        "train_c": 0.8422647438415353,
+        "residual_sd": 0.058121269188510905
+      },
+      "plus_product": {
+        "c": 0.6509207365892714,
+        "train_c": 0.8662252398855284,
+        "residual_sd": 0.031294236235102434
+      }
+    },
+    {
+      "fold": 3,
+      "n_val": 76,
+      "n_events": 23,
+      "direct": {
+        "c": 0.6076502732240437,
+        "train_c": 0.8319618428638818,
+        "residual_sd": 0.0
+      },
+      "plus_cls": {
+        "c": 0.6131147540983607,
+        "train_c": 0.8274542690916715,
+        "residual_sd": 0.09340418058560342
+      },
+      "plus_product": {
+        "c": 0.6120218579234973,
+        "train_c": 0.8574348760417213,
+        "residual_sd": 0.023255446385436616
+      }
+    },
+    {
+      "fold": 4,
+      "n_val": 76,
+      "n_events": 25,
+      "direct": {
+        "c": 0.702846975088968,
+        "train_c": 0.83105147864184,
+        "residual_sd": 0.0
+      },
+      "plus_cls": {
+        "c": 0.6868327402135231,
+        "train_c": 0.8375684556407448,
+        "residual_sd": 0.0728887917746341
+      },
+      "plus_product": {
+        "c": 0.7019572953736655,
+        "train_c": 0.8593099671412925,
+        "residual_sd": 0.015093780034561542
+      }
+    }
+  ]
+}

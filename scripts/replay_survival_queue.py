@@ -47,7 +47,7 @@ def identify_inputs(roots, reports):
     return found
 
 
-def jobs(root, features, cancers):
+def jobs(root, features, cancers, geometry_weight=0.0):
     groups = {}
     for path in sorted(root.rglob("report.json")):
         report = json.loads(path.read_text(encoding="utf-8"))
@@ -68,7 +68,8 @@ def jobs(root, features, cancers):
             or report["probe_epochs"] != 15
             or report["initialization_seed"] != 3
             or report["patch_budget"] != 4096
-            or report.get("stage_one_method")
+            or report.get("stage_one_method") != ("miib_geometry" if geometry_weight else None)
+            or report["ssl"].get("geometry_weight", 0.) != geometry_weight
             or report["patient_batch_size"] != 8
             or report["schedule_seed"] != 3
         ):
@@ -102,6 +103,7 @@ def extract(run, report, manifest, reference_path, device):
     state = torch.load(ck, map_location="cpu", weights_only=True)
     if (
         state["epoch"] != report["probe_epochs"]
+        or state.get("geometry_weight", 0.) != report["ssl"].get("geometry_weight", 0.)
         or state["num_patches"] != report["patch_budget"]
         or state["model_kwargs"]["width"] != report["pathology_width"]
     ):
@@ -173,6 +175,8 @@ def main():
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--features", choices=["uni", "uni2-h"], default="uni")
     parser.add_argument("--cancers", nargs="+")
+    parser.add_argument("--geometry-weight", type=float, default=0.,
+                        help="Require this exact geometry weight throughout the replay queue")
     parser.add_argument("--single", action="store_true", help="One report only, for a replay check")
     parser.add_argument("--device", default="cuda:0")
     args = parser.parse_args()
@@ -185,7 +189,7 @@ def main():
         report = json.loads((args.runs / "report.json").read_text(encoding="utf-8"))
         groups = {"single": {0: (args.runs, report)}}
     else:
-        groups = jobs(args.runs, args.features, args.cancers)
+        groups = jobs(args.runs, args.features, args.cancers, args.geometry_weight)
     inputs = identify_inputs(args.inputs, [pair for group in groups.values() for pair in group.values()])
     args.out.mkdir(parents=True, exist_ok=False)
     summary = {}
@@ -216,6 +220,9 @@ def main():
                 dest.mkdir(parents=True)
                 record, preds = compare(cache, dest)
                 record.update(
+                    geometry_weight=r["ssl"].get("geometry_weight", 0.),
+                    stage_one_method=r.get("stage_one_method", "miib"),
+                    prognosis_guided="prognosis_guidance" in r["ssl"],
                     fold=r["fold"],
                     features=r["pathology_features"],
                     input_sha256=h,

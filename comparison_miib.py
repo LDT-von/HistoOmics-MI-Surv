@@ -259,8 +259,38 @@ def guidance_gradient_check(model, ssl_loss, weighted_dss, epoch, step):
     return dict(epoch=epoch, optimizer_step=step, norms=norms, weighted_dss_over_miib=ratios)
 
 
+def centered_unit_gram(x):
+    """Batch-centred linear Gram matrix with unit Frobenius norm."""
+    x = x.float() - x.float().mean(0, keepdim=True)
+    kernel = x @ x.T
+    return kernel / torch.linalg.vector_norm(kernel).clamp_min(1e-8)
+
+
+def cls_geometry_loss(cls_views, patches, rna):
+    """Match patient similarities before projection. Clean inputs supply no labels."""
+    with torch.no_grad():
+        # Each tensor contains one patient's real patches, with no padding.
+        stats = [torch.std_mean(p[0].float(), dim=0, unbiased=False) for p in patches]
+        std, mean = (torch.stack(z) for z in zip(*stats))
+        wsi = centered_unit_gram(std) + centered_unit_gram(mean)
+        wsi = wsi / torch.linalg.vector_norm(wsi).clamp_min(1e-8)
+        omics = centered_unit_gram(rna.clamp(-5., 5.))
+        joint = wsi + omics
+        joint = joint / torch.linalg.vector_norm(joint).clamp_min(1e-8)
+        # Product of the two modality kernels, centred again in patient space.
+        product = wsi * omics
+        product = product - product.mean(0, keepdim=True)
+        product = product - product.mean(1, keepdim=True)
+        product = product / torch.linalg.vector_norm(product).clamp_min(1e-8)
+        targets = (joint, wsi, omics, product)
+    return torch.stack([1. - (centered_unit_gram(z) * k).sum()
+                        for view in cls_views for z, k in zip(view.chunk(4, dim=1), targets)]).mean()
+
+
 def fit_miib(plan, train, val_bags, val_rna, schedules, device, likelihood, *, after_epoch=None,
-             ssl_schedules=None, prognosis_guided=False):
+             ssl_schedules=None, prognosis_guided=False, geometry_weight=0.):
+    if not math.isfinite(geometry_weight) or geometry_weight < 0:
+        raise ValueError('geometry_weight must be finite and nonnegative')
     settings, cfg = plan['settings'], plan['miib_settings']
     kwargs = dict(width=plan['inputs']['path_dim'], rna_dim=plan['inputs']['rna_dim'], heads=cfg['heads'])
     model = FullQueryMIIB(**kwargs).to(device)
@@ -283,6 +313,7 @@ def fit_miib(plan, train, val_bags, val_rna, schedules, device, likelihood, *, a
     for epoch, batches in enumerate(ssl_schedules, 1):
         total = 0.
         dss_total = 0.
+        geometry_total = 0.
         for batch_index, ix in enumerate(batches):
             patches = load_patches(train['bags'], ix, settings['patch_chunk_size'], device)
             rna = train['rna'][ix].to(device)
@@ -299,20 +330,25 @@ def fit_miib(plan, train, val_bags, val_rna, schedules, device, likelihood, *, a
                         real = bag.num_patches - bag.padding
                         chosen = torch.rand(real, generator=generator) < complementary
                         masks.append((chosen, ~chosen))
-                if auxiliary is None:
+                if auxiliary is None and not geometry_weight:
                     views = tuple(model.ssl_view(patches, rna, cfg['view_noise'],
                                                  mask=None if masks is None else [m[v] for m in masks])
                                   for v in range(2))
                 else:
-                    views, cls = zip(*(model.ssl_view(patches, rna, cfg['view_noise'], return_cls=True)
-                                       for _ in range(2)))
+                    views, cls = zip(*(model.ssl_view(patches, rna, cfg['view_noise'], return_cls=True,
+                                                       mask=None if masks is None else [m[v] for m in masks])
+                                       for v in range(2)))
             ssl_loss = miib_loss(views, cfg)
             loss = ssl_loss
+            if geometry_weight:
+                geometry = cls_geometry_loss(cls, patches, rna)
+                loss = loss + geometry_weight * geometry
+                geometry_total += len(ix) * geometry.item()
             if auxiliary is not None:
                 targets = {key: train[key][ix].to(device) for key in ('label', 'censorship')}
                 dss = sum(likelihood(auxiliary(x.float()), targets) for x in cls) / len(cls)
                 weighted_dss = PROGNOSIS_GUIDANCE_WEIGHT * dss
-                loss = ssl_loss + weighted_dss
+                loss = loss + weighted_dss
                 if steps == 1 or (batch_index == 0 and epoch in (10, 20)):
                     gradient_checks.append(guidance_gradient_check(model, ssl_loss, weighted_dss, epoch, steps + 1))
                 dss_total += len(ix) * dss.item()
@@ -326,9 +362,12 @@ def fit_miib(plan, train, val_bags, val_rna, schedules, device, likelihood, *, a
             steps += 1
             total += len(ix) * ssl_loss.item()
         row = dict(epoch=epoch, batches=len(batches), loss=total / len(train['rna']))
+        if geometry_weight:
+            row['geometry_loss'] = geometry_total / len(train['rna'])
+            row['combined_loss'] = row['loss'] + geometry_weight * row['geometry_loss']
         if auxiliary is not None:
             row['auxiliary_dss_nll'] = dss_total / len(train['rna'])
-            row['combined_loss'] = row['loss'] + PROGNOSIS_GUIDANCE_WEIGHT * row['auxiliary_dss_nll']
+            row['combined_loss'] = row.get('combined_loss', row['loss']) + PROGNOSIS_GUIDANCE_WEIGHT * row['auxiliary_dss_nll']
         ssl_history.append(row)
         print(json.dumps({'stage': 'miib_ssl', **row}), flush=True)
 
@@ -339,6 +378,8 @@ def fit_miib(plan, train, val_bags, val_rna, schedules, device, likelihood, *, a
                     updated_parameter_tensors=len(list(model.parameters())),
                     updated_scalar_parameters=sum(p.numel() for p in model.parameters()),
                     wall_seconds=time.perf_counter() - ssl_start, history=ssl_history)
+    if geometry_weight:
+        ssl_info['geometry_weight'] = geometry_weight
     if prognosis_guided:
         ssl_info['prognosis_guidance'] = dict(weight=PROGNOSIS_GUIDANCE_WEIGHT, feature_order=PROBE_FEATURES,
                                              gradient_checks=gradient_checks, views='mean of two per-view DSS losses')

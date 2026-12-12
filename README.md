@@ -2,6 +2,8 @@
 
 ## BLCA 五折诊断与可选生存模型
 
+[预训练约束实验与下一轮复核](results/blca_geometry_20261213/README.md) 使用相同的五折划分。可选的 `--geometry-weight 1` 在投影前增加患者相似度约束，默认关闭。
+
 [实验报告和十癌复核命令](results/blca_readout_20261213/README.md) 记录了本地 379 人开发五折的匹配对照。[直接训练入口](scripts/train_direct_cox.py) 用 RNA 和病理统计拟合正则化 Cox 模型。[回放入口](scripts/replay_survival_queue.py) 复用原末轮检查点，比较原模型、四路读出、两路直连和联合模型。服务器十癌效果尚待同折验证。
 
 ## 原始两阶段方法
