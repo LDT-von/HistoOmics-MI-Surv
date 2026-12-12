@@ -1,0 +1,196 @@
+{
+  "start": "2026-12-13 03:04:44",
+  "variant": "synergy_rna_query_fixed_mass_v1",
+  "seed_order": [
+    13,
+    29
+  ],
+  "source_sha256": {
+    "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+    "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+  },
+  "cache_sha256": "c59a594db920565064f79979eb88cafd6081a7c6112a0e0c13c30ecff4e83ba6",
+  "files": {
+    "original_0_13": {
+      "source": {
+        "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+        "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+      },
+      "baseline": "4bd7001900810e2cbe44d397fe1094a037a9774e985de8adea55e50785259b85",
+      "result": "7016f82fcc1b71d3d29524baa69a4f63a6e755b7ad4760e8389a8edd7da749b2",
+      "seconds": 99.69
+    },
+    "original_1_13": {
+      "source": {
+        "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+        "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+      },
+      "baseline": "1f1baffe2123cacb4ddb18e164565422c236c8e2bee062f9a4ce7c02422541cb",
+      "result": "1cbdaa768b3f8322a05ff5904ee4ae43b6bd6a85e0cb0d8061a9efc2d5a952b1",
+      "seconds": 99.78
+    },
+    "original_2_13": {
+      "source": {
+        "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+        "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+      },
+      "baseline": "7d4f4dea9d71e0375452f1b14e16dcc606a65d2e6a341826d5fefe81acf692b1",
+      "result": "833dfec169c5c24c48fac75dacd288802b46040cb65de2b75804c1ccbb2bd3f6",
+      "seconds": 100.64
+    },
+    "original_3_13": {
+      "source": {
+        "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+        "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+      },
+      "baseline": "5674eaaed5f2641755ef0f2257ae8651046df49b94c928120725b65fa204b413",
+      "result": "2a51a5ceb7181298a52d499419d2e1f9f752b26040ec096e6b1bf793e9e33c65",
+      "seconds": 115.83
+    },
+    "original_4_13": {
+      "source": {
+        "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+        "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+      },
+      "baseline": "c96d7ef9f141e6d223bcb655ee2253932b2499ac68bb7c025ca24bd11de522d9",
+      "result": "3e2ea3fc4a4c19b124637f8b8b2ca805f6d498edf6bb76ab9b80c167b5988365",
+      "seconds": 116.67
+    },
+    "original_0_29": {
+      "source": {
+        "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+        "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+      },
+      "baseline": "f7dab385440e55876c774853b210afc701b65328290e9e36bf8de118b5ef39b9",
+      "result": "5e6c4f42a021f1fe1ec3deee34873815ef9136d145720d3a43d358f4f4f7daf8",
+      "seconds": 116.42
+    },
+    "original_1_29": {
+      "source": {
+        "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+        "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+      },
+      "baseline": "bf316611436d0bd3ada5110c686fe000488a3e692f0c28b958f57436bbd0d4b4",
+      "result": "fb6ba2fdb8fd31a0fdf7e42c3e41eb37bb730b498e60068a89700355712cc14b",
+      "seconds": 116.67
+    },
+    "original_2_29": {
+      "source": {
+        "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+        "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+      },
+      "baseline": "dcdbaf678af49af8c9266198356864873a702bbee8c8f37b35267fbc383333ed",
+      "result": "50d5c44c374a9f3b03c7527e49ec08cbd3f5401c49d974a38181dc9711164b64",
+      "seconds": 116.44
+    },
+    "original_3_29": {
+      "source": {
+        "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+        "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+      },
+      "baseline": "12ce3a835a3a781360d7284cf7e0ff99c08a1f8ba4cc78cda6c561e2f87ca292",
+      "result": "2bace831998cb4fd1583252e3a6521bb75da4f90d39a131765af1aa465fd530b",
+      "seconds": 117.08
+    },
+    "original_4_29": {
+      "source": {
+        "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+        "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+      },
+      "baseline": "adfcc28f219241cd249a6350837a061bd4e26a352c1f0a8d7fe2e23b3c8fa1bb",
+      "result": "7e993469484ec43cf09194154a5d055ac5984e3f5d41bb18f85ca9ee05154341",
+      "seconds": 116.48
+    },
+    "disjoint_0_13": {
+      "source": {
+        "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+        "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+      },
+      "baseline": "679a7210b98f976af8a78f58ab4b73052966e32279b94076c5a5677140bb926e",
+      "result": "fabbfee2fb54b447d3f044f7cbe66d42998a86ebe212164a4e2a03f2709f909c",
+      "seconds": 116.22
+    },
+    "disjoint_1_13": {
+      "source": {
+        "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+        "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+      },
+      "baseline": "ff126788a334f9f9f6e62da07ec9168e850da80dc15838b9f02a29e3688349c8",
+      "result": "987701f4694966fc389d1bf3cebd93bf61fc62bb870a1e220b425c1036f272a0",
+      "seconds": 120.52
+    },
+    "disjoint_2_13": {
+      "source": {
+        "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+        "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+      },
+      "baseline": "9c4ae122b5dedbe9937092c23d5b6edf3c7c01ae222ac3841e542d70dac2ce6d",
+      "result": "2c112cd080b24b1ee57a8dcc6503997dd9bda23696caae28b0514668ee7f102e",
+      "seconds": 124.03
+    },
+    "disjoint_3_13": {
+      "source": {
+        "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+        "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+      },
+      "baseline": "2f95aa28a21f4cf1c00fa6d805cb2baef80c4e07937ff2063a4559122c4de3f1",
+      "result": "f12d346b11088f9d2e3340222d2ec1804820467bea6162c27248107ccc30abd7",
+      "seconds": 119.34
+    },
+    "disjoint_4_13": {
+      "source": {
+        "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+        "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+      },
+      "baseline": "27dc9d5815ac5ff6ef6f20a49dda0c47edf322231b15e786a2ed579a00851328",
+      "result": "794caebeb056c13b78e33120f6a62a40bb063902275a48e6f40c1b5465ddd83a",
+      "seconds": 116.98
+    },
+    "disjoint_0_29": {
+      "source": {
+        "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+        "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+      },
+      "baseline": "5a60d60d00db8d7a5d9f3a6bc79d62502d636ee865d74dc271577fcb78d672fd",
+      "result": "85e1fcdcc2b70390df3de4081d036afb0b3ed570d4c8ced3de24f78efadbb99e",
+      "seconds": 116.23
+    },
+    "disjoint_1_29": {
+      "source": {
+        "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+        "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+      },
+      "baseline": "158982fcde7a41e238d3782209da08a7a29464b91d5c9b39c7e219e7754601db",
+      "result": "b482fa1bcd2a04b5c86d06f47358baf8f2d584d0ced6502710213e68a2df53c6",
+      "seconds": 116.3
+    },
+    "disjoint_2_29": {
+      "source": {
+        "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+        "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+      },
+      "baseline": "46e0d87ef0a085cc35241ebb034730514e4aec7b8bfc0da4cb093185d3af38fa",
+      "result": "1aa51d9254d7a48e54a0880fc2cd9ec24fa09f4e1f398b75f85ed4a2204aefdb",
+      "seconds": 116.23
+    },
+    "disjoint_3_29": {
+      "source": {
+        "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+        "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+      },
+      "baseline": "4d1eb3d96de0e6531bf3415f2b2582cc942baf125d525f8a4d6a1e3e1ff1ec3f",
+      "result": "894a630e744b2e04c0f52a8100751f77d777cd1c6dd934e878bc5395ae6f321d",
+      "seconds": 116.39
+    },
+    "disjoint_4_29": {
+      "source": {
+        "train_rna_query.py": "a543793b73cb1a10691e0930f385210f5fb14e38ea02c56078476c65e3abc6bb",
+        "rna_query.py": "d4b53a33267438aadf06937597a7c6c0b0187d7a11e108b4d2a2459ad4ad66f7"
+      },
+      "baseline": "26684fe3231f10772837aa60c3174479623316e9f6d50bb1721bd0605b9fe221",
+      "result": "e18ec5d08aa034bee4a8ee31519c6516768d0c10f7370f719eccffa836cf26d1",
+      "seconds": 116.59
+    }
+  },
+  "end": "2026-12-13 03:43:02"
+}

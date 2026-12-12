@@ -1,0 +1,146 @@
+{
+  "start": "2026-12-13 05:06:06",
+  "cache": "c59a594db920565064f79979eb88cafd6081a7c6112a0e0c13c30ecff4e83ba6",
+  "source": "40c9379ff38f40dd79666d3ec463c8a58736a3c9ce47dfca2ab0a3c9eabbfb8b",
+  "manifest": "70858aeffbde88a4f40fefde108e511a3c512e035bacbec7507009be4d2d3275",
+  "length": 256,
+  "limit": 16,
+  "files": {
+    "original_0_13": {
+      "baseline": "4bd7001900810e2cbe44d397fe1094a037a9774e985de8adea55e50785259b85",
+      "features": "ddf404113758737cfcf02b8cfc2e1bfab719e3a05fd9dd48f8c998c68e40e468",
+      "replay_rms": 8.602189336670563e-05,
+      "replay_max": 0.011838912963867188
+    },
+    "original_0_29": {
+      "baseline": "f7dab385440e55876c774853b210afc701b65328290e9e36bf8de118b5ef39b9",
+      "features": "70705bcfc0c02392f7c057d5220d513ce99592e5e383a1157a602776cbd9b6a7",
+      "replay_rms": 0.0001414366124663502,
+      "replay_max": 0.013381481170654297
+    },
+    "original_1_13": {
+      "baseline": "1f1baffe2123cacb4ddb18e164565422c236c8e2bee062f9a4ce7c02422541cb",
+      "features": "ad77c5e91397e7b06f3f3a348d97d8b733d3b464d3a6c8bdfd4f56fb8ddadb42",
+      "replay_rms": 0.00011427946446929127,
+      "replay_max": 0.01548004150390625
+    },
+    "original_1_29": {
+      "baseline": "bf316611436d0bd3ada5110c686fe000488a3e692f0c28b958f57436bbd0d4b4",
+      "features": "c090538d6fc062ed7f75bd93f5fc227f0cc107f7b3956d0e77305706737cb68d",
+      "replay_rms": 0.00016411700926255435,
+      "replay_max": 0.00985574722290039
+    },
+    "original_2_13": {
+      "baseline": "7d4f4dea9d71e0375452f1b14e16dcc606a65d2e6a341826d5fefe81acf692b1",
+      "features": "eb25bc777b2628c5af6044471f24d2cfe76a31fa3b2788715106e2ba91d6a7a7",
+      "replay_rms": 7.234473741846159e-05,
+      "replay_max": 0.007198214530944824
+    },
+    "original_2_29": {
+      "baseline": "dcdbaf678af49af8c9266198356864873a702bbee8c8f37b35267fbc383333ed",
+      "features": "503b9f56f762f1063b6ace87db671a8e9e34860953fe5560430444e7bdf1f96d",
+      "replay_rms": 0.00016825823695398867,
+      "replay_max": 0.014500141143798828
+    },
+    "original_3_13": {
+      "baseline": "5674eaaed5f2641755ef0f2257ae8651046df49b94c928120725b65fa204b413",
+      "features": "7a6b47e33fe66700e97dcdb8d681045a2c1912fd010926a19159ea5780b0c2f3",
+      "replay_rms": 8.766231621848419e-05,
+      "replay_max": 0.011562153697013855
+    },
+    "original_3_29": {
+      "baseline": "12ce3a835a3a781360d7284cf7e0ff99c08a1f8ba4cc78cda6c561e2f87ca292",
+      "features": "1b7dfe4cf90734cfc99264527e79ab0529803f6232d1e5bc4105e8316ae980bb",
+      "replay_rms": 0.00015820235421415418,
+      "replay_max": 0.013277053833007812
+    },
+    "original_4_13": {
+      "baseline": "c96d7ef9f141e6d223bcb655ee2253932b2499ac68bb7c025ca24bd11de522d9",
+      "features": "554dbc7670651e16ea986c805a190c8240009f90d0ce076e67396ddad75976b2",
+      "replay_rms": 6.60526129649952e-05,
+      "replay_max": 0.009766697883605957
+    },
+    "original_4_29": {
+      "baseline": "adfcc28f219241cd249a6350837a061bd4e26a352c1f0a8d7fe2e23b3c8fa1bb",
+      "features": "4fccb0963c0f6277cd03c0f566ba5087b9e17eb33699e5928e449f2dc38507ed",
+      "replay_rms": 9.027895430335775e-05,
+      "replay_max": 0.011578559875488281
+    },
+    "disjoint_0_13": {
+      "baseline": "679a7210b98f976af8a78f58ab4b73052966e32279b94076c5a5677140bb926e",
+      "features": "aa1332c843d84a0a4044ab941901c0dba82c1f1f68dc944ed5530edffd3d7fa2",
+      "replay_rms": 9.098658483708277e-05,
+      "replay_max": 0.011114120483398438
+    },
+    "disjoint_0_29": {
+      "baseline": "5a60d60d00db8d7a5d9f3a6bc79d62502d636ee865d74dc271577fcb78d672fd",
+      "features": "aa788ac7e9261554ee4b42c9a2f5a292ba46e3a896335f568920cc4f0cebd5e6",
+      "replay_rms": 7.950168219394982e-05,
+      "replay_max": 0.010042905807495117
+    },
+    "disjoint_1_13": {
+      "baseline": "ff126788a334f9f9f6e62da07ec9168e850da80dc15838b9f02a29e3688349c8",
+      "features": "2307f23d3bc2156f64dff3161e03a14d0b0134c6e2a2c51baf197f3bab9bb6b3",
+      "replay_rms": 5.41507761226967e-05,
+      "replay_max": 0.005103111267089844
+    },
+    "disjoint_1_29": {
+      "baseline": "158982fcde7a41e238d3782209da08a7a29464b91d5c9b39c7e219e7754601db",
+      "features": "a4bd4a9f5ab43c69247e5cbac88b3a1b0f54172ab0adeb4181b9ac50268b2a60",
+      "replay_rms": 6.69420332997106e-05,
+      "replay_max": 0.009582996368408203
+    },
+    "disjoint_2_13": {
+      "baseline": "9c4ae122b5dedbe9937092c23d5b6edf3c7c01ae222ac3841e542d70dac2ce6d",
+      "features": "f120a26068c3b02e4905e54b925eb408adcb9661529c58e383bc67ba3dc1b112",
+      "replay_rms": 9.449848585063592e-05,
+      "replay_max": 0.011963248252868652
+    },
+    "disjoint_2_29": {
+      "baseline": "46e0d87ef0a085cc35241ebb034730514e4aec7b8bfc0da4cb093185d3af38fa",
+      "features": "c91a4577c880f8cf80ea65a118005eb04f4db163e9cc84fdd4149dee877c2697",
+      "replay_rms": 7.979923248058185e-05,
+      "replay_max": 0.008110731840133667
+    },
+    "disjoint_3_13": {
+      "baseline": "2f95aa28a21f4cf1c00fa6d805cb2baef80c4e07937ff2063a4559122c4de3f1",
+      "features": "89e585f9c95ac3fc59e464ce73fef381fbffb6c47cb08f49122520d67590a5a2",
+      "replay_rms": 0.00015279704530257732,
+      "replay_max": 0.01105046272277832
+    },
+    "disjoint_3_29": {
+      "baseline": "4d1eb3d96de0e6531bf3415f2b2582cc942baf125d525f8a4d6a1e3e1ff1ec3f",
+      "features": "132483ce4c40a494e1488c0af6bdf894b6992d2c243fad015ae4e8ebab4024bd",
+      "replay_rms": 0.00016846758080646396,
+      "replay_max": 0.014656543731689453
+    },
+    "disjoint_4_13": {
+      "baseline": "27dc9d5815ac5ff6ef6f20a49dda0c47edf322231b15e786a2ed579a00851328",
+      "features": "254c2d3d1c9e08405dc0e7307a0f902e89b8e131a69e4312d75565c719179b2e",
+      "replay_rms": 7.723535964032635e-05,
+      "replay_max": 0.010068893432617188
+    },
+    "disjoint_4_29": {
+      "baseline": "26684fe3231f10772837aa60c3174479623316e9f6d50bb1721bd0605b9fe221",
+      "features": "d3b435652ae13c0c75229eca4835bf09a81f9d324344ff2f97cbb80275afb469",
+      "replay_rms": 0.00016100521315820515,
+      "replay_max": 0.014461040496826172
+    }
+  },
+  "bag_histogram": {
+    "1": 1,
+    "3": 1,
+    "5": 1,
+    "6": 2,
+    "7": 3,
+    "8": 4,
+    "9": 1,
+    "10": 2,
+    "12": 2,
+    "15": 1,
+    "16": 361
+  },
+  "stats": "8bbe0ac7c5389b26b133f35e5603f262111869f1d3b6e4d618f779bcf7225d6a",
+  "end": "2026-12-13 05:13:37",
+  "peak_MiB": 2951.20703125
+}

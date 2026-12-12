@@ -1,0 +1,1055 @@
+{
+  "start": "2026-12-13 02:59:11",
+  "cache_sha256": "c59a594db920565064f79979eb88cafd6081a7c6112a0e0c13c30ecff4e83ba6",
+  "seeds": [
+    13,
+    29
+  ],
+  "shuffle_seed_base": 20261213,
+  "shuffles": 20,
+  "device": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "files": {
+    "original_0_13": {
+      "encoder_sha256": "4bd7001900810e2cbe44d397fe1094a037a9774e985de8adea55e50785259b85",
+      "derived_sha256": "701a1eb31fab3ca6c38ac881e5fb45045766586c72baf3258e769659adc66ce5",
+      "diagnostics": {
+        "fusion": {
+          "matched_fp32_max_abs": 7.152557373046875e-07,
+          "crossed_fp32_max_abs": 7.152557373046875e-07,
+          "mean_rna_mass": 0.02480756677687168,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.0006602771463803947,
+            0.0005985335446894169,
+            0.00032504735281690955,
+            1.657931716181338e-05,
+            0.19686008989810944,
+            1.3746524807345395e-08,
+            3.778088120132139e-10,
+            3.745015843621679e-27
+          ],
+          "fp32_vs_cache_rms": 0.00036153849214315414,
+          "fp32_interaction_rms": 0.013569839093465754,
+          "fp32_full_centered_rms": 0.05722770094871521,
+          "mixed_vs_cache_rms": 4.350285598775372e-05,
+          "mixed_interaction_rms": 0.013569267143322936,
+          "mixed_full_centered_rms": 0.057226117700338364
+        },
+        "synergy": {
+          "matched_fp32_max_abs": 2.6226043701171875e-06,
+          "crossed_fp32_max_abs": 3.2186508178710938e-06,
+          "mean_rna_mass": 0.25222301483154297,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.9791962504386902,
+            0.00022239613463170826,
+            0.00019483736832626164,
+            9.185582712234464e-06,
+            4.8799000069266185e-05,
+            0.031034639105200768,
+            0.012167682871222496,
+            0.9949104189872742
+          ],
+          "fp32_vs_cache_rms": 0.001247611129656434,
+          "fp32_interaction_rms": 0.05322916239726353,
+          "fp32_full_centered_rms": 0.36839205026626587,
+          "mixed_vs_cache_rms": 0.00018051634833682328,
+          "mixed_interaction_rms": 0.053229047998272605,
+          "mixed_full_centered_rms": 0.3683881461620331
+        },
+        "shuffled_count": 299,
+        "training_background_size": 303
+      }
+    },
+    "original_0_29": {
+      "encoder_sha256": "f7dab385440e55876c774853b210afc701b65328290e9e36bf8de118b5ef39b9",
+      "derived_sha256": "63e670a1f82113895c0cd9090471615b933b98ff198abcd77dbb502550e79a42",
+      "diagnostics": {
+        "fusion": {
+          "matched_fp32_max_abs": 1.6689300537109375e-06,
+          "crossed_fp32_max_abs": 2.384185791015625e-06,
+          "mean_rna_mass": 0.13899429142475128,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.0001164837958640419,
+            0.005021811928600073,
+            0.15567538142204285,
+            0.9280266165733337,
+            0.022732703015208244,
+            0.0003792450297623873,
+            1.7826536122811376e-06,
+            3.257559342273453e-07
+          ],
+          "fp32_vs_cache_rms": 0.001469115144573152,
+          "fp32_interaction_rms": 0.12156941103243969,
+          "fp32_full_centered_rms": 0.5071768164634705,
+          "mixed_vs_cache_rms": 0.0002069683832814917,
+          "mixed_interaction_rms": 0.1215764199889235,
+          "mixed_full_centered_rms": 0.5071688890457153
+        },
+        "synergy": {
+          "matched_fp32_max_abs": 9.5367431640625e-07,
+          "crossed_fp32_max_abs": 9.5367431640625e-07,
+          "mean_rna_mass": 0.30407649278640747,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            1.3552569656793967e-11,
+            0.9203010201454163,
+            0.47422048449516296,
+            0.0028403031174093485,
+            0.045945558696985245,
+            0.002464685123413801,
+            9.94232323137112e-06,
+            0.9868300557136536
+          ],
+          "fp32_vs_cache_rms": 0.0007578314398415387,
+          "fp32_interaction_rms": 0.026655119865346532,
+          "fp32_full_centered_rms": 0.12745456397533417,
+          "mixed_vs_cache_rms": 9.754842176334932e-05,
+          "mixed_interaction_rms": 0.026663201005283892,
+          "mixed_full_centered_rms": 0.1274503469467163
+        },
+        "shuffled_count": 299,
+        "training_background_size": 303
+      }
+    },
+    "original_1_13": {
+      "encoder_sha256": "1f1baffe2123cacb4ddb18e164565422c236c8e2bee062f9a4ce7c02422541cb",
+      "derived_sha256": "5bf77c4942f93c3dd4000f1b21f6a30412925384e6a1e034b62a4df67ead578b",
+      "diagnostics": {
+        "fusion": {
+          "matched_fp32_max_abs": 1.2814998626708984e-06,
+          "crossed_fp32_max_abs": 1.3113021850585938e-06,
+          "mean_rna_mass": 0.05511341243982315,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.4179629385471344,
+            2.3466648763070808e-11,
+            5.277629444577769e-09,
+            1.179036690501789e-08,
+            0.009635941125452518,
+            8.997312443692618e-12,
+            1.7630447473493405e-05,
+            0.01329079084098339
+          ],
+          "fp32_vs_cache_rms": 0.0009591809357516468,
+          "fp32_interaction_rms": 0.04275588804254274,
+          "fp32_full_centered_rms": 0.1994166076183319,
+          "mixed_vs_cache_rms": 0.00013602565741166472,
+          "mixed_interaction_rms": 0.04276301604351842,
+          "mixed_full_centered_rms": 0.19942615926265717
+        },
+        "synergy": {
+          "matched_fp32_max_abs": 1.9073486328125e-06,
+          "crossed_fp32_max_abs": 1.5497207641601562e-06,
+          "mean_rna_mass": 0.38698863983154297,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.9999986290931702,
+            0.11793827265501022,
+            0.013329093344509602,
+            0.026266854256391525,
+            0.8206483125686646,
+            0.0004123142862226814,
+            0.9469926357269287,
+            0.17032326757907867
+          ],
+          "fp32_vs_cache_rms": 0.001335589331574738,
+          "fp32_interaction_rms": 0.10611082997105989,
+          "fp32_full_centered_rms": 0.3711549639701843,
+          "mixed_vs_cache_rms": 0.00017698659212328494,
+          "mixed_interaction_rms": 0.10610796254102733,
+          "mixed_full_centered_rms": 0.3711338937282562
+        },
+        "shuffled_count": 298,
+        "training_background_size": 304
+      }
+    },
+    "original_1_29": {
+      "encoder_sha256": "bf316611436d0bd3ada5110c686fe000488a3e692f0c28b958f57436bbd0d4b4",
+      "derived_sha256": "82d00b6b8e5eb66ff33306bde7a014254378ab53d9cf1e7944950ad7d64b330a",
+      "diagnostics": {
+        "fusion": {
+          "matched_fp32_max_abs": 1.3113021850585938e-06,
+          "crossed_fp32_max_abs": 1.6689300537109375e-06,
+          "mean_rna_mass": 0.13310769200325012,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            8.606816663814243e-06,
+            0.4698575437068939,
+            0.013026864267885685,
+            3.486876039460185e-06,
+            2.3169885025708936e-05,
+            0.008996952325105667,
+            0.5729169249534607,
+            2.795063664962072e-05
+          ],
+          "fp32_vs_cache_rms": 0.0014422202948480844,
+          "fp32_interaction_rms": 0.15920569118137354,
+          "fp32_full_centered_rms": 0.4970899820327759,
+          "mixed_vs_cache_rms": 0.00019237803644500673,
+          "mixed_interaction_rms": 0.1592049705286254,
+          "mixed_full_centered_rms": 0.49707773327827454
+        },
+        "synergy": {
+          "matched_fp32_max_abs": 3.337860107421875e-06,
+          "crossed_fp32_max_abs": 3.2186508178710938e-06,
+          "mean_rna_mass": 0.14931023120880127,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.01334042102098465,
+            0.1442008763551712,
+            0.013141226954758167,
+            0.015490168705582619,
+            0.9999947547912598,
+            4.097905608596575e-12,
+            0.005480710882693529,
+            0.0028336839750409126
+          ],
+          "fp32_vs_cache_rms": 0.0011439829831942916,
+          "fp32_interaction_rms": 0.06351704957603385,
+          "fp32_full_centered_rms": 0.32727786898612976,
+          "mixed_vs_cache_rms": 0.00016750166832935065,
+          "mixed_interaction_rms": 0.06351636929024582,
+          "mixed_full_centered_rms": 0.3272649645805359
+        },
+        "shuffled_count": 298,
+        "training_background_size": 304
+      }
+    },
+    "original_2_13": {
+      "encoder_sha256": "7d4f4dea9d71e0375452f1b14e16dcc606a65d2e6a341826d5fefe81acf692b1",
+      "derived_sha256": "952b2b6536733efee8155d6781968bf64ab686ef984c4a20566c41fa7b986c70",
+      "diagnostics": {
+        "fusion": {
+          "matched_fp32_max_abs": 9.5367431640625e-07,
+          "crossed_fp32_max_abs": 7.152557373046875e-07,
+          "mean_rna_mass": 0.1351941078901291,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.5293137431144714,
+            0.013215248472988605,
+            0.0012448686175048351,
+            0.514517068862915,
+            0.010921242646872997,
+            1.4128200562582571e-12,
+            0.01233466062694788,
+            6.134316208772361e-06
+          ],
+          "fp32_vs_cache_rms": 0.0006494332919828594,
+          "fp32_interaction_rms": 0.03370768666621539,
+          "fp32_full_centered_rms": 0.10942136496305466,
+          "mixed_vs_cache_rms": 8.604123286204413e-05,
+          "mixed_interaction_rms": 0.03371462186952846,
+          "mixed_full_centered_rms": 0.1094193384051323
+        },
+        "synergy": {
+          "matched_fp32_max_abs": 1.0533258318901062e-06,
+          "crossed_fp32_max_abs": 1.1920928955078125e-06,
+          "mean_rna_mass": 0.12529464066028595,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            2.032893888781473e-07,
+            8.858540024741818e-16,
+            0.013128817081451416,
+            1.843822872160672e-08,
+            0.9862901568412781,
+            7.889921675996447e-07,
+            7.862224649102245e-09,
+            0.0029372123535722494
+          ],
+          "fp32_vs_cache_rms": 0.0009950932580977678,
+          "fp32_interaction_rms": 0.015464340571914391,
+          "fp32_full_centered_rms": 0.19030912220478058,
+          "mixed_vs_cache_rms": 0.00011455241474322975,
+          "mixed_interaction_rms": 0.015495546316664544,
+          "mixed_full_centered_rms": 0.19029849767684937
+        },
+        "shuffled_count": 297,
+        "training_background_size": 303
+      }
+    },
+    "original_2_29": {
+      "encoder_sha256": "dcdbaf678af49af8c9266198356864873a702bbee8c8f37b35267fbc383333ed",
+      "derived_sha256": "47fbc5950d3a4ec45317c53afb6ffbc8f1aa3a357a0bf98e44c46299f01c58f8",
+      "diagnostics": {
+        "fusion": {
+          "matched_fp32_max_abs": 2.6226043701171875e-06,
+          "crossed_fp32_max_abs": 2.4139881134033203e-06,
+          "mean_rna_mass": 0.1151215136051178,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.02579466998577118,
+            0.8703411817550659,
+            0.0010502503719180822,
+            1.45303170029365e-06,
+            0.021998247131705284,
+            0.00023665335902478546,
+            2.2558529053640086e-06,
+            0.0015475049149245024
+          ],
+          "fp32_vs_cache_rms": 0.0015163448406383395,
+          "fp32_interaction_rms": 0.12697309369712073,
+          "fp32_full_centered_rms": 0.5739484429359436,
+          "mixed_vs_cache_rms": 0.00021818945242557675,
+          "mixed_interaction_rms": 0.12699166704104384,
+          "mixed_full_centered_rms": 0.5739676356315613
+        },
+        "synergy": {
+          "matched_fp32_max_abs": 3.874301910400391e-06,
+          "crossed_fp32_max_abs": 3.2633543014526367e-06,
+          "mean_rna_mass": 0.17905409634113312,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.07888899743556976,
+            7.706464202783536e-06,
+            0.018624169752001762,
+            0.2192024141550064,
+            0.07284237444400787,
+            0.9784032702445984,
+            5.852699018760177e-07,
+            0.06446331739425659
+          ],
+          "fp32_vs_cache_rms": 0.0013334251707419753,
+          "fp32_interaction_rms": 0.10076605759948237,
+          "fp32_full_centered_rms": 0.39867204427719116,
+          "mixed_vs_cache_rms": 0.00018597804591991007,
+          "mixed_interaction_rms": 0.10076634386002722,
+          "mixed_full_centered_rms": 0.3986448347568512
+        },
+        "shuffled_count": 297,
+        "training_background_size": 303
+      }
+    },
+    "original_3_13": {
+      "encoder_sha256": "5674eaaed5f2641755ef0f2257ae8651046df49b94c928120725b65fa204b413",
+      "derived_sha256": "854015a2db9b5939dc41ce6c512fdc15cd81c5a03829d258572e4560e1a5496a",
+      "diagnostics": {
+        "fusion": {
+          "matched_fp32_max_abs": 7.152557373046875e-07,
+          "crossed_fp32_max_abs": 7.152557373046875e-07,
+          "mean_rna_mass": 0.07317201793193817,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            1.4961191174833743e-09,
+            0.01301131583750248,
+            4.654909275814134e-07,
+            0.0004782839969266206,
+            2.849727422926662e-07,
+            1.0759554243122693e-06,
+            0.013007844798266888,
+            0.5588768720626831
+          ],
+          "fp32_vs_cache_rms": 0.0004663968866225332,
+          "fp32_interaction_rms": 0.02216879181923276,
+          "fp32_full_centered_rms": 0.09027707576751709,
+          "mixed_vs_cache_rms": 5.167054041521624e-05,
+          "mixed_interaction_rms": 0.022170287013927297,
+          "mixed_full_centered_rms": 0.0902765765786171
+        },
+        "synergy": {
+          "matched_fp32_max_abs": 1.430511474609375e-06,
+          "crossed_fp32_max_abs": 1.6689300537109375e-06,
+          "mean_rna_mass": 0.25388187170028687,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            1.1410767001507338e-05,
+            0.11908621340990067,
+            0.9741889834403992,
+            7.250450795304175e-10,
+            0.0523671992123127,
+            0.855220377445221,
+            0.030180567875504494,
+            3.351492949832391e-08
+          ],
+          "fp32_vs_cache_rms": 0.0013562841340899467,
+          "fp32_interaction_rms": 0.0995492377171805,
+          "fp32_full_centered_rms": 0.41151338815689087,
+          "mixed_vs_cache_rms": 0.0001796548458514735,
+          "mixed_interaction_rms": 0.0995542778570801,
+          "mixed_full_centered_rms": 0.41151830554008484
+        },
+        "shuffled_count": 298,
+        "training_background_size": 303
+      }
+    },
+    "original_3_29": {
+      "encoder_sha256": "12ce3a835a3a781360d7284cf7e0ff99c08a1f8ba4cc78cda6c561e2f87ca292",
+      "derived_sha256": "82e5afe803889b4497bd1c812aae5b1cdc257e1fdcdb791f992583cfe74a982b",
+      "diagnostics": {
+        "fusion": {
+          "matched_fp32_max_abs": 1.9073486328125e-06,
+          "crossed_fp32_max_abs": 1.9669532775878906e-06,
+          "mean_rna_mass": 0.13899561762809753,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            2.0105367184442002e-06,
+            0.045163094997406006,
+            0.018422886729240417,
+            0.0015258949715644121,
+            0.04678324609994888,
+            0.00030312829767353833,
+            0.999763011932373,
+            1.6462068970213295e-06
+          ],
+          "fp32_vs_cache_rms": 0.0016747082117944956,
+          "fp32_interaction_rms": 0.09917391510323237,
+          "fp32_full_centered_rms": 0.5825570821762085,
+          "mixed_vs_cache_rms": 0.00020729051902890205,
+          "mixed_interaction_rms": 0.09918102659048653,
+          "mixed_full_centered_rms": 0.5825504064559937
+        },
+        "synergy": {
+          "matched_fp32_max_abs": 9.5367431640625e-07,
+          "crossed_fp32_max_abs": 1.1920928955078125e-06,
+          "mean_rna_mass": 0.1302109658718109,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.9819163084030151,
+            1.8110190680431515e-08,
+            2.789739937725244e-06,
+            4.8110152420122176e-05,
+            0.033561743795871735,
+            0.012852624990046024,
+            0.013306074775755405,
+            3.461346371420002e-30
+          ],
+          "fp32_vs_cache_rms": 0.0010411991970613599,
+          "fp32_interaction_rms": 0.027168757392220494,
+          "fp32_full_centered_rms": 0.23451413214206696,
+          "mixed_vs_cache_rms": 0.00012220915232319385,
+          "mixed_interaction_rms": 0.027187586941523265,
+          "mixed_full_centered_rms": 0.2345190942287445
+        },
+        "shuffled_count": 298,
+        "training_background_size": 303
+      }
+    },
+    "original_4_13": {
+      "encoder_sha256": "c96d7ef9f141e6d223bcb655ee2253932b2499ac68bb7c025ca24bd11de522d9",
+      "derived_sha256": "2a148a5f8910dda3daa49ed287c1bd5f443df2e379cc4403a21a9eed838e281f",
+      "diagnostics": {
+        "fusion": {
+          "matched_fp32_max_abs": 7.152557373046875e-07,
+          "crossed_fp32_max_abs": 7.152557373046875e-07,
+          "mean_rna_mass": 0.05911365896463394,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.012047799304127693,
+            0.434282511472702,
+            0.014322858303785324,
+            2.3267908867002918e-12,
+            0.01098333578556776,
+            2.6781723505564514e-08,
+            0.0012325065908953547,
+            4.023242581752129e-05
+          ],
+          "fp32_vs_cache_rms": 0.00041585395229049027,
+          "fp32_interaction_rms": 0.016221098000280234,
+          "fp32_full_centered_rms": 0.0657871663570404,
+          "mixed_vs_cache_rms": 4.5612792746396735e-05,
+          "mixed_interaction_rms": 0.01622237885268552,
+          "mixed_full_centered_rms": 0.06578826159238815
+        },
+        "synergy": {
+          "matched_fp32_max_abs": 1.7955899238586426e-06,
+          "crossed_fp32_max_abs": 1.7285346984863281e-06,
+          "mean_rna_mass": 0.13032017648220062,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.03517935797572136,
+            0.01322869397699833,
+            0.9846670031547546,
+            5.83442670176737e-06,
+            5.975994099571835e-07,
+            0.009361548349261284,
+            0.00011705677025020123,
+            1.2453990620997502e-06
+          ],
+          "fp32_vs_cache_rms": 0.0012055439874529839,
+          "fp32_interaction_rms": 0.05648613486857784,
+          "fp32_full_centered_rms": 0.34176105260849,
+          "mixed_vs_cache_rms": 0.00017805598326958716,
+          "mixed_interaction_rms": 0.05650507527765979,
+          "mixed_full_centered_rms": 0.34177616238594055
+        },
+        "shuffled_count": 298,
+        "training_background_size": 303
+      }
+    },
+    "original_4_29": {
+      "encoder_sha256": "adfcc28f219241cd249a6350837a061bd4e26a352c1f0a8d7fe2e23b3c8fa1bb",
+      "derived_sha256": "384b38c1995a8a94cc7974eccd4770cd33a64b31c03041ad78631a4944028805",
+      "diagnostics": {
+        "fusion": {
+          "matched_fp32_max_abs": 7.152557373046875e-07,
+          "crossed_fp32_max_abs": 9.5367431640625e-07,
+          "mean_rna_mass": 0.09092488884925842,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.004053395241498947,
+            0.013036496937274933,
+            0.0021491381339728832,
+            0.0266804788261652,
+            0.0021832925267517567,
+            4.282502866594703e-15,
+            0.6659702658653259,
+            0.01332604605704546
+          ],
+          "fp32_vs_cache_rms": 0.0004811763938050717,
+          "fp32_interaction_rms": 0.021665158625286493,
+          "fp32_full_centered_rms": 0.08491609990596771,
+          "mixed_vs_cache_rms": 6.121387559687719e-05,
+          "mixed_interaction_rms": 0.02166911820023989,
+          "mixed_full_centered_rms": 0.0849107876420021
+        },
+        "synergy": {
+          "matched_fp32_max_abs": 1.434236764907837e-06,
+          "crossed_fp32_max_abs": 1.3113021850585938e-06,
+          "mean_rna_mass": 0.24617642164230347,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            1.053929388206143e-09,
+            4.39768371052196e-07,
+            0.7850353717803955,
+            0.9995385408401489,
+            0.15590660274028778,
+            0.011104470118880272,
+            0.013032940216362476,
+            0.004793097265064716
+          ],
+          "fp32_vs_cache_rms": 0.0012743709376081824,
+          "fp32_interaction_rms": 0.07375139195426501,
+          "fp32_full_centered_rms": 0.36221006512641907,
+          "mixed_vs_cache_rms": 0.000168888975167647,
+          "mixed_interaction_rms": 0.07375584895366005,
+          "mixed_full_centered_rms": 0.3622162342071533
+        },
+        "shuffled_count": 298,
+        "training_background_size": 303
+      }
+    },
+    "disjoint_0_13": {
+      "encoder_sha256": "679a7210b98f976af8a78f58ab4b73052966e32279b94076c5a5677140bb926e",
+      "derived_sha256": "ce2babf7098f7c8c057c3ce961a0b151ada82446f3b4546dc42da5aaefa81d7b",
+      "diagnostics": {
+        "fusion": {
+          "matched_fp32_max_abs": 9.5367431640625e-07,
+          "crossed_fp32_max_abs": 9.5367431640625e-07,
+          "mean_rna_mass": 0.19684776663780212,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            3.847318730959559e-12,
+            0.00658834632486105,
+            0.5293387174606323,
+            0.0007655301596969366,
+            2.6854607426685106e-09,
+            0.0230422280728817,
+            0.018713820725679398,
+            0.9963334798812866
+          ],
+          "fp32_vs_cache_rms": 0.0006389924674294889,
+          "fp32_interaction_rms": 0.02049800301122697,
+          "fp32_full_centered_rms": 0.09897070378065109,
+          "mixed_vs_cache_rms": 7.566147542092949e-05,
+          "mixed_interaction_rms": 0.020504433964773687,
+          "mixed_full_centered_rms": 0.09896955639123917
+        },
+        "synergy": {
+          "matched_fp32_max_abs": 1.1920928955078125e-06,
+          "crossed_fp32_max_abs": 1.1920928955078125e-06,
+          "mean_rna_mass": 0.20738425850868225,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.5380825400352478,
+            0.014118627645075321,
+            1.806225373002235e-05,
+            0.10664469748735428,
+            5.505555236595683e-05,
+            0.9999945759773254,
+            4.275882981019663e-10,
+            0.0001606630248716101
+          ],
+          "fp32_vs_cache_rms": 0.0012574123684316874,
+          "fp32_interaction_rms": 0.07180316988730201,
+          "fp32_full_centered_rms": 0.3445180058479309,
+          "mixed_vs_cache_rms": 0.00015462929150089622,
+          "mixed_interaction_rms": 0.07181398219129581,
+          "mixed_full_centered_rms": 0.34450554847717285
+        },
+        "shuffled_count": 302,
+        "training_background_size": 303
+      }
+    },
+    "disjoint_0_29": {
+      "encoder_sha256": "5a60d60d00db8d7a5d9f3a6bc79d62502d636ee865d74dc271577fcb78d672fd",
+      "derived_sha256": "c62571025f11f807914230400634396cf35436fb10671cdeacc8fd5f14c50727",
+      "diagnostics": {
+        "fusion": {
+          "matched_fp32_max_abs": 7.152557373046875e-07,
+          "crossed_fp32_max_abs": 7.152557373046875e-07,
+          "mean_rna_mass": 0.22182966768741608,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.9867631793022156,
+            0.7670557498931885,
+            0.0021726239938288927,
+            0.005285586230456829,
+            5.983153528177354e-09,
+            5.634084865313582e-10,
+            0.01324436254799366,
+            0.00011580954742385074
+          ],
+          "fp32_vs_cache_rms": 0.000424260797444731,
+          "fp32_interaction_rms": 0.015029598934062074,
+          "fp32_full_centered_rms": 0.06461736559867859,
+          "mixed_vs_cache_rms": 4.504930257098749e-05,
+          "mixed_interaction_rms": 0.015032556781367327,
+          "mixed_full_centered_rms": 0.06461699306964874
+        },
+        "synergy": {
+          "matched_fp32_max_abs": 1.3113021850585938e-06,
+          "crossed_fp32_max_abs": 1.1920928955078125e-06,
+          "mean_rna_mass": 0.10904990881681442,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.621833860874176,
+            0.0007089808932505548,
+            0.22312603890895844,
+            5.147911360836588e-05,
+            0.015696721151471138,
+            0.010580269619822502,
+            0.00038667034823447466,
+            1.5236518265737686e-05
+          ],
+          "fp32_vs_cache_rms": 0.0012275129556655884,
+          "fp32_interaction_rms": 0.0862669654205882,
+          "fp32_full_centered_rms": 0.3418704569339752,
+          "mixed_vs_cache_rms": 0.00016246296581812203,
+          "mixed_interaction_rms": 0.08627370029192008,
+          "mixed_full_centered_rms": 0.34186816215515137
+        },
+        "shuffled_count": 302,
+        "training_background_size": 303
+      }
+    },
+    "disjoint_1_13": {
+      "encoder_sha256": "ff126788a334f9f9f6e62da07ec9168e850da80dc15838b9f02a29e3688349c8",
+      "derived_sha256": "63bbb71dab192bda91b72afad00099e3799829a17f432c290931f29aab8bdf0c",
+      "diagnostics": {
+        "fusion": {
+          "matched_fp32_max_abs": 7.152557373046875e-07,
+          "crossed_fp32_max_abs": 7.152557373046875e-07,
+          "mean_rna_mass": 0.015818530693650246,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            5.791511159536356e-10,
+            0.00044816159061156213,
+            0.006832952611148357,
+            0.0002757461916189641,
+            3.5641462003965785e-10,
+            1.7501439288025722e-05,
+            0.11888913065195084,
+            8.474211790598929e-05
+          ],
+          "fp32_vs_cache_rms": 0.000429344130679965,
+          "fp32_interaction_rms": 0.012567788742029526,
+          "fp32_full_centered_rms": 0.061496295034885406,
+          "mixed_vs_cache_rms": 5.153610618435778e-05,
+          "mixed_interaction_rms": 0.012568979605425109,
+          "mixed_full_centered_rms": 0.06149620935320854
+        },
+        "synergy": {
+          "matched_fp32_max_abs": 7.152557373046875e-07,
+          "crossed_fp32_max_abs": 9.5367431640625e-07,
+          "mean_rna_mass": 0.2059677243232727,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.026042548939585686,
+            0.503829836845398,
+            0.2979603707790375,
+            4.726381310824687e-17,
+            5.090908672400474e-08,
+            2.1768054025983474e-10,
+            0.01420290581882,
+            0.8057059645652771
+          ],
+          "fp32_vs_cache_rms": 0.0008381071966141462,
+          "fp32_interaction_rms": 0.036726275104712866,
+          "fp32_full_centered_rms": 0.12457212060689926,
+          "mixed_vs_cache_rms": 9.691333252703771e-05,
+          "mixed_interaction_rms": 0.03673468096660977,
+          "mixed_full_centered_rms": 0.12456992268562317
+        },
+        "shuffled_count": 301,
+        "training_background_size": 303
+      }
+    },
+    "disjoint_1_29": {
+      "encoder_sha256": "158982fcde7a41e238d3782209da08a7a29464b91d5c9b39c7e219e7754601db",
+      "derived_sha256": "79201cbe7e39b01326e668baeab14db407be978ab91b30ce30f52f35b36979bc",
+      "diagnostics": {
+        "fusion": {
+          "matched_fp32_max_abs": 7.152557373046875e-07,
+          "crossed_fp32_max_abs": 7.152557373046875e-07,
+          "mean_rna_mass": 0.048936884850263596,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.0001184106440632604,
+            0.0001906563265947625,
+            2.89509580397862e-06,
+            0.00014797916810493916,
+            0.003868072759360075,
+            1.2273977069521206e-34,
+            0.3604119122028351,
+            0.026755154132843018
+          ],
+          "fp32_vs_cache_rms": 0.0004341007152106613,
+          "fp32_interaction_rms": 0.019623283142474923,
+          "fp32_full_centered_rms": 0.07771153002977371,
+          "mixed_vs_cache_rms": 4.61135059595108e-05,
+          "mixed_interaction_rms": 0.019628575076643517,
+          "mixed_full_centered_rms": 0.07771114259958267
+        },
+        "synergy": {
+          "matched_fp32_max_abs": 1.1920928955078125e-06,
+          "crossed_fp32_max_abs": 1.1920928955078125e-06,
+          "mean_rna_mass": 0.25275254249572754,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.9999938011169434,
+            0.9999414086341858,
+            0.0001223305007442832,
+            0.009493105113506317,
+            4.4828696310617033e-11,
+            7.403298862840302e-09,
+            3.4913362014776794e-06,
+            0.012466145679354668
+          ],
+          "fp32_vs_cache_rms": 0.0012831487692892551,
+          "fp32_interaction_rms": 0.04074553272167864,
+          "fp32_full_centered_rms": 0.34982210397720337,
+          "mixed_vs_cache_rms": 0.00015758743393234909,
+          "mixed_interaction_rms": 0.04075661539729679,
+          "mixed_full_centered_rms": 0.34980934858322144
+        },
+        "shuffled_count": 301,
+        "training_background_size": 303
+      }
+    },
+    "disjoint_2_13": {
+      "encoder_sha256": "9c4ae122b5dedbe9937092c23d5b6edf3c7c01ae222ac3841e542d70dac2ce6d",
+      "derived_sha256": "fb319dad145ce839ea196fbbc23aeb044630e7d697820d8c3547676540d25b43",
+      "diagnostics": {
+        "fusion": {
+          "matched_fp32_max_abs": 9.5367431640625e-07,
+          "crossed_fp32_max_abs": 9.5367431640625e-07,
+          "mean_rna_mass": 0.0939662903547287,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            4.1465900326191036e-26,
+            9.466290794080123e-05,
+            0.016323044896125793,
+            0.0012118298327550292,
+            9.701349767965439e-08,
+            0.010501938872039318,
+            0.7192742824554443,
+            0.004324488807469606
+          ],
+          "fp32_vs_cache_rms": 0.0006993196438997984,
+          "fp32_interaction_rms": 0.030908005063293033,
+          "fp32_full_centered_rms": 0.12438969314098358,
+          "mixed_vs_cache_rms": 8.654189150547609e-05,
+          "mixed_interaction_rms": 0.03091141545034662,
+          "mixed_full_centered_rms": 0.1243855431675911
+        },
+        "synergy": {
+          "matched_fp32_max_abs": 2.0265579223632812e-06,
+          "crossed_fp32_max_abs": 1.6689300537109375e-06,
+          "mean_rna_mass": 0.3751409947872162,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.9585045576095581,
+            0.31048762798309326,
+            0.9887915253639221,
+            0.011391901411116123,
+            2.023656069105595e-11,
+            0.7303062081336975,
+            0.0016462347703054547,
+            1.2393417403444573e-09
+          ],
+          "fp32_vs_cache_rms": 0.0013307875487953424,
+          "fp32_interaction_rms": 0.08458382675205182,
+          "fp32_full_centered_rms": 0.3525325655937195,
+          "mixed_vs_cache_rms": 0.0001910799473989755,
+          "mixed_interaction_rms": 0.08459738347169997,
+          "mixed_full_centered_rms": 0.35252225399017334
+        },
+        "shuffled_count": 301,
+        "training_background_size": 303
+      }
+    },
+    "disjoint_2_29": {
+      "encoder_sha256": "46e0d87ef0a085cc35241ebb034730514e4aec7b8bfc0da4cb093185d3af38fa",
+      "derived_sha256": "f99c034d944a6853b8a7b31f1b43e58374683e1cccb222d50bb98ec227778c5f",
+      "diagnostics": {
+        "fusion": {
+          "matched_fp32_max_abs": 7.152557373046875e-07,
+          "crossed_fp32_max_abs": 9.5367431640625e-07,
+          "mean_rna_mass": 0.05818503722548485,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.00021247135009616613,
+            3.4913107072043204e-08,
+            2.725581680351752e-06,
+            3.005684084200766e-05,
+            1.6447380423151393e-36,
+            0.4529297649860382,
+            0.012231972068548203,
+            7.328866922762245e-05
+          ],
+          "fp32_vs_cache_rms": 0.00046915269922465086,
+          "fp32_interaction_rms": 0.024022041163262176,
+          "fp32_full_centered_rms": 0.07641781866550446,
+          "mixed_vs_cache_rms": 5.1476141379680485e-05,
+          "mixed_interaction_rms": 0.024024266029930533,
+          "mixed_full_centered_rms": 0.07641459256410599
+        },
+        "synergy": {
+          "matched_fp32_max_abs": 1.5497207641601562e-06,
+          "crossed_fp32_max_abs": 1.9073486328125e-06,
+          "mean_rna_mass": 0.1178114041686058,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.0012546161888167262,
+            0.016137879341840744,
+            1.4911195648892317e-05,
+            0.0004278915876056999,
+            0.033171772956848145,
+            1.1827640946648899e-06,
+            0.8523240685462952,
+            0.03915895149111748
+          ],
+          "fp32_vs_cache_rms": 0.001161993364803493,
+          "fp32_interaction_rms": 0.0620031458230495,
+          "fp32_full_centered_rms": 0.34707319736480713,
+          "mixed_vs_cache_rms": 0.0001602851989446208,
+          "mixed_interaction_rms": 0.06201502848241611,
+          "mixed_full_centered_rms": 0.3470841944217682
+        },
+        "shuffled_count": 301,
+        "training_background_size": 303
+      }
+    },
+    "disjoint_3_13": {
+      "encoder_sha256": "2f95aa28a21f4cf1c00fa6d805cb2baef80c4e07937ff2063a4559122c4de3f1",
+      "derived_sha256": "9bc0263a871745886e225fb9335301aa21e4eed30b5e7b40ffa7fc418a7e4d14",
+      "diagnostics": {
+        "fusion": {
+          "matched_fp32_max_abs": 2.5033950805664062e-06,
+          "crossed_fp32_max_abs": 2.384185791015625e-06,
+          "mean_rna_mass": 0.13756652176380157,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.03874237462878227,
+            0.19598528742790222,
+            0.7538686990737915,
+            0.05590856075286865,
+            0.010002564638853073,
+            0.014105475507676601,
+            0.013153674080967903,
+            0.018765466287732124
+          ],
+          "fp32_vs_cache_rms": 0.0013544188113883138,
+          "fp32_interaction_rms": 0.19805701245672985,
+          "fp32_full_centered_rms": 0.5749589800834656,
+          "mixed_vs_cache_rms": 0.00020155066158622503,
+          "mixed_interaction_rms": 0.1980716891891277,
+          "mixed_full_centered_rms": 0.574971079826355
+        },
+        "synergy": {
+          "matched_fp32_max_abs": 1.7434358596801758e-06,
+          "crossed_fp32_max_abs": 1.430511474609375e-06,
+          "mean_rna_mass": 0.17121879756450653,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            1.0550046454227413e-06,
+            0.027962353080511093,
+            0.9960349202156067,
+            0.002459474140778184,
+            0.3169962465763092,
+            8.839439942676108e-06,
+            2.6463430913281627e-06,
+            0.02628486417233944
+          ],
+          "fp32_vs_cache_rms": 0.0012119617313146591,
+          "fp32_interaction_rms": 0.08228085810193493,
+          "fp32_full_centered_rms": 0.393658310174942,
+          "mixed_vs_cache_rms": 0.00017244461923837662,
+          "mixed_interaction_rms": 0.0822811641175313,
+          "mixed_full_centered_rms": 0.3936641216278076
+        },
+        "shuffled_count": 301,
+        "training_background_size": 303
+      }
+    },
+    "disjoint_3_29": {
+      "encoder_sha256": "4d1eb3d96de0e6531bf3415f2b2582cc942baf125d525f8a4d6a1e3e1ff1ec3f",
+      "derived_sha256": "e303210e29edbfb122991dc15165096662b123bf9573e8640db221549b5cadba",
+      "diagnostics": {
+        "fusion": {
+          "matched_fp32_max_abs": 2.4884939193725586e-06,
+          "crossed_fp32_max_abs": 2.2351741790771484e-06,
+          "mean_rna_mass": 0.11977989226579666,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.011359091848134995,
+            0.9266269207000732,
+            0.01825273036956787,
+            3.480524173937738e-05,
+            3.059233222302282e-07,
+            0.000293603865429759,
+            3.7278289255482377e-06,
+            0.0016679224791005254
+          ],
+          "fp32_vs_cache_rms": 0.0015100204618647695,
+          "fp32_interaction_rms": 0.11292968861280318,
+          "fp32_full_centered_rms": 0.5267855525016785,
+          "mixed_vs_cache_rms": 0.0002335238823434338,
+          "mixed_interaction_rms": 0.11294648075607294,
+          "mixed_full_centered_rms": 0.5267931222915649
+        },
+        "synergy": {
+          "matched_fp32_max_abs": 1.519918441772461e-06,
+          "crossed_fp32_max_abs": 1.6689300537109375e-06,
+          "mean_rna_mass": 0.26926517486572266,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.9829677939414978,
+            0.00026562632410787046,
+            2.8192093282086716e-07,
+            0.005228665191680193,
+            2.127607103830087e-06,
+            0.6810292601585388,
+            0.46111825108528137,
+            0.023509470745921135
+          ],
+          "fp32_vs_cache_rms": 0.0012881375150755048,
+          "fp32_interaction_rms": 0.10951143162705057,
+          "fp32_full_centered_rms": 0.4321533143520355,
+          "mixed_vs_cache_rms": 0.0001958315260708332,
+          "mixed_interaction_rms": 0.10952549193003971,
+          "mixed_full_centered_rms": 0.43215569853782654
+        },
+        "shuffled_count": 301,
+        "training_background_size": 303
+      }
+    },
+    "disjoint_4_13": {
+      "encoder_sha256": "27dc9d5815ac5ff6ef6f20a49dda0c47edf322231b15e786a2ed579a00851328",
+      "derived_sha256": "5574b919cc0ed490fecfbd7d9e829c4286543e8158ddba7d7df4ba5a2747d0d6",
+      "diagnostics": {
+        "fusion": {
+          "matched_fp32_max_abs": 9.5367431640625e-07,
+          "crossed_fp32_max_abs": 7.152557373046875e-07,
+          "mean_rna_mass": 0.08256195485591888,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            2.5258584286647068e-12,
+            0.0011643507750704885,
+            0.004125168547034264,
+            2.0965887870261213e-06,
+            0.013296054676175117,
+            0.6417197585105896,
+            2.989986569446046e-07,
+            0.00018790167814586312
+          ],
+          "fp32_vs_cache_rms": 0.0003607777471188456,
+          "fp32_interaction_rms": 0.01468040177396182,
+          "fp32_full_centered_rms": 0.0663105845451355,
+          "mixed_vs_cache_rms": 3.7278965464793146e-05,
+          "mixed_interaction_rms": 0.014686251884598064,
+          "mixed_full_centered_rms": 0.06631375104188919
+        },
+        "synergy": {
+          "matched_fp32_max_abs": 1.5497207641601562e-06,
+          "crossed_fp32_max_abs": 1.862645149230957e-06,
+          "mean_rna_mass": 0.420969694852829,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.07096157968044281,
+            0.9699113965034485,
+            0.9946538805961609,
+            0.0018450741190463305,
+            0.3454391360282898,
+            0.001693297061137855,
+            0.00020984288130421191,
+            0.9830430150032043
+          ],
+          "fp32_vs_cache_rms": 0.0012695726472884417,
+          "fp32_interaction_rms": 0.11031527225110387,
+          "fp32_full_centered_rms": 0.47078099846839905,
+          "mixed_vs_cache_rms": 0.0001666739262873307,
+          "mixed_interaction_rms": 0.11031970254115078,
+          "mixed_full_centered_rms": 0.47078460454940796
+        },
+        "shuffled_count": 303,
+        "training_background_size": 304
+      }
+    },
+    "disjoint_4_29": {
+      "encoder_sha256": "26684fe3231f10772837aa60c3174479623316e9f6d50bb1721bd0605b9fe221",
+      "derived_sha256": "a9fdabbad0a099facead21a403ea26daa3024e780a5f363408030b724fb2c479",
+      "diagnostics": {
+        "fusion": {
+          "matched_fp32_max_abs": 2.4139881134033203e-06,
+          "crossed_fp32_max_abs": 2.4437904357910156e-06,
+          "mean_rna_mass": 0.1447126865386963,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.4980749487876892,
+            0.0727502852678299,
+            7.92702630860731e-05,
+            1.9045068256673403e-05,
+            3.683735485537909e-05,
+            0.0017103437567129731,
+            0.5566450357437134,
+            0.028385594487190247
+          ],
+          "fp32_vs_cache_rms": 0.0015347744338214397,
+          "fp32_interaction_rms": 0.22928175630967781,
+          "fp32_full_centered_rms": 0.6359436511993408,
+          "mixed_vs_cache_rms": 0.00021893704251851887,
+          "mixed_interaction_rms": 0.22928645974715964,
+          "mixed_full_centered_rms": 0.6359556317329407
+        },
+        "synergy": {
+          "matched_fp32_max_abs": 9.5367431640625e-07,
+          "crossed_fp32_max_abs": 9.5367431640625e-07,
+          "mean_rna_mass": 0.3570568561553955,
+          "max_rna_mass": 1.0,
+          "mean_by_head": [
+            0.8544734120368958,
+            2.753497210505884e-05,
+            0.004784086719155312,
+            1.7811686348068179e-06,
+            0.9976237416267395,
+            0.9995240569114685,
+            2.0368010154925287e-05,
+            4.7360616400972725e-17
+          ],
+          "fp32_vs_cache_rms": 0.0011349059641361237,
+          "fp32_interaction_rms": 0.059247207250037584,
+          "fp32_full_centered_rms": 0.33754289150238037,
+          "mixed_vs_cache_rms": 0.00011900578829227015,
+          "mixed_interaction_rms": 0.05924337471747083,
+          "mixed_full_centered_rms": 0.3375258147716522
+        },
+        "shuffled_count": 303,
+        "training_background_size": 304
+      }
+    }
+  },
+  "end": "2026-12-13 03:00:16",
+  "peak_allocated_MiB": 920.2314453125
+}

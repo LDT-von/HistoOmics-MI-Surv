@@ -220,13 +220,17 @@ def summarize(rows, predictions, group, *, contrasts=CONTRASTS):
         )
         paired[b + "_minus_" + a] = result
     out = dict(macro=macro, paired=paired)
-    if group[0] in SEEDS:
-        out["training_geometry"] = {
+    for field, destination in (
+        ("geometry", "training_geometry"),
+        ("validation_stability", "validation_stability"),
+    ):
+        if group[0] not in SEEDS or field not in rows[0]:
+            continue
+        out[destination] = {
             key: {
-                stat: float(np.mean([r["geometry"][s][key][stat] for s in group for r in rows]))
-                for stat in g
+                stat: float(np.mean([r[field][s][key][stat] for s in group for r in rows])) for stat in g
             }
-            for key, g in rows[0]["geometry"][group[0]].items()
+            for key, g in rows[0][field][group[0]].items()
         }
     return out
 
