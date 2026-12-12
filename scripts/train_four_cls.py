@@ -40,7 +40,8 @@ def train_fold(args, device, cohort, input_hashes):
     training = dict(bags=train_bags, rna=train_rna, label=train_labels,
                     censorship=torch.from_numpy(1 - reference['train'][1]))
     plan = dict(settings=dict(patch_chunk_size=args.patches, n_bins=4, lr=.0005, weight_decay=.0005),
-                miib_settings=dict(MIIB_SETTINGS, ssl_epochs=args.ssl_epochs),
+                miib_settings=dict(MIIB_SETTINGS, ssl_epochs=args.ssl_epochs,
+                                   complementary_mask=getattr(args, 'complementary_mask', None)),
                 inputs=dict(path_dim=train_bags[0].feature_dim, rna_dim=train_rna.shape[1]))
 
     generator = torch.Generator().manual_seed(3)
@@ -121,6 +122,9 @@ def main():
     parser.add_argument('--probe-epochs', type=int, default=PROBE_EPOCHS)
     parser.add_argument('--prognosis-guided', action='store_true',
                         help='Research arm B: add training-fold DSS guidance during MIIB pretraining')
+    parser.add_argument('--complementary-mask', type=float, default=None,
+                        help='Prototype: fraction of real patches perturbed per view, with the two '
+                             'views perturbing complementary sets (default: plain noise on every row)')
     args = parser.parse_args()
     if min(args.patches, args.ssl_epochs, args.probe_epochs) < 1:
         parser.error('The patch and epoch budgets must be positive')

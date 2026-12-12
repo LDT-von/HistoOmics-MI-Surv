@@ -162,8 +162,19 @@ class FullQueryMIIB(nn.Module):
             result.append(checkpoint(pool, tokens, use_reentrant=False) if torch.is_grad_enabled() else pool(tokens))
         return torch.cat(result)
 
-    def ssl_view(self, path, rna, sigma, *, return_cls=False):
-        path = [p + sigma * torch.randn_like(p) + self.path_type for p in path]
+    def ssl_view(self, path, rna, sigma, *, return_cls=False, mask=None):
+        # ``mask`` (optional, one boolean row per patient over that patient's real patches)
+        # marks the rows this view perturbs. Complementary masks across the two views mean
+        # each view keeps the other view's rows clean, so alignment cannot be solved by
+        # simply smoothing away every row's detail.
+        if mask is None:
+            path = [p + sigma * torch.randn_like(p) + self.path_type for p in path]
+        else:
+            perturbed = []
+            for p, keep in zip(path, mask):
+                noise = sigma * torch.randn_like(p) * keep.to(device=p.device, dtype=p.dtype).unsqueeze(1)
+                perturbed.append(p + noise + self.path_type)
+            path = perturbed
         rna = self.rna_input(rna + sigma * torch.randn_like(rna))
         representations = (self.path_readout(self.fusion, path), self.fusion(rna),
                            self.path_readout(self.fusion, path, rna),
@@ -277,8 +288,21 @@ def fit_miib(plan, train, val_bags, val_rna, schedules, device, likelihood, *, a
             rna = train['rna'][ix].to(device)
             optimizer.zero_grad(set_to_none=True)
             with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == 'cuda'):
+                complementary = cfg.get('complementary_mask')
+                masks = None
+                if complementary:
+                    # One random half of each patient's real patches per view, complements
+                    # across views: view A perturbs set S, view B perturbs the rest.
+                    generator = torch.Generator(device='cpu').manual_seed(epoch * 100003 + batch_index)
+                    masks = []
+                    for bag in (train['bags'][i] for i in ix.tolist()):
+                        real = bag.num_patches - bag.padding
+                        chosen = torch.rand(real, generator=generator) < complementary
+                        masks.append((chosen, ~chosen))
                 if auxiliary is None:
-                    views = tuple(model.ssl_view(patches, rna, cfg['view_noise']) for _ in range(2))
+                    views = tuple(model.ssl_view(patches, rna, cfg['view_noise'],
+                                                 mask=None if masks is None else [m[v] for m in masks])
+                                  for v in range(2))
                 else:
                     views, cls = zip(*(model.ssl_view(patches, rna, cfg['view_noise'], return_cls=True)
                                        for _ in range(2)))

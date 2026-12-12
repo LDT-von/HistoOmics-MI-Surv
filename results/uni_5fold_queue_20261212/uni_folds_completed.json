@@ -1,0 +1,290 @@
+{
+ "generated_utc": "2026-12-12",
+ "protocol": {
+  "ssl_epochs": 20,
+  "probe_epochs": 15,
+  "patches": 4096,
+  "seed": 3,
+  "endpoint": "DSS",
+  "rna_scaling": "clamp",
+  "patient_batch_size": 8
+ },
+ "source_commit": "c41391be3efa23fde884bf0728531c3adccdc1d7",
+ "encoding": "pathology features UNI (1024-d base); four CLS concatenated",
+ "cancers": {
+  "blca": {
+   "folds": {
+    "0": {
+     "C": 0.5816,
+     "NLL": 1.0841,
+     "best_C": 0.6735,
+     "best_C_epoch": 2,
+     "val_patients": 77,
+     "val_events": 27
+    },
+    "1": {
+     "C": 0.6667,
+     "NLL": 0.998,
+     "best_C": 0.6794,
+     "best_C_epoch": 6,
+     "val_patients": 75,
+     "val_events": 26
+    },
+    "2": {
+     "C": 0.6325,
+     "NLL": 1.2845,
+     "best_C": 0.6325,
+     "best_C_epoch": 15,
+     "val_patients": 76,
+     "val_events": 27
+    },
+    "3": {
+     "C": 0.4536,
+     "NLL": 0.892,
+     "best_C": 0.565,
+     "best_C_epoch": 9,
+     "val_patients": 76,
+     "val_events": 23
+    },
+    "4": {
+     "C": 0.5285,
+     "NLL": 1.2338,
+     "best_C": 0.5623,
+     "best_C_epoch": 14,
+     "val_patients": 76,
+     "val_events": 25
+    }
+   },
+   "mean_C": 0.5726,
+   "std_C": 0.0846,
+   "n_folds": 5
+  },
+  "brca": {
+   "folds": {
+    "0": {
+     "C": 0.5284,
+     "NLL": 0.3894,
+     "best_C": 0.5715,
+     "best_C_epoch": 1,
+     "val_patients": 209,
+     "val_events": 19
+    },
+    "1": {
+     "C": 0.4266,
+     "NLL": 0.3528,
+     "best_C": 0.6362,
+     "best_C_epoch": 9,
+     "val_patients": 209,
+     "val_events": 19
+    },
+    "2": {
+     "C": 0.5458,
+     "NLL": 0.3494,
+     "best_C": 0.6785,
+     "best_C_epoch": 14,
+     "val_patients": 209,
+     "val_events": 20
+    },
+    "3": {
+     "C": 0.5968,
+     "NLL": 0.398,
+     "best_C": 0.6803,
+     "best_C_epoch": 6,
+     "val_patients": 208,
+     "val_events": 20
+    },
+    "4": {
+     "C": 0.592,
+     "NLL": 0.3485,
+     "best_C": 0.592,
+     "best_C_epoch": 15,
+     "val_patients": 208,
+     "val_events": 20
+    }
+   },
+   "mean_C": 0.5379,
+   "std_C": 0.0688,
+   "n_folds": 5
+  },
+  "coadread": {
+   "folds": {
+    "0": {
+     "C": 0.4123,
+     "NLL": 0.6012,
+     "best_C": 0.6599,
+     "best_C_epoch": 1,
+     "val_patients": 115,
+     "val_events": 18
+    },
+    "1": {
+     "C": 0.5761,
+     "NLL": 0.666,
+     "best_C": 0.5761,
+     "best_C_epoch": 15,
+     "val_patients": 114,
+     "val_events": 18
+    },
+    "2": {
+     "C": 0.5004,
+     "NLL": 0.6089,
+     "best_C": 0.5193,
+     "best_C_epoch": 13,
+     "val_patients": 115,
+     "val_events": 19
+    },
+    "3": {
+     "C": 0.6479,
+     "NLL": 0.5735,
+     "best_C": 0.6779,
+     "best_C_epoch": 6,
+     "val_patients": 114,
+     "val_events": 18
+    },
+    "4": {
+     "C": 0.4509,
+     "NLL": 0.5764,
+     "best_C": 0.6276,
+     "best_C_epoch": 2,
+     "val_patients": 112,
+     "val_events": 17
+    }
+   },
+   "mean_C": 0.5175,
+   "std_C": 0.0952,
+   "n_folds": 5
+  },
+  "hnsc": {
+   "folds": {
+    "0": {
+     "C": 0.538,
+     "NLL": 0.9649,
+     "best_C": 0.6016,
+     "best_C_epoch": 10,
+     "val_patients": 88,
+     "val_events": 28
+    },
+    "1": {
+     "C": 0.3854,
+     "NLL": 1.1678,
+     "best_C": 0.5514,
+     "best_C_epoch": 10,
+     "val_patients": 88,
+     "val_events": 28
+    },
+    "2": {
+     "C": 0.5692,
+     "NLL": 0.9777,
+     "best_C": 0.5976,
+     "best_C_epoch": 11,
+     "val_patients": 88,
+     "val_events": 28
+    },
+    "3": {
+     "C": 0.4274,
+     "NLL": 1.103,
+     "best_C": 0.499,
+     "best_C_epoch": 2,
+     "val_patients": 86,
+     "val_events": 28
+    },
+    "4": {
+     "C": 0.484,
+     "NLL": 1.1436,
+     "best_C": 0.5744,
+     "best_C_epoch": 1,
+     "val_patients": 86,
+     "val_events": 28
+    }
+   },
+   "mean_C": 0.4808,
+   "std_C": 0.0759,
+   "n_folds": 5
+  },
+  "kirc": {
+   "folds": {
+    "0": {
+     "C": 0.7358,
+     "NLL": 0.6982,
+     "best_C": 0.7912,
+     "best_C_epoch": 3,
+     "val_patients": 98,
+     "val_events": 23
+    },
+    "1": {
+     "C": 0.6988,
+     "NLL": 0.7337,
+     "best_C": 0.7045,
+     "best_C_epoch": 6,
+     "val_patients": 98,
+     "val_events": 23
+    },
+    "2": {
+     "C": 0.7456,
+     "NLL": 0.7458,
+     "best_C": 0.7456,
+     "best_C_epoch": 15,
+     "val_patients": 98,
+     "val_events": 23
+    },
+    "3": {
+     "C": 0.6522,
+     "NLL": 0.7489,
+     "best_C": 0.6993,
+     "best_C_epoch": 2,
+     "val_patients": 97,
+     "val_events": 22
+    },
+    "4": {
+     "C": 0.5353,
+     "NLL": 0.6733,
+     "best_C": 0.556,
+     "best_C_epoch": 14,
+     "val_patients": 97,
+     "val_events": 23
+    }
+   },
+   "mean_C": 0.6735,
+   "std_C": 0.0855,
+   "n_folds": 5
+  },
+  "luad": {
+   "folds": {
+    "0": {
+     "C": 0.5109,
+     "NLL": 0.8714,
+     "best_C": 0.6503,
+     "best_C_epoch": 3,
+     "val_patients": 91,
+     "val_events": 27
+    },
+    "1": {
+     "C": 0.4969,
+     "NLL": 0.9582,
+     "best_C": 0.5907,
+     "best_C_epoch": 5,
+     "val_patients": 92,
+     "val_events": 27
+    },
+    "2": {
+     "C": 0.5425,
+     "NLL": 0.8054,
+     "best_C": 0.6685,
+     "best_C_epoch": 14,
+     "val_patients": 92,
+     "val_events": 26
+    },
+    "3": {
+     "C": 0.4725,
+     "NLL": 0.8757,
+     "best_C": 0.6519,
+     "best_C_epoch": 9,
+     "val_patients": 91,
+     "val_events": 25
+    }
+   },
+   "mean_C": 0.5057,
+   "std_C": 0.0292,
+   "n_folds": 4
+  }
+ }
+}
