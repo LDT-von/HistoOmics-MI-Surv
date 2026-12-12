@@ -1,0 +1,24 @@
+{
+  "n_patients": 379,
+  "total_rows": 386816,
+  "within_bag_repeats": 0,
+  "zero_vectors": 0,
+  "unique_patient_rows_seen_in_prior_patients": 0,
+  "training": {
+    "n": 378,
+    "matched_vectors": 0,
+    "patients_with_match": 0,
+    "median_centroid_rms": 0.08408416965011478
+  },
+  "extra": {
+    "n": 377,
+    "matched_vectors": 0,
+    "patients_with_match": 0,
+    "median_centroid_rms": 0.08352629237935102
+  },
+  "between_pairs": {
+    "n": 377,
+    "matched_vectors": 0,
+    "patients_with_match": 0
+  }
+}

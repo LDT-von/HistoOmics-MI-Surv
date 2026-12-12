@@ -1,0 +1,1985 @@
+{
+  "n_patients": 379,
+  "n_sites": 33,
+  "analysis": "stability",
+  "seeds": [
+    13,
+    29
+  ],
+  "bootstrap_repeats": 2000,
+  "variant": "two_disjoint_training_bags_v1",
+  "original": {
+    "folds": [
+      {
+        "fold": 0,
+        "n": 75,
+        "measurements": {
+          "13": {
+            "geometry": {
+              "four": {
+                "sd": 0.2418590458180228,
+                "rms": 0.08283055341202364,
+                "relative_rms": 0.3424744901803102,
+                "correlation": 0.9416123329184259
+              },
+              "joint": {
+                "sd": 0.24536395709671396,
+                "rms": 0.03032924785343618,
+                "relative_rms": 0.12360922204022591,
+                "correlation": 0.9923875326008306
+              },
+              "fusion": {
+                "between_rms": 0.0812000460224725,
+                "change_rms": 0.04249259144526029,
+                "effective_rank": 15.317730937622162
+              },
+              "wsi_cls": {
+                "between_rms": 0.07635702680106408,
+                "change_rms": 0.04337682048105207,
+                "effective_rank": 16.339300843551754
+              },
+              "rna_cls": {
+                "between_rms": 0.08675523093869021,
+                "change_rms": 0.0,
+                "effective_rank": 13.586065939558493
+              },
+              "synergy": {
+                "between_rms": 0.5152493235643483,
+                "change_rms": 0.24334549587922422,
+                "effective_rank": 15.172733761517918
+              }
+            },
+            "region": {
+              "four": {
+                "sd": 0.23768047393113878,
+                "rms": 0.04595752261911291,
+                "relative_rms": 0.19335842721530336,
+                "correlation": 0.9814939818303716
+              },
+              "joint": {
+                "sd": 0.2435535530850836,
+                "rms": 0.016348046560148276,
+                "relative_rms": 0.06712300581563353,
+                "correlation": 0.9977611858951285
+              },
+              "fusion": {
+                "between_rms": 0.08445582960037765,
+                "change_rms": 0.01813563568518276,
+                "effective_rank": 17.9754734097229
+              },
+              "wsi_cls": {
+                "between_rms": 0.0766760850178921,
+                "change_rms": 0.029693135685426468,
+                "effective_rank": 14.671524646807672
+              },
+              "rna_cls": {
+                "between_rms": 0.10121800654326055,
+                "change_rms": 0.0,
+                "effective_rank": 16.139222820986113
+              },
+              "synergy": {
+                "between_rms": 0.6073407074743,
+                "change_rms": 0.2463863350938971,
+                "effective_rank": 18.51052532395328
+              }
+            }
+          },
+          "29": {
+            "geometry": {
+              "four": {
+                "sd": 0.2494371909540044,
+                "rms": 0.06994589405257165,
+                "relative_rms": 0.2804148562812732,
+                "correlation": 0.9608684595164746
+              },
+              "joint": {
+                "sd": 0.24554235822953588,
+                "rms": 0.025957815519000473,
+                "relative_rms": 0.10571624263189165,
+                "correlation": 0.9944575620684597
+              },
+              "fusion": {
+                "between_rms": 0.7061586025045664,
+                "change_rms": 0.3512967162207472,
+                "effective_rank": 15.70599437258614
+              },
+              "wsi_cls": {
+                "between_rms": 0.696321552150094,
+                "change_rms": 0.3914995542330489,
+                "effective_rank": 13.826406988627294
+              },
+              "rna_cls": {
+                "between_rms": 0.8304894559392826,
+                "change_rms": 0.0,
+                "effective_rank": 15.570358504323004
+              },
+              "synergy": {
+                "between_rms": 0.17923787443332767,
+                "change_rms": 0.08567397225949049,
+                "effective_rank": 19.520665158720604
+              }
+            },
+            "region": {
+              "four": {
+                "sd": 0.29255828617047364,
+                "rms": 0.05567621331737354,
+                "relative_rms": 0.19030810593732772,
+                "correlation": 0.9820739146949825
+              },
+              "joint": {
+                "sd": 0.26275672158376556,
+                "rms": 0.020335991597248373,
+                "relative_rms": 0.07739475311867658,
+                "correlation": 0.9970403296164162
+              },
+              "fusion": {
+                "between_rms": 0.7050879409228099,
+                "change_rms": 0.22094429585397618,
+                "effective_rank": 16.70848530368409
+              },
+              "wsi_cls": {
+                "between_rms": 0.6237192721846734,
+                "change_rms": 0.28536391770683106,
+                "effective_rank": 14.729357321523754
+              },
+              "rna_cls": {
+                "between_rms": 0.8419065358484752,
+                "change_rms": 0.0,
+                "effective_rank": 14.524984709645823
+              },
+              "synergy": {
+                "between_rms": 0.5707959065726101,
+                "change_rms": 0.2963722262172076,
+                "effective_rank": 19.164894231902316
+              }
+            }
+          }
+        }
+      },
+      {
+        "fold": 1,
+        "n": 75,
+        "measurements": {
+          "13": {
+            "geometry": {
+              "four": {
+                "sd": 0.24208770702128746,
+                "rms": 0.07622965221368014,
+                "relative_rms": 0.3148844406501692,
+                "correlation": 0.9517222527739384
+              },
+              "joint": {
+                "sd": 0.24792842564848006,
+                "rms": 0.028344250503824903,
+                "relative_rms": 0.11432432739282661,
+                "correlation": 0.9936786134493207
+              },
+              "fusion": {
+                "between_rms": 0.2831748737182505,
+                "change_rms": 0.15458977725074458,
+                "effective_rank": 13.787069275316968
+              },
+              "wsi_cls": {
+                "between_rms": 0.2622414540866016,
+                "change_rms": 0.1567134546817397,
+                "effective_rank": 16.347737830893994
+              },
+              "rna_cls": {
+                "between_rms": 0.31467736496696036,
+                "change_rms": 0.0,
+                "effective_rank": 14.726388441873809
+              },
+              "synergy": {
+                "between_rms": 0.5213162179520435,
+                "change_rms": 0.24111413258496567,
+                "effective_rank": 18.595041193071214
+              }
+            },
+            "region": {
+              "four": {
+                "sd": 0.28234668748803776,
+                "rms": 0.044080958689555146,
+                "relative_rms": 0.1561235199241455,
+                "correlation": 0.9879790499288785
+              },
+              "joint": {
+                "sd": 0.26040985657072024,
+                "rms": 0.016130073379870886,
+                "relative_rms": 0.06194110158610835,
+                "correlation": 0.9981241359690284
+              },
+              "fusion": {
+                "between_rms": 0.07693687472025537,
+                "change_rms": 0.01609860853003271,
+                "effective_rank": 17.782864373946218
+              },
+              "wsi_cls": {
+                "between_rms": 0.06710376471045619,
+                "change_rms": 0.022092264219756384,
+                "effective_rank": 16.759847136956704
+              },
+              "rna_cls": {
+                "between_rms": 0.10560730815922793,
+                "change_rms": 0.0,
+                "effective_rank": 17.76377729100421
+              },
+              "synergy": {
+                "between_rms": 0.19645345902616104,
+                "change_rms": 0.09813710048085565,
+                "effective_rank": 26.995643423273236
+              }
+            }
+          },
+          "29": {
+            "geometry": {
+              "four": {
+                "sd": 0.2770265578644255,
+                "rms": 0.08758197660338742,
+                "relative_rms": 0.31615010950050976,
+                "correlation": 0.9501004586145024
+              },
+              "joint": {
+                "sd": 0.2612112068665322,
+                "rms": 0.03459438405673111,
+                "relative_rms": 0.13243836078751156,
+                "correlation": 0.9912638430914739
+              },
+              "fusion": {
+                "between_rms": 0.7026820765979087,
+                "change_rms": 0.373903981208323,
+                "effective_rank": 16.6901243308453
+              },
+              "wsi_cls": {
+                "between_rms": 0.6970932978239445,
+                "change_rms": 0.42490272790051115,
+                "effective_rank": 16.546216266350434
+              },
+              "rna_cls": {
+                "between_rms": 0.8536791035988516,
+                "change_rms": 0.0,
+                "effective_rank": 17.14872012353733
+              },
+              "synergy": {
+                "between_rms": 0.46255886381615685,
+                "change_rms": 0.241627225756474,
+                "effective_rank": 17.847632733736724
+              }
+            },
+            "region": {
+              "four": {
+                "sd": 0.25081854177954654,
+                "rms": 0.058666122064404844,
+                "relative_rms": 0.23389866493988556,
+                "correlation": 0.9739698753578071
+              },
+              "joint": {
+                "sd": 0.251767481479373,
+                "rms": 0.021364675399685503,
+                "relative_rms": 0.08485875647699913,
+                "correlation": 0.9965600698546018
+              },
+              "fusion": {
+                "between_rms": 0.7054025420120877,
+                "change_rms": 0.19657308162347234,
+                "effective_rank": 16.740056190537132
+              },
+              "wsi_cls": {
+                "between_rms": 0.6293822980018665,
+                "change_rms": 0.2977976436899797,
+                "effective_rank": 16.18217221985011
+              },
+              "rna_cls": {
+                "between_rms": 0.8287345704627117,
+                "change_rms": 0.0,
+                "effective_rank": 14.919472830443285
+              },
+              "synergy": {
+                "between_rms": 0.486510999546772,
+                "change_rms": 0.2751597767442985,
+                "effective_rank": 23.190892108041204
+              }
+            }
+          }
+        }
+      },
+      {
+        "fold": 2,
+        "n": 76,
+        "measurements": {
+          "13": {
+            "geometry": {
+              "four": {
+                "sd": 0.3198709633884366,
+                "rms": 0.08417675454960523,
+                "relative_rms": 0.26315847383554114,
+                "correlation": 0.9663923672639773
+              },
+              "joint": {
+                "sd": 0.31507376750048954,
+                "rms": 0.03280584328472864,
+                "relative_rms": 0.10412115088152385,
+                "correlation": 0.9946908977256155
+              },
+              "fusion": {
+                "between_rms": 0.15577673704199554,
+                "change_rms": 0.0800171959895966,
+                "effective_rank": 14.448074622793534
+              },
+              "wsi_cls": {
+                "between_rms": 0.14451760771391475,
+                "change_rms": 0.087662749566017,
+                "effective_rank": 16.488062137754973
+              },
+              "rna_cls": {
+                "between_rms": 0.16012144832382716,
+                "change_rms": 0.0,
+                "effective_rank": 18.77054810273638
+              },
+              "synergy": {
+                "between_rms": 0.27242282946228075,
+                "change_rms": 0.14695202955309,
+                "effective_rank": 18.25834987331544
+              }
+            },
+            "region": {
+              "four": {
+                "sd": 0.3169553705816746,
+                "rms": 0.059853654909642576,
+                "relative_rms": 0.18883937760637878,
+                "correlation": 0.984883748771189
+              },
+              "joint": {
+                "sd": 0.3046185626180519,
+                "rms": 0.021568980790932505,
+                "relative_rms": 0.07080652145935348,
+                "correlation": 0.9978780076176509
+              },
+              "fusion": {
+                "between_rms": 0.08718419138301169,
+                "change_rms": 0.015476501926700404,
+                "effective_rank": 19.827089483570173
+              },
+              "wsi_cls": {
+                "between_rms": 0.0737250355401708,
+                "change_rms": 0.024817532358725605,
+                "effective_rank": 14.944699710028019
+              },
+              "rna_cls": {
+                "between_rms": 0.1102639847540372,
+                "change_rms": 0.0,
+                "effective_rank": 16.09045188887365
+              },
+              "synergy": {
+                "between_rms": 0.22451202478855026,
+                "change_rms": 0.1376395942303306,
+                "effective_rank": 23.219064045402025
+              }
+            }
+          },
+          "29": {
+            "geometry": {
+              "four": {
+                "sd": 0.3478573753064234,
+                "rms": 0.10804850493590384,
+                "relative_rms": 0.31061151094101486,
+                "correlation": 0.9519839628599379
+              },
+              "joint": {
+                "sd": 0.32005551571175633,
+                "rms": 0.040904613342444426,
+                "relative_rms": 0.12780474428468633,
+                "correlation": 0.9918729113248713
+              },
+              "fusion": {
+                "between_rms": 0.8073740106495536,
+                "change_rms": 0.4172990725763275,
+                "effective_rank": 15.629486695895357
+              },
+              "wsi_cls": {
+                "between_rms": 0.6697080084096109,
+                "change_rms": 0.4008538815975,
+                "effective_rank": 14.241055119864019
+              },
+              "rna_cls": {
+                "between_rms": 0.915343808258594,
+                "change_rms": 0.0,
+                "effective_rank": 16.408780741411558
+              },
+              "synergy": {
+                "between_rms": 0.5646161217194305,
+                "change_rms": 0.29785183690580175,
+                "effective_rank": 18.595416374949373
+              }
+            },
+            "region": {
+              "four": {
+                "sd": 0.34380689293025885,
+                "rms": 0.05640329923876803,
+                "relative_rms": 0.16405517282694337,
+                "correlation": 0.9868310617890732
+              },
+              "joint": {
+                "sd": 0.31760089433938654,
+                "rms": 0.020869920605038072,
+                "relative_rms": 0.06571115187961843,
+                "correlation": 0.9978969680086647
+              },
+              "fusion": {
+                "between_rms": 0.09585480488181083,
+                "change_rms": 0.026181227334987883,
+                "effective_rank": 17.367797406573523
+              },
+              "wsi_cls": {
+                "between_rms": 0.08333537437221326,
+                "change_rms": 0.03357148520922575,
+                "effective_rank": 15.190875388774664
+              },
+              "rna_cls": {
+                "between_rms": 0.12343906280079081,
+                "change_rms": 0.0,
+                "effective_rank": 15.854556222545254
+              },
+              "synergy": {
+                "between_rms": 0.533441102698575,
+                "change_rms": 0.2446599434421599,
+                "effective_rank": 21.54436496615559
+              }
+            }
+          }
+        }
+      },
+      {
+        "fold": 3,
+        "n": 75,
+        "measurements": {
+          "13": {
+            "geometry": {
+              "four": {
+                "sd": 0.2881988990145685,
+                "rms": 0.0805480842169565,
+                "relative_rms": 0.27948782765087793,
+                "correlation": 0.960974442372364
+              },
+              "joint": {
+                "sd": 0.3304780067282979,
+                "rms": 0.02766377268739645,
+                "relative_rms": 0.08370836220317737,
+                "correlation": 0.9964999260459573
+              },
+              "fusion": {
+                "between_rms": 0.12688132966011642,
+                "change_rms": 0.06789494286906861,
+                "effective_rank": 11.983140576696819
+              },
+              "wsi_cls": {
+                "between_rms": 0.11477530993764072,
+                "change_rms": 0.07076225175839095,
+                "effective_rank": 13.300228560672107
+              },
+              "rna_cls": {
+                "between_rms": 0.13083690755249747,
+                "change_rms": 0.0,
+                "effective_rank": 16.20114042167384
+              },
+              "synergy": {
+                "between_rms": 0.5886195642981968,
+                "change_rms": 0.2835589263585344,
+                "effective_rank": 15.734231458190827
+              }
+            },
+            "region": {
+              "four": {
+                "sd": 0.34713073642781284,
+                "rms": 0.05547318797121955,
+                "relative_rms": 0.15980488660287623,
+                "correlation": 0.9875897024311966
+              },
+              "joint": {
+                "sd": 0.3512776978658034,
+                "rms": 0.02109558607053656,
+                "relative_rms": 0.060053872473838595,
+                "correlation": 0.9982537200127231
+              },
+              "fusion": {
+                "between_rms": 0.10075851354496346,
+                "change_rms": 0.03325233064802421,
+                "effective_rank": 17.11887417705563
+              },
+              "wsi_cls": {
+                "between_rms": 0.09183415955897574,
+                "change_rms": 0.03809641630679858,
+                "effective_rank": 14.240329058460054
+              },
+              "rna_cls": {
+                "between_rms": 0.12753977147505552,
+                "change_rms": 0.0,
+                "effective_rank": 18.099755781340793
+              },
+              "synergy": {
+                "between_rms": 0.5406439966752842,
+                "change_rms": 0.2431518464301021,
+                "effective_rank": 23.078539864836785
+              }
+            }
+          },
+          "29": {
+            "geometry": {
+              "four": {
+                "sd": 0.32725737860122356,
+                "rms": 0.07687988344923578,
+                "relative_rms": 0.2349217725138508,
+                "correlation": 0.9740284615069322
+              },
+              "joint": {
+                "sd": 0.34402573122312446,
+                "rms": 0.02936808858114583,
+                "relative_rms": 0.08536596514665525,
+                "correlation": 0.9965079016033273
+              },
+              "fusion": {
+                "between_rms": 0.8168209629549411,
+                "change_rms": 0.40869006777782557,
+                "effective_rank": 16.98803264682671
+              },
+              "wsi_cls": {
+                "between_rms": 0.7340512493025155,
+                "change_rms": 0.42554135847288865,
+                "effective_rank": 14.987864271700694
+              },
+              "rna_cls": {
+                "between_rms": 0.9423865833342896,
+                "change_rms": 0.0,
+                "effective_rank": 19.27464177117622
+              },
+              "synergy": {
+                "between_rms": 0.3300739708795045,
+                "change_rms": 0.17351486727848667,
+                "effective_rank": 18.873829015458163
+              }
+            },
+            "region": {
+              "four": {
+                "sd": 0.3490580292785753,
+                "rms": 0.057436025321175914,
+                "relative_rms": 0.16454577893504785,
+                "correlation": 0.987317336636553
+              },
+              "joint": {
+                "sd": 0.34802778295316095,
+                "rms": 0.021472463356729168,
+                "relative_rms": 0.06169755521966194,
+                "correlation": 0.9981918950536056
+              },
+              "fusion": {
+                "between_rms": 0.6539106255798354,
+                "change_rms": 0.22674082900395545,
+                "effective_rank": 16.575893131022987
+              },
+              "wsi_cls": {
+                "between_rms": 0.6208025540715157,
+                "change_rms": 0.2763243023970114,
+                "effective_rank": 13.812549254421114
+              },
+              "rna_cls": {
+                "between_rms": 0.8600578286727626,
+                "change_rms": 0.0,
+                "effective_rank": 18.202380802289074
+              },
+              "synergy": {
+                "between_rms": 0.5547604895775933,
+                "change_rms": 0.273882975773061,
+                "effective_rank": 21.201182119374337
+              }
+            }
+          }
+        }
+      },
+      {
+        "fold": 4,
+        "n": 76,
+        "measurements": {
+          "13": {
+            "geometry": {
+              "four": {
+                "sd": 0.3128524888652594,
+                "rms": 0.08189579423212341,
+                "relative_rms": 0.26177127287420954,
+                "correlation": 0.9658569199315981
+              },
+              "joint": {
+                "sd": 0.3086305517222211,
+                "rms": 0.030917862709629772,
+                "relative_rms": 0.1001775829939772,
+                "correlation": 0.9950079198009147
+              },
+              "fusion": {
+                "between_rms": 0.09360538045790459,
+                "change_rms": 0.05334575029076209,
+                "effective_rank": 17.315029692830958
+              },
+              "wsi_cls": {
+                "between_rms": 0.08686567664080617,
+                "change_rms": 0.05522982356034036,
+                "effective_rank": 19.860269128976096
+              },
+              "rna_cls": {
+                "between_rms": 0.09765061469886269,
+                "change_rms": 0.0,
+                "effective_rank": 19.588243584680963
+              },
+              "synergy": {
+                "between_rms": 0.48010164245358466,
+                "change_rms": 0.25150874638569914,
+                "effective_rank": 19.047396118678755
+              }
+            },
+            "region": {
+              "four": {
+                "sd": 0.3199912036081793,
+                "rms": 0.08159419550451402,
+                "relative_rms": 0.2549888702703964,
+                "correlation": 0.9684647953901673
+              },
+              "joint": {
+                "sd": 0.30967743115831714,
+                "rms": 0.029904189583370263,
+                "relative_rms": 0.0965656085156631,
+                "correlation": 0.9954573540368877
+              },
+              "fusion": {
+                "between_rms": 0.07209462852370238,
+                "change_rms": 0.026740555074893813,
+                "effective_rank": 21.726260548387685
+              },
+              "wsi_cls": {
+                "between_rms": 0.0721881352091946,
+                "change_rms": 0.026947531498045955,
+                "effective_rank": 21.309632590441517
+              },
+              "rna_cls": {
+                "between_rms": 0.10869062871208536,
+                "change_rms": 0.0,
+                "effective_rank": 17.749348602223616
+              },
+              "synergy": {
+                "between_rms": 0.4687643062479973,
+                "change_rms": 0.2693212239869645,
+                "effective_rank": 28.425846068624537
+              }
+            }
+          },
+          "29": {
+            "geometry": {
+              "four": {
+                "sd": 0.28531540543653244,
+                "rms": 0.07149490013439985,
+                "relative_rms": 0.25058198320911795,
+                "correlation": 0.9691556522465524
+              },
+              "joint": {
+                "sd": 0.29668733925608587,
+                "rms": 0.02686657961294447,
+                "relative_rms": 0.09055519416605293,
+                "correlation": 0.9959891807462821
+              },
+              "fusion": {
+                "between_rms": 0.11930235347334756,
+                "change_rms": 0.0638259791072147,
+                "effective_rank": 13.931998896486014
+              },
+              "wsi_cls": {
+                "between_rms": 0.105775356144237,
+                "change_rms": 0.06560147700790689,
+                "effective_rank": 18.44378731276439
+              },
+              "rna_cls": {
+                "between_rms": 0.12381229252834988,
+                "change_rms": 0.0,
+                "effective_rank": 18.118348088027734
+              },
+              "synergy": {
+                "between_rms": 0.5086217726633901,
+                "change_rms": 0.24784466984289558,
+                "effective_rank": 18.822133069027366
+              }
+            },
+            "region": {
+              "four": {
+                "sd": 0.3112041629867348,
+                "rms": 0.0650474229800279,
+                "relative_rms": 0.20901848598600067,
+                "correlation": 0.9791740438800669
+              },
+              "joint": {
+                "sd": 0.3049655129353502,
+                "rms": 0.023956475112723575,
+                "relative_rms": 0.07855470240598032,
+                "correlation": 0.9970627879221314
+              },
+              "fusion": {
+                "between_rms": 0.09703181416378928,
+                "change_rms": 0.0364540366888189,
+                "effective_rank": 18.199076043902572
+              },
+              "wsi_cls": {
+                "between_rms": 0.08870666217481263,
+                "change_rms": 0.04181005739037965,
+                "effective_rank": 15.987022913284122
+              },
+              "rna_cls": {
+                "between_rms": 0.11398563391965351,
+                "change_rms": 0.0,
+                "effective_rank": 19.46786549600182
+              },
+              "synergy": {
+                "between_rms": 0.29092154671510195,
+                "change_rms": 0.14769659709462424,
+                "effective_rank": 22.90689353279108
+              }
+            }
+          }
+        }
+      }
+    ],
+    "summaries": {
+      "13": {
+        "geometry": {
+          "four": {
+            "sd": 0.28097382082151495,
+            "rms": 0.08113616772487778,
+            "relative_rms": 0.2923553010382216,
+            "correlation": 0.9573116630520607
+          },
+          "joint": {
+            "sd": 0.28949494173924056,
+            "rms": 0.03001219540780319,
+            "relative_rms": 0.10518812910234618,
+            "correlation": 0.9944529779245277
+          },
+          "fusion": {
+            "between_rms": 0.14812767338014793,
+            "change_rms": 0.07966805156908643,
+            "effective_rank": 14.570209021052088
+          },
+          "wsi_cls": {
+            "between_rms": 0.13695141503600544,
+            "change_rms": 0.08274902000950801,
+            "effective_rank": 16.467119700369786
+          },
+          "rna_cls": {
+            "between_rms": 0.15800831329616757,
+            "change_rms": 0.0,
+            "effective_rank": 16.5744772981047
+          },
+          "synergy": {
+            "between_rms": 0.4755419155460908,
+            "change_rms": 0.23329586615230272,
+            "effective_rank": 17.361550480954833
+          }
+        },
+        "region": {
+          "four": {
+            "sd": 0.30082089440736864,
+            "rms": 0.057391903938808844,
+            "relative_rms": 0.19062301632382006,
+            "correlation": 0.9820822556703606
+          },
+          "joint": {
+            "sd": 0.2939074202595953,
+            "rms": 0.0210093752769717,
+            "relative_rms": 0.0712980219701194,
+            "correlation": 0.9974948807062838
+          },
+          "fusion": {
+            "between_rms": 0.08428600755446211,
+            "change_rms": 0.02194072637296678,
+            "effective_rank": 18.886112398536522
+          },
+          "wsi_cls": {
+            "between_rms": 0.07630543600733788,
+            "change_rms": 0.0283293760137506,
+            "effective_rank": 16.385206628538793
+          },
+          "rna_cls": {
+            "between_rms": 0.11066393992873332,
+            "change_rms": 0.0,
+            "effective_rank": 17.168511276885674
+          },
+          "synergy": {
+            "between_rms": 0.40754289884245865,
+            "change_rms": 0.19892722004443,
+            "effective_rank": 24.045923745217973
+          }
+        }
+      },
+      "29": {
+        "geometry": {
+          "four": {
+            "sd": 0.29737878163252185,
+            "rms": 0.08279023183509972,
+            "relative_rms": 0.2785360464891533,
+            "correlation": 0.9612273989488799
+          },
+          "joint": {
+            "sd": 0.2935044302574069,
+            "rms": 0.031538296222453265,
+            "relative_rms": 0.10837610140335954,
+            "correlation": 0.9940182797668828
+          },
+          "fusion": {
+            "between_rms": 0.6304676012360635,
+            "change_rms": 0.32300316337808754,
+            "effective_rank": 15.789127388527907
+          },
+          "wsi_cls": {
+            "between_rms": 0.5805898927660804,
+            "change_rms": 0.3416797998423712,
+            "effective_rank": 15.609065991861366
+          },
+          "rna_cls": {
+            "between_rms": 0.7331422487318735,
+            "change_rms": 0.0,
+            "effective_rank": 17.304169845695167
+          },
+          "synergy": {
+            "between_rms": 0.40902172070236187,
+            "change_rms": 0.2093025144086297,
+            "effective_rank": 18.731935270378443
+          }
+        },
+        "region": {
+          "four": {
+            "sd": 0.30948918262911784,
+            "rms": 0.058645816584350044,
+            "relative_rms": 0.19236524172504105,
+            "correlation": 0.9818732464716964
+          },
+          "joint": {
+            "sd": 0.2970236786582072,
+            "rms": 0.02159990521428494,
+            "relative_rms": 0.07364338382018729,
+            "correlation": 0.9973504100910839
+          },
+          "fusion": {
+            "between_rms": 0.4514575455120666,
+            "change_rms": 0.14137869410104215,
+            "effective_rank": 17.118261615144057
+          },
+          "wsi_cls": {
+            "between_rms": 0.4091892321610162,
+            "change_rms": 0.1869734812786855,
+            "effective_rank": 15.180395419570752
+          },
+          "rna_cls": {
+            "between_rms": 0.5536247263408788,
+            "change_rms": 0.0,
+            "effective_rank": 16.59385201218505
+          },
+          "synergy": {
+            "between_rms": 0.48728600902213054,
+            "change_rms": 0.24755430385427024,
+            "effective_rank": 21.60164539165291
+          }
+        }
+      },
+      "mean": {
+        "geometry": {
+          "four": {
+            "sd": 0.28917630122701843,
+            "rms": 0.08196319977998875,
+            "relative_rms": 0.28544567376368746,
+            "correlation": 0.9592695310004704
+          },
+          "joint": {
+            "sd": 0.29149968599832377,
+            "rms": 0.03077524581512822,
+            "relative_rms": 0.10678211525285286,
+            "correlation": 0.9942356288457053
+          },
+          "fusion": {
+            "between_rms": 0.38929763730810574,
+            "change_rms": 0.20133560747358703,
+            "effective_rank": 15.179668204789996
+          },
+          "wsi_cls": {
+            "between_rms": 0.3587706539010429,
+            "change_rms": 0.2122144099259396,
+            "effective_rank": 16.038092846115575
+          },
+          "rna_cls": {
+            "between_rms": 0.4455752810140205,
+            "change_rms": 0.0,
+            "effective_rank": 16.939323571899934
+          },
+          "synergy": {
+            "between_rms": 0.44228181812422634,
+            "change_rms": 0.22129919028046618,
+            "effective_rank": 18.046742875666638
+          }
+        },
+        "region": {
+          "four": {
+            "sd": 0.3051550385182432,
+            "rms": 0.058018860261579444,
+            "relative_rms": 0.19149412902443055,
+            "correlation": 0.9819777510710285
+          },
+          "joint": {
+            "sd": 0.29546554945890124,
+            "rms": 0.02130464024562832,
+            "relative_rms": 0.07247070289515335,
+            "correlation": 0.9974226453986837
+          },
+          "fusion": {
+            "between_rms": 0.2678717765332643,
+            "change_rms": 0.08165971023700447,
+            "effective_rank": 18.002187006840295
+          },
+          "wsi_cls": {
+            "between_rms": 0.24274733408417712,
+            "change_rms": 0.10765142864621804,
+            "effective_rank": 15.782801024054772
+          },
+          "rna_cls": {
+            "between_rms": 0.33214433313480607,
+            "change_rms": 0.0,
+            "effective_rank": 16.881181644535367
+          },
+          "synergy": {
+            "between_rms": 0.44741445393229445,
+            "change_rms": 0.2232407619493501,
+            "effective_rank": 22.82378456843544
+          }
+        }
+      }
+    },
+    "intervals": {
+      "four": {
+        "baseline": 0.28544567376368746,
+        "candidate": 0.19149412902443053,
+        "delta": -0.09395154473925693,
+        "patient": {
+          "interval": [
+            -0.11648068309758622,
+            -0.07516726274847797
+          ],
+          "valid_repeats": 2000
+        },
+        "site": {
+          "interval": [
+            -0.12060485289946156,
+            -0.07377847698087496
+          ],
+          "valid_repeats": 2000
+        }
+      },
+      "joint": {
+        "baseline": 0.10678211525285286,
+        "candidate": 0.07247070289515337,
+        "delta": -0.034311412357699494,
+        "patient": {
+          "interval": [
+            -0.04256402092827508,
+            -0.02735913060823002
+          ],
+          "valid_repeats": 2000
+        },
+        "site": {
+          "interval": [
+            -0.04272979694583548,
+            -0.027743538968165376
+          ],
+          "valid_repeats": 2000
+        }
+      }
+    },
+    "n_audit": 377
+  },
+  "disjoint": {
+    "folds": [
+      {
+        "fold": 0,
+        "n": 75,
+        "measurements": {
+          "13": {
+            "geometry": {
+              "four": {
+                "sd": 0.2920928375160534,
+                "rms": 0.07010666402253692,
+                "relative_rms": 0.24001500556713876,
+                "correlation": 0.9719646107727189
+              },
+              "joint": {
+                "sd": 0.31446531511644926,
+                "rms": 0.02630634631893028,
+                "relative_rms": 0.08365420621727013,
+                "correlation": 0.9966261171309958
+              },
+              "fusion": {
+                "between_rms": 0.13649912279124932,
+                "change_rms": 0.07387926586419288,
+                "effective_rank": 20.101050967046685
+              },
+              "wsi_cls": {
+                "between_rms": 0.12058473687829693,
+                "change_rms": 0.08521750211153523,
+                "effective_rank": 27.93524069216712
+              },
+              "rna_cls": {
+                "between_rms": 0.15838821310852216,
+                "change_rms": 0.0,
+                "effective_rank": 17.68139007758295
+              },
+              "synergy": {
+                "between_rms": 0.4729896278469111,
+                "change_rms": 0.27016141923136233,
+                "effective_rank": 19.597959669907162
+              }
+            },
+            "region": {
+              "four": {
+                "sd": 0.3208116361908949,
+                "rms": 0.052511523506762865,
+                "relative_rms": 0.1636833505487829,
+                "correlation": 0.9870217236643845
+              },
+              "joint": {
+                "sd": 0.3216684351969112,
+                "rms": 0.01942006990825759,
+                "relative_rms": 0.06037294239445497,
+                "correlation": 0.9982411506507182
+              },
+              "fusion": {
+                "between_rms": 0.08935029531492693,
+                "change_rms": 0.016692002457279715,
+                "effective_rank": 19.552694273273303
+              },
+              "wsi_cls": {
+                "between_rms": 0.07089783768741856,
+                "change_rms": 0.03359435761232891,
+                "effective_rank": 19.65572510710761
+              },
+              "rna_cls": {
+                "between_rms": 0.12265218875782888,
+                "change_rms": 0.0,
+                "effective_rank": 16.991644287182552
+              },
+              "synergy": {
+                "between_rms": 0.11973934843337967,
+                "change_rms": 0.07399110341419478,
+                "effective_rank": 30.104789973000088
+              }
+            }
+          },
+          "29": {
+            "geometry": {
+              "four": {
+                "sd": 0.25986816275700414,
+                "rms": 0.07721666648320907,
+                "relative_rms": 0.2971378473761418,
+                "correlation": 0.9566680762279298
+              },
+              "joint": {
+                "sd": 0.300884080062889,
+                "rms": 0.0273325249756686,
+                "relative_rms": 0.09084071503535752,
+                "correlation": 0.9959590735527021
+              },
+              "fusion": {
+                "between_rms": 0.0904270189067334,
+                "change_rms": 0.045045563632280954,
+                "effective_rank": 20.19747052629744
+              },
+              "wsi_cls": {
+                "between_rms": 0.08186600620719978,
+                "change_rms": 0.05497752774062605,
+                "effective_rank": 24.867433214073024
+              },
+              "rna_cls": {
+                "between_rms": 0.10511523746016872,
+                "change_rms": 0.0,
+                "effective_rank": 17.3403679733136
+              },
+              "synergy": {
+                "between_rms": 0.46118217221553837,
+                "change_rms": 0.2987183007416786,
+                "effective_rank": 20.631182362822685
+              }
+            },
+            "region": {
+              "four": {
+                "sd": 0.3067012395988504,
+                "rms": 0.08222255286268661,
+                "relative_rms": 0.2680867966827572,
+                "correlation": 0.9645857996060525
+              },
+              "joint": {
+                "sd": 0.3188424965075988,
+                "rms": 0.03061877160733518,
+                "relative_rms": 0.09603102454256897,
+                "correlation": 0.9954799634974263
+              },
+              "fusion": {
+                "between_rms": 0.7426113132883596,
+                "change_rms": 0.3895834686729585,
+                "effective_rank": 15.9758607121682
+              },
+              "wsi_cls": {
+                "between_rms": 0.5726344187278085,
+                "change_rms": 0.36813467705461284,
+                "effective_rank": 21.64127546962528
+              },
+              "rna_cls": {
+                "between_rms": 0.9119411700228828,
+                "change_rms": 0.0,
+                "effective_rank": 16.713552275506913
+              },
+              "synergy": {
+                "between_rms": 0.4787687180520636,
+                "change_rms": 0.284381007152871,
+                "effective_rank": 20.699018060591865
+              }
+            }
+          }
+        }
+      },
+      {
+        "fold": 1,
+        "n": 75,
+        "measurements": {
+          "13": {
+            "geometry": {
+              "four": {
+                "sd": 0.1921241276243766,
+                "rms": 0.08775821258238121,
+                "relative_rms": 0.4567787173194508,
+                "correlation": 0.8975900091594157
+              },
+              "joint": {
+                "sd": 0.18859460781678458,
+                "rms": 0.03340557138206628,
+                "relative_rms": 0.17712898459174953,
+                "correlation": 0.9845448737907587
+              },
+              "fusion": {
+                "between_rms": 0.0828549909445179,
+                "change_rms": 0.05578735417056486,
+                "effective_rank": 24.116220884950984
+              },
+              "wsi_cls": {
+                "between_rms": 0.08013951316338369,
+                "change_rms": 0.05610567363688283,
+                "effective_rank": 24.05716232428735
+              },
+              "rna_cls": {
+                "between_rms": 0.09183016764042948,
+                "change_rms": 0.0,
+                "effective_rank": 21.429759611519515
+              },
+              "synergy": {
+                "between_rms": 0.17077386452069995,
+                "change_rms": 0.09988244588268957,
+                "effective_rank": 25.331862906731907
+              }
+            },
+            "region": {
+              "four": {
+                "sd": 0.20757472762068258,
+                "rms": 0.05717096980978964,
+                "relative_rms": 0.27542355692867676,
+                "correlation": 0.9625616100306128
+              },
+              "joint": {
+                "sd": 0.19386536100768959,
+                "rms": 0.0220914745663756,
+                "relative_rms": 0.11395266514629888,
+                "correlation": 0.993510463534626
+              },
+              "fusion": {
+                "between_rms": 0.6767376225889011,
+                "change_rms": 0.30364311957612494,
+                "effective_rank": 22.478140539349845
+              },
+              "wsi_cls": {
+                "between_rms": 0.5908736963608955,
+                "change_rms": 0.34793348452016826,
+                "effective_rank": 20.262262120831693
+              },
+              "rna_cls": {
+                "between_rms": 0.8177138352616659,
+                "change_rms": 0.0,
+                "effective_rank": 17.178624468508676
+              },
+              "synergy": {
+                "between_rms": 0.4690895208719888,
+                "change_rms": 0.2722138408747476,
+                "effective_rank": 24.13914452974155
+              }
+            }
+          },
+          "29": {
+            "geometry": {
+              "four": {
+                "sd": 0.1866728542969117,
+                "rms": 0.07336043505751161,
+                "relative_rms": 0.3929893038482633,
+                "correlation": 0.9237829267767045
+              },
+              "joint": {
+                "sd": 0.1899243718938292,
+                "rms": 0.027524231468135058,
+                "relative_rms": 0.14492206131144425,
+                "correlation": 0.9897948114419831
+              },
+              "fusion": {
+                "between_rms": 0.10364847448948442,
+                "change_rms": 0.0658213749433658,
+                "effective_rank": 19.74754362041998
+              },
+              "wsi_cls": {
+                "between_rms": 0.09722386236589085,
+                "change_rms": 0.06711785815949219,
+                "effective_rank": 22.63712785733678
+              },
+              "rna_cls": {
+                "between_rms": 0.11664609701449359,
+                "change_rms": 0.0,
+                "effective_rank": 18.64997361828301
+              },
+              "synergy": {
+                "between_rms": 0.47363320665901093,
+                "change_rms": 0.23571321503913462,
+                "effective_rank": 17.92770865475417
+              }
+            },
+            "region": {
+              "four": {
+                "sd": 0.21089420497849531,
+                "rms": 0.048638582691406036,
+                "relative_rms": 0.23063024750426722,
+                "correlation": 0.9735529748765599
+              },
+              "joint": {
+                "sd": 0.19762077370662737,
+                "rms": 0.017510025256735284,
+                "relative_rms": 0.08860417317629433,
+                "correlation": 0.9960849703900464
+              },
+              "fusion": {
+                "between_rms": 0.048814680335234055,
+                "change_rms": 0.009983349928633582,
+                "effective_rank": 18.140650331631104
+              },
+              "wsi_cls": {
+                "between_rms": 0.03946973030557389,
+                "change_rms": 0.014366123858357045,
+                "effective_rank": 17.311746227883006
+              },
+              "rna_cls": {
+                "between_rms": 0.06929013731715139,
+                "change_rms": 0.0,
+                "effective_rank": 17.413158811683033
+              },
+              "synergy": {
+                "between_rms": 0.1583198435405139,
+                "change_rms": 0.09726141031889865,
+                "effective_rank": 24.93005250334548
+              }
+            }
+          }
+        }
+      },
+      {
+        "fold": 2,
+        "n": 76,
+        "measurements": {
+          "13": {
+            "geometry": {
+              "four": {
+                "sd": 0.2121784106082104,
+                "rms": 0.0793546070673539,
+                "relative_rms": 0.37399944150718983,
+                "correlation": 0.9305843983487991
+              },
+              "joint": {
+                "sd": 0.23107121696464594,
+                "rms": 0.029269929747002203,
+                "relative_rms": 0.12667060022227053,
+                "correlation": 0.9920490428359753
+              },
+              "fusion": {
+                "between_rms": 0.17141824061929045,
+                "change_rms": 0.09718854146458034,
+                "effective_rank": 19.465774236540476
+              },
+              "wsi_cls": {
+                "between_rms": 0.1509230046070059,
+                "change_rms": 0.09998464697351093,
+                "effective_rank": 28.161746220346522
+              },
+              "rna_cls": {
+                "between_rms": 0.19161671176821848,
+                "change_rms": 0.0,
+                "effective_rank": 18.585086838417368
+              },
+              "synergy": {
+                "between_rms": 0.4886879428843173,
+                "change_rms": 0.22614058985213814,
+                "effective_rank": 19.978304298332155
+              }
+            },
+            "region": {
+              "four": {
+                "sd": 0.21841780303374586,
+                "rms": 0.07612574197673755,
+                "relative_rms": 0.3485326787440308,
+                "correlation": 0.9394277755890131
+              },
+              "joint": {
+                "sd": 0.23035954379067858,
+                "rms": 0.027524940102154085,
+                "relative_rms": 0.11948686670071393,
+                "correlation": 0.9928862744882888
+              },
+              "fusion": {
+                "between_rms": 0.7353705265820547,
+                "change_rms": 0.3698933816386924,
+                "effective_rank": 21.07811263657767
+              },
+              "wsi_cls": {
+                "between_rms": 0.606547505310605,
+                "change_rms": 0.37583427686221643,
+                "effective_rank": 25.36092447482367
+              },
+              "rna_cls": {
+                "between_rms": 0.914393716295367,
+                "change_rms": 0.0,
+                "effective_rank": 18.240237284255862
+              },
+              "synergy": {
+                "between_rms": 0.11854239938913547,
+                "change_rms": 0.07140361481758217,
+                "effective_rank": 29.088779674234935
+              }
+            }
+          },
+          "29": {
+            "geometry": {
+              "four": {
+                "sd": 0.21505716466964722,
+                "rms": 0.07060222237566394,
+                "relative_rms": 0.32829514182481273,
+                "correlation": 0.9464941152109468
+              },
+              "joint": {
+                "sd": 0.23372303293011074,
+                "rms": 0.026335935840509535,
+                "relative_rms": 0.1126801047819051,
+                "correlation": 0.9936728977970576
+              },
+              "fusion": {
+                "between_rms": 0.10459112853518583,
+                "change_rms": 0.06481186751369308,
+                "effective_rank": 16.81623731703967
+              },
+              "wsi_cls": {
+                "between_rms": 0.09371428062683662,
+                "change_rms": 0.06596479207643517,
+                "effective_rank": 30.26621472180541
+              },
+              "rna_cls": {
+                "between_rms": 0.11902531515188933,
+                "change_rms": 0.0,
+                "effective_rank": 19.883773995638965
+              },
+              "synergy": {
+                "between_rms": 0.48088159733756797,
+                "change_rms": 0.2893757702946693,
+                "effective_rank": 20.32579363884461
+              }
+            },
+            "region": {
+              "four": {
+                "sd": 0.19660310915503415,
+                "rms": 0.055754668326540247,
+                "relative_rms": 0.2835899623671471,
+                "correlation": 0.9605583796567332
+              },
+              "joint": {
+                "sd": 0.2245972563817034,
+                "rms": 0.01966034748751881,
+                "relative_rms": 0.08753600914031658,
+                "correlation": 0.9961958619665623
+              },
+              "fusion": {
+                "between_rms": 0.15508402170430158,
+                "change_rms": 0.04656682132226719,
+                "effective_rank": 23.05747494416297
+              },
+              "wsi_cls": {
+                "between_rms": 0.1335737261065978,
+                "change_rms": 0.06342867986216935,
+                "effective_rank": 22.927307490402136
+              },
+              "rna_cls": {
+                "between_rms": 0.20879560980577094,
+                "change_rms": 0.0,
+                "effective_rank": 21.522195847182513
+              },
+              "synergy": {
+                "between_rms": 0.4384833065726327,
+                "change_rms": 0.25436366231333357,
+                "effective_rank": 27.144220861774045
+              }
+            }
+          }
+        }
+      },
+      {
+        "fold": 3,
+        "n": 76,
+        "measurements": {
+          "13": {
+            "geometry": {
+              "four": {
+                "sd": 0.2652646413198672,
+                "rms": 0.08940164524088211,
+                "relative_rms": 0.33702812706604895,
+                "correlation": 0.9435295638598116
+              },
+              "joint": {
+                "sd": 0.313962781107591,
+                "rms": 0.0316532886129597,
+                "relative_rms": 0.10081860181418295,
+                "correlation": 0.9949473251894531
+              },
+              "fusion": {
+                "between_rms": 0.7989270433673127,
+                "change_rms": 0.4338258935070364,
+                "effective_rank": 19.48226843286176
+              },
+              "wsi_cls": {
+                "between_rms": 0.6875794670613402,
+                "change_rms": 0.442293764146922,
+                "effective_rank": 23.4031071616567
+              },
+              "rna_cls": {
+                "between_rms": 0.9371212531991808,
+                "change_rms": 0.0,
+                "effective_rank": 17.086236589411236
+              },
+              "synergy": {
+                "between_rms": 0.5455121259997886,
+                "change_rms": 0.27434631549784655,
+                "effective_rank": 18.842342396213112
+              }
+            },
+            "region": {
+              "four": {
+                "sd": 0.29677719677435743,
+                "rms": 0.04891649491097219,
+                "relative_rms": 0.16482565184468628,
+                "correlation": 0.9870630619052966
+              },
+              "joint": {
+                "sd": 0.32313948003091447,
+                "rms": 0.01710041510248491,
+                "relative_rms": 0.052919609516141226,
+                "correlation": 0.9986907819468674
+              },
+              "fusion": {
+                "between_rms": 0.11396780261985057,
+                "change_rms": 0.02603233350648818,
+                "effective_rank": 20.99956638182098
+              },
+              "wsi_cls": {
+                "between_rms": 0.10173000340051779,
+                "change_rms": 0.03179450649803281,
+                "effective_rank": 18.638324157265522
+              },
+              "rna_cls": {
+                "between_rms": 0.15739966863658814,
+                "change_rms": 0.0,
+                "effective_rank": 20.25296896867246
+              },
+              "synergy": {
+                "between_rms": 0.468263198674615,
+                "change_rms": 0.2558650334404629,
+                "effective_rank": 24.672392653380218
+              }
+            }
+          },
+          "29": {
+            "geometry": {
+              "four": {
+                "sd": 0.3365833167254295,
+                "rms": 0.09090078210838093,
+                "relative_rms": 0.27006918522504775,
+                "correlation": 0.9662804224972498
+              },
+              "joint": {
+                "sd": 0.3428806549017726,
+                "rms": 0.03423448700511909,
+                "relative_rms": 0.09984374013438138,
+                "correlation": 0.9953293505711716
+              },
+              "fusion": {
+                "between_rms": 0.7311088985103387,
+                "change_rms": 0.4036087340271614,
+                "effective_rank": 19.4431359867445
+              },
+              "wsi_cls": {
+                "between_rms": 0.6779480708319156,
+                "change_rms": 0.42300538414017813,
+                "effective_rank": 22.1342376543504
+              },
+              "rna_cls": {
+                "between_rms": 0.8705593113261787,
+                "change_rms": 0.0,
+                "effective_rank": 19.081958284813236
+              },
+              "synergy": {
+                "between_rms": 0.5845039168129158,
+                "change_rms": 0.2874965734636581,
+                "effective_rank": 17.87402381568462
+              }
+            },
+            "region": {
+              "four": {
+                "sd": 0.2767736895210855,
+                "rms": 0.0634734609847949,
+                "relative_rms": 0.22933343517812693,
+                "correlation": 0.9746297485869978
+              },
+              "joint": {
+                "sd": 0.31424560718505007,
+                "rms": 0.02258985089568082,
+                "relative_rms": 0.07188597192506915,
+                "correlation": 0.9975262361025417
+              },
+              "fusion": {
+                "between_rms": 0.7497667810765556,
+                "change_rms": 0.27344161931036204,
+                "effective_rank": 19.76294305408665
+              },
+              "wsi_cls": {
+                "between_rms": 0.6349822797456627,
+                "change_rms": 0.2949042066011721,
+                "effective_rank": 20.288913891872674
+              },
+              "rna_cls": {
+                "between_rms": 0.8789416771812836,
+                "change_rms": 0.0,
+                "effective_rank": 18.98539199002036
+              },
+              "synergy": {
+                "between_rms": 0.5239937872110008,
+                "change_rms": 0.2753910048332763,
+                "effective_rank": 25.164692204688595
+              }
+            }
+          }
+        }
+      },
+      {
+        "fold": 4,
+        "n": 75,
+        "measurements": {
+          "13": {
+            "geometry": {
+              "four": {
+                "sd": 0.16832413851860553,
+                "rms": 0.07687408282255713,
+                "relative_rms": 0.45670266605321097,
+                "correlation": 0.9012845374501125
+              },
+              "joint": {
+                "sd": 0.19452119378944333,
+                "rms": 0.027372629101706358,
+                "relative_rms": 0.14071797817226778,
+                "correlation": 0.9906427572288259
+              },
+              "fusion": {
+                "between_rms": 0.08609503047725203,
+                "change_rms": 0.045785920823955675,
+                "effective_rank": 11.826725328167278
+              },
+              "wsi_cls": {
+                "between_rms": 0.08219187902818623,
+                "change_rms": 0.04771355693967073,
+                "effective_rank": 8.719455802288035
+              },
+              "rna_cls": {
+                "between_rms": 0.08718596797238232,
+                "change_rms": 0.0,
+                "effective_rank": 15.253441503753884
+              },
+              "synergy": {
+                "between_rms": 0.6288877474302963,
+                "change_rms": 0.2643384874254614,
+                "effective_rank": 11.094634406222294
+              }
+            },
+            "region": {
+              "four": {
+                "sd": 0.23438926654231504,
+                "rms": 0.043275007404187264,
+                "relative_rms": 0.18462879312937605,
+                "correlation": 0.9840197777109244
+              },
+              "joint": {
+                "sd": 0.21839437965152414,
+                "rms": 0.01548711848695322,
+                "relative_rms": 0.07091353958680108,
+                "correlation": 0.9976359954783687
+              },
+              "fusion": {
+                "between_rms": 0.07057141433825714,
+                "change_rms": 0.013834344894780118,
+                "effective_rank": 10.111352184227332
+              },
+              "wsi_cls": {
+                "between_rms": 0.062003139652285225,
+                "change_rms": 0.018756740902468004,
+                "effective_rank": 8.260674650109165
+              },
+              "rna_cls": {
+                "between_rms": 0.08765545905780031,
+                "change_rms": 0.0,
+                "effective_rank": 14.58773752588886
+              },
+              "synergy": {
+                "between_rms": 0.1839394589816135,
+                "change_rms": 0.08775681639205649,
+                "effective_rank": 15.716587739843145
+              }
+            }
+          },
+          "29": {
+            "geometry": {
+              "four": {
+                "sd": 0.23650066876082385,
+                "rms": 0.10191161615376103,
+                "relative_rms": 0.4309147060248931,
+                "correlation": 0.9078532416270948
+              },
+              "joint": {
+                "sd": 0.22052865924522116,
+                "rms": 0.037721833374139285,
+                "relative_rms": 0.1710518419839199,
+                "correlation": 0.9854872023333388
+              },
+              "fusion": {
+                "between_rms": 0.847532636191612,
+                "change_rms": 0.41385885348735113,
+                "effective_rank": 13.415333587359648
+              },
+              "wsi_cls": {
+                "between_rms": 0.7657131325538776,
+                "change_rms": 0.442308781091974,
+                "effective_rank": 10.741017990734148
+              },
+              "rna_cls": {
+                "between_rms": 0.8798721706873843,
+                "change_rms": 0.0,
+                "effective_rank": 15.867358567330015
+              },
+              "synergy": {
+                "between_rms": 0.44527741772208995,
+                "change_rms": 0.19824627655516894,
+                "effective_rank": 15.02692612736708
+              }
+            },
+            "region": {
+              "four": {
+                "sd": 0.22864890487647355,
+                "rms": 0.052862556954966326,
+                "relative_rms": 0.23119532098141937,
+                "correlation": 0.9744609776272116
+              },
+              "joint": {
+                "sd": 0.21842188941466847,
+                "rms": 0.019407775028772004,
+                "relative_rms": 0.08885453321908973,
+                "correlation": 0.9961494177900606
+              },
+              "fusion": {
+                "between_rms": 0.7135327386599254,
+                "change_rms": 0.22655890074745888,
+                "effective_rank": 14.173426975241323
+              },
+              "wsi_cls": {
+                "between_rms": 0.6527010561640963,
+                "change_rms": 0.28778851014199264,
+                "effective_rank": 9.632718446063572
+              },
+              "rna_cls": {
+                "between_rms": 0.8330827481960703,
+                "change_rms": 0.0,
+                "effective_rank": 15.223832298747674
+              },
+              "synergy": {
+                "between_rms": 0.627528007598203,
+                "change_rms": 0.33906405489633235,
+                "effective_rank": 15.971036637404257
+              }
+            }
+          }
+        }
+      }
+    ],
+    "summaries": {
+      "13": {
+        "geometry": {
+          "four": {
+            "sd": 0.22599683111742266,
+            "rms": 0.08069904234714226,
+            "relative_rms": 0.37290479150260786,
+            "correlation": 0.9289906239181717
+          },
+          "joint": {
+            "sd": 0.24852302295898282,
+            "rms": 0.02960155303253296,
+            "relative_rms": 0.1257980742035482,
+            "correlation": 0.9917620232352018
+          },
+          "fusion": {
+            "between_rms": 0.25515888563992445,
+            "change_rms": 0.14129339516606604,
+            "effective_rank": 18.998407969913433
+          },
+          "wsi_cls": {
+            "between_rms": 0.22428372014764256,
+            "change_rms": 0.14626302876170433,
+            "effective_rank": 22.455342440149145
+          },
+          "rna_cls": {
+            "between_rms": 0.29322846273774666,
+            "change_rms": 0.0,
+            "effective_rank": 18.00718292413699
+          },
+          "synergy": {
+            "between_rms": 0.46137026173640266,
+            "change_rms": 0.22697385157789957,
+            "effective_rank": 18.96902073548133
+          }
+        },
+        "region": {
+          "four": {
+            "sd": 0.25559412603239917,
+            "rms": 0.055599947521689896,
+            "relative_rms": 0.22741880623911054,
+            "correlation": 0.9720187897800463
+          },
+          "joint": {
+            "sd": 0.2574854399355436,
+            "rms": 0.02032480363324508,
+            "relative_rms": 0.08352912466888202,
+            "correlation": 0.9961929332197739
+          },
+          "fusion": {
+            "between_rms": 0.33719953228879807,
+            "change_rms": 0.14601903641467304,
+            "effective_rank": 18.843973203049824
+          },
+          "wsi_cls": {
+            "between_rms": 0.28641043648234443,
+            "change_rms": 0.1615826732790429,
+            "effective_rank": 18.43558210202753
+          },
+          "rna_cls": {
+            "between_rms": 0.4199629736018501,
+            "change_rms": 0.0,
+            "effective_rank": 17.45024250690168
+          },
+          "synergy": {
+            "between_rms": 0.2719147852701465,
+            "change_rms": 0.1522460817878088,
+            "effective_rank": 24.744338914039986
+          }
+        }
+      },
+      "29": {
+        "geometry": {
+          "four": {
+            "sd": 0.24693643344196325,
+            "rms": 0.08279834443570531,
+            "relative_rms": 0.34388123685983174,
+            "correlation": 0.9402157564679852
+          },
+          "joint": {
+            "sd": 0.2575881598067645,
+            "rms": 0.03062980253271431,
+            "relative_rms": 0.12386769264940163,
+            "correlation": 0.9920486671392507
+          },
+          "fusion": {
+            "between_rms": 0.3754616313266709,
+            "change_rms": 0.19862927872077046,
+            "effective_rank": 17.923944207572248
+          },
+          "wsi_cls": {
+            "between_rms": 0.3432930705171441,
+            "change_rms": 0.21067486864174115,
+            "effective_rank": 22.129206287659954
+          },
+          "rna_cls": {
+            "between_rms": 0.418243626328023,
+            "change_rms": 0.0,
+            "effective_rank": 18.164686487875766
+          },
+          "synergy": {
+            "between_rms": 0.48909566214942457,
+            "change_rms": 0.2619100272188619,
+            "effective_rank": 18.357126919894633
+          }
+        },
+        "region": {
+          "four": {
+            "sd": 0.24392422962598775,
+            "rms": 0.06059036436407883,
+            "relative_rms": 0.24856715254274359,
+            "correlation": 0.9695575760707109
+          },
+          "joint": {
+            "sd": 0.25474560463912965,
+            "rms": 0.02195735405520842,
+            "relative_rms": 0.08658234240066776,
+            "correlation": 0.9962872899493274
+          },
+          "fusion": {
+            "between_rms": 0.4819619070128753,
+            "change_rms": 0.18922683199633603,
+            "effective_rank": 18.22207120345805
+          },
+          "wsi_cls": {
+            "between_rms": 0.40667224220994785,
+            "change_rms": 0.20572443950366082,
+            "effective_rank": 18.360392305169334
+          },
+          "rna_cls": {
+            "between_rms": 0.5804102685046318,
+            "change_rms": 0.0,
+            "effective_rank": 17.9716262446281
+          },
+          "synergy": {
+            "between_rms": 0.4454187325948828,
+            "change_rms": 0.2500922279029424,
+            "effective_rank": 22.781804053560847
+          }
+        }
+      },
+      "mean": {
+        "geometry": {
+          "four": {
+            "sd": 0.23646663227969297,
+            "rms": 0.08174869339142378,
+            "relative_rms": 0.3583930141812198,
+            "correlation": 0.9346031901930785
+          },
+          "joint": {
+            "sd": 0.2530555913828737,
+            "rms": 0.03011567778262364,
+            "relative_rms": 0.12483288342647492,
+            "correlation": 0.9919053451872262
+          },
+          "fusion": {
+            "between_rms": 0.3153102584832977,
+            "change_rms": 0.16996133694341825,
+            "effective_rank": 18.461176088742842
+          },
+          "wsi_cls": {
+            "between_rms": 0.2837883953323933,
+            "change_rms": 0.17846894870172272,
+            "effective_rank": 22.292274363904546
+          },
+          "rna_cls": {
+            "between_rms": 0.3557360445328848,
+            "change_rms": 0.0,
+            "effective_rank": 18.085934706006377
+          },
+          "synergy": {
+            "between_rms": 0.4752329619429136,
+            "change_rms": 0.24444193939838077,
+            "effective_rank": 18.66307382768798
+          }
+        },
+        "region": {
+          "four": {
+            "sd": 0.2497591778291935,
+            "rms": 0.058095155942884356,
+            "relative_rms": 0.2379929793909271,
+            "correlation": 0.9707881829253786
+          },
+          "joint": {
+            "sd": 0.2561155222873366,
+            "rms": 0.02114107884422675,
+            "relative_rms": 0.08505573353477489,
+            "correlation": 0.9962401115845507
+          },
+          "fusion": {
+            "between_rms": 0.40958071965083664,
+            "change_rms": 0.16762293420550456,
+            "effective_rank": 18.53302220325394
+          },
+          "wsi_cls": {
+            "between_rms": 0.3465413393461461,
+            "change_rms": 0.18365355639135184,
+            "effective_rank": 18.397987203598433
+          },
+          "rna_cls": {
+            "between_rms": 0.5001866210532409,
+            "change_rms": 0.0,
+            "effective_rank": 17.71093437576489
+          },
+          "synergy": {
+            "between_rms": 0.3586667589325147,
+            "change_rms": 0.20116915484537556,
+            "effective_rank": 23.763071483800417
+          }
+        }
+      }
+    },
+    "intervals": {
+      "four": {
+        "baseline": 0.3583930141812198,
+        "candidate": 0.23799297939092706,
+        "delta": -0.12040003479029276,
+        "patient": {
+          "interval": [
+            -0.14903522434189462,
+            -0.09685763638531612
+          ],
+          "valid_repeats": 2000
+        },
+        "site": {
+          "interval": [
+            -0.14323605389936322,
+            -0.07827533400305275
+          ],
+          "valid_repeats": 1987
+        }
+      },
+      "joint": {
+        "baseline": 0.12483288342647492,
+        "candidate": 0.08505573353477487,
+        "delta": -0.039777149891700045,
+        "patient": {
+          "interval": [
+            -0.04930109473991286,
+            -0.03196356190190522
+          ],
+          "valid_repeats": 2000
+        },
+        "site": {
+          "interval": [
+            -0.046622529149972544,
+            -0.026620911875392148
+          ],
+          "valid_repeats": 1987
+        }
+      }
+    },
+    "n_audit": 377
+  }
+}

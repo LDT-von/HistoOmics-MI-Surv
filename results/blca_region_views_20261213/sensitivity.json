@@ -1,0 +1,1535 @@
+{
+  "n_patients": 379,
+  "n_sites": 33,
+  "analysis": "sensitivity",
+  "seeds": [
+    13,
+    29
+  ],
+  "variant": "two_disjoint_training_bags_v1",
+  "n_events": 127,
+  "original": {
+    "sites": {
+      "region_joint_minus_geometry_joint": {
+        "summary": {
+          "within": {
+            "pairs": 432,
+            "valid_folds": 5,
+            "contribution": -0.0004952427897907435,
+            "baseline": 0.652427365707312,
+            "candidate": 0.6493431017691347,
+            "delta": -0.003084263938177145
+          },
+          "across": {
+            "pairs": 5230,
+            "valid_folds": 5,
+            "contribution": -0.002970558823626191,
+            "baseline": 0.6900112352038048,
+            "candidate": 0.6867708943558324,
+            "delta": -0.0032403408479723824
+          }
+        },
+        "delete_one": {
+          "valid": 33,
+          "min": -0.005968571775190043,
+          "max": -0.0017702044867382656,
+          "positive": 0,
+          "negative": 33
+        },
+        "folds": [
+          {
+            "within": {
+              "pairs": 77,
+              "baseline": 0.6363636363636364,
+              "candidate": 0.6298701298701299,
+              "delta": -0.006493506493506494,
+              "contribution": -0.00041946308724832214
+            },
+            "across": {
+              "pairs": 1115,
+              "baseline": 0.7170403587443946,
+              "candidate": 0.7094170403587444,
+              "delta": -0.007623318385650224,
+              "contribution": -0.007130872483221477
+            }
+          },
+          {
+            "within": {
+              "pairs": 92,
+              "baseline": 0.7554347826086957,
+              "candidate": 0.7391304347826086,
+              "delta": -0.016304347826086956,
+              "contribution": -0.0012690355329949238
+            },
+            "across": {
+              "pairs": 1090,
+              "baseline": 0.7536697247706422,
+              "candidate": 0.7454128440366973,
+              "delta": -0.008256880733944955,
+              "contribution": -0.007614213197969543
+            }
+          },
+          {
+            "within": {
+              "pairs": 127,
+              "baseline": 0.65748031496063,
+              "candidate": 0.6181102362204725,
+              "delta": -0.03937007874015748,
+              "contribution": -0.0040032025620496394
+            },
+            "across": {
+              "pairs": 1122,
+              "baseline": 0.6666666666666666,
+              "candidate": 0.660873440285205,
+              "delta": -0.005793226381461676,
+              "contribution": -0.005204163330664532
+            }
+          },
+          {
+            "within": {
+              "pairs": 57,
+              "baseline": 0.6052631578947368,
+              "candidate": 0.6140350877192983,
+              "delta": 0.008771929824561403,
+              "contribution": 0.000546448087431694
+            },
+            "across": {
+              "pairs": 858,
+              "baseline": 0.6136363636363636,
+              "candidate": 0.6148018648018648,
+              "delta": 0.0011655011655011655,
+              "contribution": 0.001092896174863388
+            }
+          },
+          {
+            "within": {
+              "pairs": 79,
+              "baseline": 0.6075949367088608,
+              "candidate": 0.6455696202531646,
+              "delta": 0.0379746835443038,
+              "contribution": 0.0026690391459074734
+            },
+            "across": {
+              "pairs": 1045,
+              "baseline": 0.6990430622009569,
+              "candidate": 0.7033492822966507,
+              "delta": 0.00430622009569378,
+              "contribution": 0.00400355871886121
+            }
+          }
+        ]
+      },
+      "region_four_minus_geometry_four": {
+        "summary": {
+          "within": {
+            "pairs": 432,
+            "valid_folds": 5,
+            "contribution": -0.0009508520778450753,
+            "baseline": 0.6480600508016158,
+            "candidate": 0.640890293218052,
+            "delta": -0.007169757583563646
+          },
+          "across": {
+            "pairs": 5230,
+            "valid_folds": 5,
+            "contribution": -0.007290894733757639,
+            "baseline": 0.679719088804703,
+            "candidate": 0.6717073580858657,
+            "delta": -0.00801173071883735
+          }
+        },
+        "delete_one": {
+          "valid": 33,
+          "min": -0.012601222292971646,
+          "max": -0.0013549539054403565,
+          "positive": 0,
+          "negative": 33
+        },
+        "folds": [
+          {
+            "within": {
+              "pairs": 77,
+              "baseline": 0.6753246753246753,
+              "candidate": 0.6038961038961039,
+              "delta": -0.07142857142857142,
+              "contribution": -0.004614093959731544
+            },
+            "across": {
+              "pairs": 1115,
+              "baseline": 0.7125560538116592,
+              "candidate": 0.6923766816143497,
+              "delta": -0.020179372197309416,
+              "contribution": -0.018875838926174497
+            }
+          },
+          {
+            "within": {
+              "pairs": 92,
+              "baseline": 0.7554347826086957,
+              "candidate": 0.7445652173913043,
+              "delta": -0.010869565217391304,
+              "contribution": -0.0008460236886632825
+            },
+            "across": {
+              "pairs": 1090,
+              "baseline": 0.7435779816513761,
+              "candidate": 0.7270642201834863,
+              "delta": -0.01651376146788991,
+              "contribution": -0.015228426395939087
+            }
+          },
+          {
+            "within": {
+              "pairs": 127,
+              "baseline": 0.6614173228346457,
+              "candidate": 0.5866141732283464,
+              "delta": -0.07480314960629922,
+              "contribution": -0.007606084867894315
+            },
+            "across": {
+              "pairs": 1122,
+              "baseline": 0.6653297682709447,
+              "candidate": 0.6421568627450981,
+              "delta": -0.023172905525846704,
+              "contribution": -0.020816653322658127
+            }
+          },
+          {
+            "within": {
+              "pairs": 57,
+              "baseline": 0.6228070175438597,
+              "candidate": 0.6491228070175439,
+              "delta": 0.02631578947368421,
+              "contribution": 0.001639344262295082
+            },
+            "across": {
+              "pairs": 858,
+              "baseline": 0.6235431235431236,
+              "candidate": 0.62995337995338,
+              "delta": 0.00641025641025641,
+              "contribution": 0.006010928961748634
+            }
+          },
+          {
+            "within": {
+              "pairs": 79,
+              "baseline": 0.5253164556962026,
+              "candidate": 0.620253164556962,
+              "delta": 0.0949367088607595,
+              "contribution": 0.0066725978647686835
+            },
+            "across": {
+              "pairs": 1045,
+              "baseline": 0.6535885167464115,
+              "candidate": 0.6669856459330143,
+              "delta": 0.013397129186602871,
+              "contribution": 0.012455516014234875
+            }
+          }
+        ]
+      },
+      "region_joint_minus_direct": {
+        "summary": {
+          "within": {
+            "pairs": 432,
+            "valid_folds": 5,
+            "contribution": 0.0007895472197805093,
+            "baseline": 0.6375321891264132,
+            "candidate": 0.6493431017691347,
+            "delta": 0.011810912642721449
+          },
+          "across": {
+            "pairs": 5230,
+            "valid_folds": 5,
+            "contribution": -0.0009303577623654867,
+            "baseline": 0.6877322897944128,
+            "candidate": 0.6867708943558324,
+            "delta": -0.0009613954385804052
+          }
+        },
+        "delete_one": {
+          "valid": 33,
+          "min": -0.0016066868580478066,
+          "max": 0.004307505688329003,
+          "positive": 11,
+          "negative": 22
+        },
+        "folds": [
+          {
+            "within": {
+              "pairs": 77,
+              "baseline": 0.6363636363636364,
+              "candidate": 0.6298701298701299,
+              "delta": -0.006493506493506494,
+              "contribution": -0.00041946308724832214
+            },
+            "across": {
+              "pairs": 1115,
+              "baseline": 0.7237668161434978,
+              "candidate": 0.7094170403587444,
+              "delta": -0.014349775784753363,
+              "contribution": -0.013422818791946308
+            }
+          },
+          {
+            "within": {
+              "pairs": 92,
+              "baseline": 0.717391304347826,
+              "candidate": 0.7391304347826086,
+              "delta": 0.021739130434782608,
+              "contribution": 0.001692047377326565
+            },
+            "across": {
+              "pairs": 1090,
+              "baseline": 0.7394495412844037,
+              "candidate": 0.7454128440366973,
+              "delta": 0.005963302752293578,
+              "contribution": 0.005499153976311337
+            }
+          },
+          {
+            "within": {
+              "pairs": 127,
+              "baseline": 0.6220472440944882,
+              "candidate": 0.6181102362204725,
+              "delta": -0.003937007874015748,
+              "contribution": -0.00040032025620496394
+            },
+            "across": {
+              "pairs": 1122,
+              "baseline": 0.6577540106951871,
+              "candidate": 0.660873440285205,
+              "delta": 0.0031194295900178253,
+              "contribution": 0.0028022417934347476
+            }
+          },
+          {
+            "within": {
+              "pairs": 57,
+              "baseline": 0.5789473684210527,
+              "candidate": 0.6140350877192983,
+              "delta": 0.03508771929824561,
+              "contribution": 0.002185792349726776
+            },
+            "across": {
+              "pairs": 858,
+              "baseline": 0.6095571095571095,
+              "candidate": 0.6148018648018648,
+              "delta": 0.005244755244755245,
+              "contribution": 0.004918032786885246
+            }
+          },
+          {
+            "within": {
+              "pairs": 79,
+              "baseline": 0.6329113924050633,
+              "candidate": 0.6455696202531646,
+              "delta": 0.012658227848101266,
+              "contribution": 0.0008896797153024911
+            },
+            "across": {
+              "pairs": 1045,
+              "baseline": 0.7081339712918661,
+              "candidate": 0.7033492822966507,
+              "delta": -0.004784688995215311,
+              "contribution": -0.004448398576512456
+            }
+          }
+        ]
+      },
+      "region_joint_minus_late_equal": {
+        "summary": {
+          "within": {
+            "pairs": 432,
+            "valid_folds": 5,
+            "contribution": -0.0003480832652614042,
+            "baseline": 0.6501775205153256,
+            "candidate": 0.6493431017691347,
+            "delta": -0.0008344187461909053
+          },
+          "across": {
+            "pairs": 5230,
+            "valid_folds": 5,
+            "contribution": -0.0020154905907255874,
+            "baseline": 0.6889080322436383,
+            "candidate": 0.6867708943558324,
+            "delta": -0.002137137887805846
+          }
+        },
+        "delete_one": {
+          "valid": 33,
+          "min": -0.005886567473311281,
+          "max": 0.005378947912492353,
+          "positive": 2,
+          "negative": 31
+        },
+        "folds": [
+          {
+            "within": {
+              "pairs": 77,
+              "baseline": 0.6493506493506493,
+              "candidate": 0.6298701298701299,
+              "delta": -0.01948051948051948,
+              "contribution": -0.0012583892617449664
+            },
+            "across": {
+              "pairs": 1115,
+              "baseline": 0.7246636771300449,
+              "candidate": 0.7094170403587444,
+              "delta": -0.015246636771300448,
+              "contribution": -0.014261744966442953
+            }
+          },
+          {
+            "within": {
+              "pairs": 92,
+              "baseline": 0.7282608695652174,
+              "candidate": 0.7391304347826086,
+              "delta": 0.010869565217391304,
+              "contribution": 0.0008460236886632825
+            },
+            "across": {
+              "pairs": 1090,
+              "baseline": 0.7330275229357798,
+              "candidate": 0.7454128440366973,
+              "delta": 0.012385321100917432,
+              "contribution": 0.011421319796954314
+            }
+          },
+          {
+            "within": {
+              "pairs": 127,
+              "baseline": 0.6614173228346457,
+              "candidate": 0.6181102362204725,
+              "delta": -0.04330708661417323,
+              "contribution": -0.004403522818254604
+            },
+            "across": {
+              "pairs": 1122,
+              "baseline": 0.6639928698752228,
+              "candidate": 0.660873440285205,
+              "delta": -0.0031194295900178253,
+              "contribution": -0.0028022417934347476
+            }
+          },
+          {
+            "within": {
+              "pairs": 57,
+              "baseline": 0.5789473684210527,
+              "candidate": 0.6140350877192983,
+              "delta": 0.03508771929824561,
+              "contribution": 0.002185792349726776
+            },
+            "across": {
+              "pairs": 858,
+              "baseline": 0.6223776223776224,
+              "candidate": 0.6148018648018648,
+              "delta": -0.007575757575757576,
+              "contribution": -0.007103825136612022
+            }
+          },
+          {
+            "within": {
+              "pairs": 79,
+              "baseline": 0.6329113924050633,
+              "candidate": 0.6455696202531646,
+              "delta": 0.012658227848101266,
+              "contribution": 0.0008896797153024911
+            },
+            "across": {
+              "pairs": 1045,
+              "baseline": 0.7004784688995215,
+              "candidate": 0.7033492822966507,
+              "delta": 0.0028708133971291866,
+              "contribution": 0.0026690391459074734
+            }
+          }
+        ]
+      }
+    },
+    "changes": [
+      {
+        "13": {
+          "geometry": {
+            "four": {
+              "pairs": 2775,
+              "flips": 300,
+              "ties": 0,
+              "fraction": 0.10810810810810811
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 107,
+              "ties": 0,
+              "fraction": 0.03855855855855856
+            }
+          },
+          "region": {
+            "four": {
+              "pairs": 2775,
+              "flips": 182,
+              "ties": 0,
+              "fraction": 0.06558558558558558
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 59,
+              "ties": 0,
+              "fraction": 0.021261261261261263
+            }
+          }
+        },
+        "29": {
+          "geometry": {
+            "four": {
+              "pairs": 2775,
+              "flips": 270,
+              "ties": 0,
+              "fraction": 0.0972972972972973
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 91,
+              "ties": 0,
+              "fraction": 0.03279279279279279
+            }
+          },
+          "region": {
+            "four": {
+              "pairs": 2775,
+              "flips": 171,
+              "ties": 0,
+              "fraction": 0.061621621621621624
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 65,
+              "ties": 0,
+              "fraction": 0.023423423423423424
+            }
+          }
+        }
+      },
+      {
+        "13": {
+          "geometry": {
+            "four": {
+              "pairs": 2775,
+              "flips": 256,
+              "ties": 0,
+              "fraction": 0.09225225225225225
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 90,
+              "ties": 0,
+              "fraction": 0.032432432432432434
+            }
+          },
+          "region": {
+            "four": {
+              "pairs": 2775,
+              "flips": 117,
+              "ties": 0,
+              "fraction": 0.04216216216216216
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 47,
+              "ties": 0,
+              "fraction": 0.016936936936936937
+            }
+          }
+        },
+        "29": {
+          "geometry": {
+            "four": {
+              "pairs": 2775,
+              "flips": 276,
+              "ties": 0,
+              "fraction": 0.09945945945945946
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 127,
+              "ties": 0,
+              "fraction": 0.04576576576576576
+            }
+          },
+          "region": {
+            "four": {
+              "pairs": 2775,
+              "flips": 169,
+              "ties": 0,
+              "fraction": 0.0609009009009009
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 63,
+              "ties": 0,
+              "fraction": 0.022702702702702703
+            }
+          }
+        }
+      },
+      {
+        "13": {
+          "geometry": {
+            "four": {
+              "pairs": 2850,
+              "flips": 226,
+              "ties": 0,
+              "fraction": 0.07929824561403509
+            },
+            "joint": {
+              "pairs": 2850,
+              "flips": 107,
+              "ties": 0,
+              "fraction": 0.03754385964912281
+            }
+          },
+          "region": {
+            "four": {
+              "pairs": 2850,
+              "flips": 189,
+              "ties": 0,
+              "fraction": 0.06631578947368422
+            },
+            "joint": {
+              "pairs": 2850,
+              "flips": 58,
+              "ties": 0,
+              "fraction": 0.020350877192982456
+            }
+          }
+        },
+        "29": {
+          "geometry": {
+            "four": {
+              "pairs": 2850,
+              "flips": 283,
+              "ties": 0,
+              "fraction": 0.0992982456140351
+            },
+            "joint": {
+              "pairs": 2850,
+              "flips": 108,
+              "ties": 0,
+              "fraction": 0.037894736842105266
+            }
+          },
+          "region": {
+            "four": {
+              "pairs": 2850,
+              "flips": 136,
+              "ties": 0,
+              "fraction": 0.047719298245614036
+            },
+            "joint": {
+              "pairs": 2850,
+              "flips": 49,
+              "ties": 0,
+              "fraction": 0.01719298245614035
+            }
+          }
+        }
+      },
+      {
+        "13": {
+          "geometry": {
+            "four": {
+              "pairs": 2775,
+              "flips": 225,
+              "ties": 0,
+              "fraction": 0.08108108108108109
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 88,
+              "ties": 0,
+              "fraction": 0.031711711711711714
+            }
+          },
+          "region": {
+            "four": {
+              "pairs": 2775,
+              "flips": 119,
+              "ties": 0,
+              "fraction": 0.04288288288288288
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 51,
+              "ties": 0,
+              "fraction": 0.018378378378378378
+            }
+          }
+        },
+        "29": {
+          "geometry": {
+            "four": {
+              "pairs": 2775,
+              "flips": 187,
+              "ties": 0,
+              "fraction": 0.06738738738738739
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 74,
+              "ties": 0,
+              "fraction": 0.02666666666666667
+            }
+          },
+          "region": {
+            "four": {
+              "pairs": 2775,
+              "flips": 132,
+              "ties": 0,
+              "fraction": 0.04756756756756757
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 41,
+              "ties": 0,
+              "fraction": 0.014774774774774775
+            }
+          }
+        }
+      },
+      {
+        "13": {
+          "geometry": {
+            "four": {
+              "pairs": 2850,
+              "flips": 209,
+              "ties": 0,
+              "fraction": 0.07333333333333333
+            },
+            "joint": {
+              "pairs": 2850,
+              "flips": 82,
+              "ties": 0,
+              "fraction": 0.028771929824561403
+            }
+          },
+          "region": {
+            "four": {
+              "pairs": 2850,
+              "flips": 233,
+              "ties": 0,
+              "fraction": 0.08175438596491227
+            },
+            "joint": {
+              "pairs": 2850,
+              "flips": 94,
+              "ties": 0,
+              "fraction": 0.03298245614035088
+            }
+          }
+        },
+        "29": {
+          "geometry": {
+            "four": {
+              "pairs": 2850,
+              "flips": 213,
+              "ties": 0,
+              "fraction": 0.07473684210526316
+            },
+            "joint": {
+              "pairs": 2850,
+              "flips": 77,
+              "ties": 0,
+              "fraction": 0.027017543859649124
+            }
+          },
+          "region": {
+            "four": {
+              "pairs": 2850,
+              "flips": 170,
+              "ties": 0,
+              "fraction": 0.05964912280701754
+            },
+            "joint": {
+              "pairs": 2850,
+              "flips": 66,
+              "ties": 0,
+              "fraction": 0.023157894736842106
+            }
+          }
+        }
+      }
+    ],
+    "macro": {
+      "geometry": {
+        "joint": 0.03391559981033665,
+        "four": 0.08722522522522522
+      },
+      "region": {
+        "joint": 0.021116168800379323,
+        "four": 0.05761593172119488
+      }
+    }
+  },
+  "disjoint": {
+    "sites": {
+      "region_joint_minus_geometry_joint": {
+        "summary": {
+          "within": {
+            "pairs": 2122,
+            "valid_folds": 5,
+            "contribution": 0.0006236307409859257,
+            "baseline": 0.6334310614548999,
+            "candidate": 0.639548239273075,
+            "delta": 0.006117177818175337
+          },
+          "across": {
+            "pairs": 3620,
+            "valid_folds": 5,
+            "contribution": 0.009691254087701929,
+            "baseline": 0.6537442940221835,
+            "candidate": 0.666128630237027,
+            "delta": 0.0123843362148434
+          }
+        },
+        "delete_one": {
+          "valid": 33,
+          "min": 0.007457256558215546,
+          "max": 0.013383709764610651,
+          "positive": 33,
+          "negative": 0
+        },
+        "folds": [
+          {
+            "within": {
+              "pairs": 812,
+              "baseline": 0.5387931034482759,
+              "candidate": 0.5295566502463054,
+              "delta": -0.009236453201970444,
+              "contribution": -0.004934210526315789
+            },
+            "across": {
+              "pairs": 708,
+              "baseline": 0.635593220338983,
+              "candidate": 0.6271186440677966,
+              "delta": -0.00847457627118644,
+              "contribution": -0.003947368421052632
+            }
+          },
+          {
+            "within": {
+              "pairs": 503,
+              "baseline": 0.7306163021868787,
+              "candidate": 0.7276341948310139,
+              "delta": -0.002982107355864811,
+              "contribution": -0.0013761467889908258
+            },
+            "across": {
+              "pairs": 587,
+              "baseline": 0.6115843270868825,
+              "candidate": 0.626916524701874,
+              "delta": 0.015332197614991482,
+              "contribution": 0.008256880733944955
+            }
+          },
+          {
+            "within": {
+              "pairs": 280,
+              "baseline": 0.5982142857142857,
+              "candidate": 0.5964285714285714,
+              "delta": -0.0017857142857142857,
+              "contribution": -0.0005246589716684155
+            },
+            "across": {
+              "pairs": 673,
+              "baseline": 0.6753343239227341,
+              "candidate": 0.6775631500742942,
+              "delta": 0.002228826151560178,
+              "contribution": 0.0015739769150052466
+            }
+          },
+          {
+            "within": {
+              "pairs": 427,
+              "baseline": 0.5995316159250585,
+              "candidate": 0.6241217798594848,
+              "delta": 0.02459016393442623,
+              "contribution": 0.006778566817301485
+            },
+            "across": {
+              "pairs": 1122,
+              "baseline": 0.6131907308377896,
+              "candidate": 0.6292335115864528,
+              "delta": 0.016042780748663103,
+              "contribution": 0.011620400258231117
+            }
+          },
+          {
+            "within": {
+              "pairs": 100,
+              "baseline": 0.7,
+              "candidate": 0.72,
+              "delta": 0.02,
+              "contribution": 0.0031746031746031746
+            },
+            "across": {
+              "pairs": 530,
+              "baseline": 0.7330188679245283,
+              "candidate": 0.769811320754717,
+              "delta": 0.03679245283018868,
+              "contribution": 0.030952380952380953
+            }
+          }
+        ]
+      },
+      "region_four_minus_geometry_four": {
+        "summary": {
+          "within": {
+            "pairs": 2122,
+            "valid_folds": 5,
+            "contribution": 0.001483699352876389,
+            "baseline": 0.6184761579116114,
+            "candidate": 0.622013909196039,
+            "delta": 0.003537751284427811
+          },
+          "across": {
+            "pairs": 3620,
+            "valid_folds": 5,
+            "contribution": 0.020516337878702606,
+            "baseline": 0.6347157129187201,
+            "candidate": 0.6580574556335393,
+            "delta": 0.02334174271481934
+          }
+        },
+        "delete_one": {
+          "valid": 33,
+          "min": 0.013422046468307405,
+          "max": 0.03101256023916505,
+          "positive": 33,
+          "negative": 0
+        },
+        "folds": [
+          {
+            "within": {
+              "pairs": 812,
+              "baseline": 0.5036945812807881,
+              "candidate": 0.5092364532019704,
+              "delta": 0.005541871921182266,
+              "contribution": 0.0029605263157894738
+            },
+            "across": {
+              "pairs": 708,
+              "baseline": 0.605225988700565,
+              "candidate": 0.5663841807909604,
+              "delta": -0.03884180790960452,
+              "contribution": -0.018092105263157895
+            }
+          },
+          {
+            "within": {
+              "pairs": 503,
+              "baseline": 0.6699801192842942,
+              "candidate": 0.6759443339960238,
+              "delta": 0.005964214711729622,
+              "contribution": 0.0027522935779816515
+            },
+            "across": {
+              "pairs": 587,
+              "baseline": 0.6115843270868825,
+              "candidate": 0.6115843270868825,
+              "delta": 0.0,
+              "contribution": 0.0
+            }
+          },
+          {
+            "within": {
+              "pairs": 280,
+              "baseline": 0.6625,
+              "candidate": 0.6303571428571428,
+              "delta": -0.03214285714285714,
+              "contribution": -0.00944386149003148
+            },
+            "across": {
+              "pairs": 673,
+              "baseline": 0.6404160475482912,
+              "candidate": 0.6857355126300149,
+              "delta": 0.045319465081723624,
+              "contribution": 0.032004197271773345
+            }
+          },
+          {
+            "within": {
+              "pairs": 427,
+              "baseline": 0.5562060889929742,
+              "candidate": 0.5995316159250585,
+              "delta": 0.04332552693208431,
+              "contribution": 0.011943189154293092
+            },
+            "across": {
+              "pairs": 1122,
+              "baseline": 0.5833333333333334,
+              "candidate": 0.6180926916221033,
+              "delta": 0.034759358288770054,
+              "contribution": 0.025177533892834086
+            }
+          },
+          {
+            "within": {
+              "pairs": 100,
+              "baseline": 0.7,
+              "candidate": 0.695,
+              "delta": -0.005,
+              "contribution": -0.0007936507936507937
+            },
+            "across": {
+              "pairs": 530,
+              "baseline": 0.7330188679245283,
+              "candidate": 0.8084905660377358,
+              "delta": 0.07547169811320754,
+              "contribution": 0.06349206349206349
+            }
+          }
+        ]
+      },
+      "region_joint_minus_direct": {
+        "summary": {
+          "within": {
+            "pairs": 2122,
+            "valid_folds": 5,
+            "contribution": -0.00048466669235899845,
+            "baseline": 0.6372480144570677,
+            "candidate": 0.639548239273075,
+            "delta": 0.002300224816007452
+          },
+          "across": {
+            "pairs": 3620,
+            "valid_folds": 5,
+            "contribution": 0.011624298548843667,
+            "baseline": 0.6520715178051277,
+            "candidate": 0.666128630237027,
+            "delta": 0.0140571124318991
+          }
+        },
+        "delete_one": {
+          "valid": 33,
+          "min": 0.0071245582011232435,
+          "max": 0.017643199644456126,
+          "positive": 33,
+          "negative": 0
+        },
+        "folds": [
+          {
+            "within": {
+              "pairs": 812,
+              "baseline": 0.5455665024630542,
+              "candidate": 0.5295566502463054,
+              "delta": -0.01600985221674877,
+              "contribution": -0.008552631578947369
+            },
+            "across": {
+              "pairs": 708,
+              "baseline": 0.652542372881356,
+              "candidate": 0.6271186440677966,
+              "delta": -0.025423728813559324,
+              "contribution": -0.011842105263157895
+            }
+          },
+          {
+            "within": {
+              "pairs": 503,
+              "baseline": 0.731610337972167,
+              "candidate": 0.7276341948310139,
+              "delta": -0.003976143141153081,
+              "contribution": -0.001834862385321101
+            },
+            "across": {
+              "pairs": 587,
+              "baseline": 0.6013628620102215,
+              "candidate": 0.626916524701874,
+              "delta": 0.02555366269165247,
+              "contribution": 0.013761467889908258
+            }
+          },
+          {
+            "within": {
+              "pairs": 280,
+              "baseline": 0.5714285714285714,
+              "candidate": 0.5964285714285714,
+              "delta": 0.025,
+              "contribution": 0.007345225603357817
+            },
+            "across": {
+              "pairs": 673,
+              "baseline": 0.6582466567607727,
+              "candidate": 0.6775631500742942,
+              "delta": 0.019316493313521546,
+              "contribution": 0.013641133263378805
+            }
+          },
+          {
+            "within": {
+              "pairs": 427,
+              "baseline": 0.6276346604215457,
+              "candidate": 0.6241217798594848,
+              "delta": -0.00351288056206089,
+              "contribution": -0.0009683666881859264
+            },
+            "across": {
+              "pairs": 1122,
+              "baseline": 0.6274509803921569,
+              "candidate": 0.6292335115864528,
+              "delta": 0.0017825311942959,
+              "contribution": 0.0012911555842479018
+            }
+          },
+          {
+            "within": {
+              "pairs": 100,
+              "baseline": 0.71,
+              "candidate": 0.72,
+              "delta": 0.01,
+              "contribution": 0.0015873015873015873
+            },
+            "across": {
+              "pairs": 530,
+              "baseline": 0.720754716981132,
+              "candidate": 0.769811320754717,
+              "delta": 0.04905660377358491,
+              "contribution": 0.04126984126984127
+            }
+          }
+        ]
+      },
+      "region_joint_minus_late_equal": {
+        "summary": {
+          "within": {
+            "pairs": 2122,
+            "valid_folds": 5,
+            "contribution": -0.0032498302394108453,
+            "baseline": 0.6426322170345447,
+            "candidate": 0.639548239273075,
+            "delta": -0.0030839777614696225
+          },
+          "across": {
+            "pairs": 3620,
+            "valid_folds": 5,
+            "contribution": 0.007734833669291457,
+            "baseline": 0.6565937228006645,
+            "candidate": 0.666128630237027,
+            "delta": 0.009534907436362353
+          }
+        },
+        "delete_one": {
+          "valid": 33,
+          "min": 0.0006842738583796228,
+          "max": 0.014304915084654651,
+          "positive": 33,
+          "negative": 0
+        },
+        "folds": [
+          {
+            "within": {
+              "pairs": 812,
+              "baseline": 0.5615763546798029,
+              "candidate": 0.5295566502463054,
+              "delta": -0.03201970443349754,
+              "contribution": -0.017105263157894738
+            },
+            "across": {
+              "pairs": 708,
+              "baseline": 0.655367231638418,
+              "candidate": 0.6271186440677966,
+              "delta": -0.02824858757062147,
+              "contribution": -0.013157894736842105
+            }
+          },
+          {
+            "within": {
+              "pairs": 503,
+              "baseline": 0.7514910536779325,
+              "candidate": 0.7276341948310139,
+              "delta": -0.02385685884691849,
+              "contribution": -0.011009174311926606
+            },
+            "across": {
+              "pairs": 587,
+              "baseline": 0.6013628620102215,
+              "candidate": 0.626916524701874,
+              "delta": 0.02555366269165247,
+              "contribution": 0.013761467889908258
+            }
+          },
+          {
+            "within": {
+              "pairs": 280,
+              "baseline": 0.5571428571428572,
+              "candidate": 0.5964285714285714,
+              "delta": 0.039285714285714285,
+              "contribution": 0.011542497376705142
+            },
+            "across": {
+              "pairs": 673,
+              "baseline": 0.6433878157503715,
+              "candidate": 0.6775631500742942,
+              "delta": 0.03417533432392273,
+              "contribution": 0.024134312696747113
+            }
+          },
+          {
+            "within": {
+              "pairs": 427,
+              "baseline": 0.6229508196721312,
+              "candidate": 0.6241217798594848,
+              "delta": 0.00117096018735363,
+              "contribution": 0.00032278889606197545
+            },
+            "across": {
+              "pairs": 1122,
+              "baseline": 0.6319073083778967,
+              "candidate": 0.6292335115864528,
+              "delta": -0.00267379679144385,
+              "contribution": -0.001936733376371853
+            }
+          },
+          {
+            "within": {
+              "pairs": 100,
+              "baseline": 0.72,
+              "candidate": 0.72,
+              "delta": 0.0,
+              "contribution": 0.0
+            },
+            "across": {
+              "pairs": 530,
+              "baseline": 0.7509433962264151,
+              "candidate": 0.769811320754717,
+              "delta": 0.018867924528301886,
+              "contribution": 0.015873015873015872
+            }
+          }
+        ]
+      }
+    },
+    "changes": [
+      {
+        "13": {
+          "geometry": {
+            "four": {
+              "pairs": 2775,
+              "flips": 220,
+              "ties": 0,
+              "fraction": 0.07927927927927927
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 66,
+              "ties": 0,
+              "fraction": 0.023783783783783784
+            }
+          },
+          "region": {
+            "four": {
+              "pairs": 2775,
+              "flips": 138,
+              "ties": 0,
+              "fraction": 0.04972972972972973
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 54,
+              "ties": 0,
+              "fraction": 0.01945945945945946
+            }
+          }
+        },
+        "29": {
+          "geometry": {
+            "four": {
+              "pairs": 2775,
+              "flips": 268,
+              "ties": 0,
+              "fraction": 0.09657657657657658
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 81,
+              "ties": 0,
+              "fraction": 0.02918918918918919
+            }
+          },
+          "region": {
+            "four": {
+              "pairs": 2775,
+              "flips": 214,
+              "ties": 0,
+              "fraction": 0.07711711711711712
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 74,
+              "ties": 0,
+              "fraction": 0.02666666666666667
+            }
+          }
+        }
+      },
+      {
+        "13": {
+          "geometry": {
+            "four": {
+              "pairs": 2775,
+              "flips": 481,
+              "ties": 0,
+              "fraction": 0.17333333333333334
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 163,
+              "ties": 0,
+              "fraction": 0.058738738738738736
+            }
+          },
+          "region": {
+            "four": {
+              "pairs": 2775,
+              "flips": 254,
+              "ties": 0,
+              "fraction": 0.09153153153153153
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 116,
+              "ties": 0,
+              "fraction": 0.041801801801801805
+            }
+          }
+        },
+        "29": {
+          "geometry": {
+            "four": {
+              "pairs": 2775,
+              "flips": 358,
+              "ties": 0,
+              "fraction": 0.129009009009009
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 118,
+              "ties": 0,
+              "fraction": 0.042522522522522525
+            }
+          },
+          "region": {
+            "four": {
+              "pairs": 2775,
+              "flips": 197,
+              "ties": 0,
+              "fraction": 0.07099099099099099
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 78,
+              "ties": 0,
+              "fraction": 0.02810810810810811
+            }
+          }
+        }
+      },
+      {
+        "13": {
+          "geometry": {
+            "four": {
+              "pairs": 2850,
+              "flips": 346,
+              "ties": 0,
+              "fraction": 0.12140350877192982
+            },
+            "joint": {
+              "pairs": 2850,
+              "flips": 113,
+              "ties": 0,
+              "fraction": 0.039649122807017545
+            }
+          },
+          "region": {
+            "four": {
+              "pairs": 2850,
+              "flips": 312,
+              "ties": 0,
+              "fraction": 0.10947368421052632
+            },
+            "joint": {
+              "pairs": 2850,
+              "flips": 107,
+              "ties": 0,
+              "fraction": 0.03754385964912281
+            }
+          }
+        },
+        "29": {
+          "geometry": {
+            "four": {
+              "pairs": 2850,
+              "flips": 305,
+              "ties": 0,
+              "fraction": 0.10701754385964912
+            },
+            "joint": {
+              "pairs": 2850,
+              "flips": 97,
+              "ties": 0,
+              "fraction": 0.034035087719298245
+            }
+          },
+          "region": {
+            "four": {
+              "pairs": 2850,
+              "flips": 273,
+              "ties": 0,
+              "fraction": 0.09578947368421052
+            },
+            "joint": {
+              "pairs": 2850,
+              "flips": 76,
+              "ties": 0,
+              "fraction": 0.02666666666666667
+            }
+          }
+        }
+      },
+      {
+        "13": {
+          "geometry": {
+            "four": {
+              "pairs": 2850,
+              "flips": 287,
+              "ties": 0,
+              "fraction": 0.10070175438596492
+            },
+            "joint": {
+              "pairs": 2850,
+              "flips": 77,
+              "ties": 0,
+              "fraction": 0.027017543859649124
+            }
+          },
+          "region": {
+            "four": {
+              "pairs": 2850,
+              "flips": 145,
+              "ties": 0,
+              "fraction": 0.05087719298245614
+            },
+            "joint": {
+              "pairs": 2850,
+              "flips": 43,
+              "ties": 0,
+              "fraction": 0.015087719298245613
+            }
+          }
+        },
+        "29": {
+          "geometry": {
+            "four": {
+              "pairs": 2850,
+              "flips": 252,
+              "ties": 0,
+              "fraction": 0.08842105263157894
+            },
+            "joint": {
+              "pairs": 2850,
+              "flips": 90,
+              "ties": 0,
+              "fraction": 0.031578947368421054
+            }
+          },
+          "region": {
+            "four": {
+              "pairs": 2850,
+              "flips": 192,
+              "ties": 0,
+              "fraction": 0.06736842105263158
+            },
+            "joint": {
+              "pairs": 2850,
+              "flips": 78,
+              "ties": 0,
+              "fraction": 0.02736842105263158
+            }
+          }
+        }
+      },
+      {
+        "13": {
+          "geometry": {
+            "four": {
+              "pairs": 2775,
+              "flips": 378,
+              "ties": 0,
+              "fraction": 0.1362162162162162
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 123,
+              "ties": 0,
+              "fraction": 0.04432432432432432
+            }
+          },
+          "region": {
+            "four": {
+              "pairs": 2775,
+              "flips": 185,
+              "ties": 0,
+              "fraction": 0.06666666666666667
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 68,
+              "ties": 0,
+              "fraction": 0.024504504504504504
+            }
+          }
+        },
+        "29": {
+          "geometry": {
+            "four": {
+              "pairs": 2775,
+              "flips": 411,
+              "ties": 0,
+              "fraction": 0.14810810810810812
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 155,
+              "ties": 0,
+              "fraction": 0.055855855855855854
+            }
+          },
+          "region": {
+            "four": {
+              "pairs": 2775,
+              "flips": 215,
+              "ties": 0,
+              "fraction": 0.07747747747747748
+            },
+            "joint": {
+              "pairs": 2775,
+              "flips": 77,
+              "ties": 0,
+              "fraction": 0.02774774774774775
+            }
+          }
+        }
+      }
+    ],
+    "macro": {
+      "geometry": {
+        "joint": 0.03866951161688003,
+        "four": 0.11800663821716453
+      },
+      "region": {
+        "joint": 0.027495495495495497,
+        "four": 0.07570222854433381
+      }
+    }
+  }
+}
