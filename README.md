@@ -1,5 +1,11 @@
 # HistoOmics-MI-Surv
 
+## BLCA 五折诊断与可选生存模型
+
+[实验报告和十癌复核命令](results/blca_readout_20261213/README.md) 记录了本地 379 人开发五折的匹配对照。[直接训练入口](scripts/train_direct_cox.py) 用 RNA 和病理统计拟合正则化 Cox 模型。[回放入口](scripts/replay_survival_queue.py) 复用原末轮检查点，比较原模型、四路读出、两路直连和联合模型。服务器十癌效果尚待同折验证。
+
+## 原始两阶段方法
+
 HistoOmics-MI-Surv 对配对的病理全切片（WSI）和 RNA 做 **20 轮 MIIB 自监督预训练**。随后冻结编码器，拼接 Fusion、WSI、RNA 和 Synergy 四个 CLS，用 **15 轮训练线性离散危险率头**。现有实验记录见 [results/](results/)。MIIB 原方法见 [论文](https://arxiv.org/abs/2611.07718) 和 [作者实现](https://github.com/wanglingzaishi/MIIB)。
 
 ## 服务器输入

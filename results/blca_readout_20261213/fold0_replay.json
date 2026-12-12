@@ -1,0 +1,32 @@
+{
+  "endpoint": "DSS",
+  "objective": "ridge_cox_breslow",
+  "ridge": 0.03,
+  "patch_budget": 4096,
+  "input_sha256": {
+    "manifest": "70858aeffbde88a4f40fefde108e511a3c512e035bacbec7507009be4d2d3275",
+    "survival_reference": "b974b48e633a2170686110d3d8ad52e4c1b869c864c2f3c771a1609a6d785071",
+    "cohort_input": "00b95b598b3e0f11073f02f34122609bb1f22b904ebf9bde0e6142568122afff"
+  },
+  "checkpoint_sha256": "d961d173e07e79d88782d5354ec07df0741b401c0d74b5a1a45ff1f25713088d",
+  "block_weights": {
+    "rna": 0.5,
+    "mean": 0.25,
+    "std": 0.25
+  },
+  "validation": {
+    "c": 0.7105704697986577,
+    "nll": 0.8352171019969781,
+    "pairs": 1192,
+    "risk_sd": 0.22331998642979173
+  },
+  "train": {
+    "c": 0.8371264815536141,
+    "nll": 0.7533437454477361,
+    "pairs": 17971,
+    "risk_sd": 0.2944703122094085
+  },
+  "train_patients": 303,
+  "val_patients": 76,
+  "val_events": 26
+}
