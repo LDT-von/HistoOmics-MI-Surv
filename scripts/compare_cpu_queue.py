@@ -74,7 +74,7 @@ def evaluate_fold(folder, report, inputs):
             or blocks["train"]["mean"].shape[1] != report["pathology_width"]
         ):
             raise ValueError("Fold size, WSI width or event count inconsistent with report")
-        np.testing.assert_array_equal(edges, report["bin_edges"])
+        np.testing.assert_array_equal(edges, np.asarray(report["bin_edges"], dtype=float))
         time, event = ref["val"]
         scores, pred = {}, dict(time=time, event=event)
         scores["original"], pred["original"] = archived_risks(

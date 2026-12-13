@@ -1,5 +1,9 @@
 # HistoOmics-MI-Surv
 
+## 5090 服务器运行
+
+见[服务器启动命令与断点续跑](SERVER_5090.md)。在已有十癌五折输入上运行 `/data1/venv_cu128/bin/python -B -u scripts/run_5090.py`，默认比较 UNI 的 BLCA 五折、种子 13 和 29。无需 Windows 训练缓存。参见[配对自监督对照交接记录](results/blca_ssl_pair_20261213/README.md)与[原始十癌完整结果](results/fivefold_100_20261212/README.md)。
+
 ## BLCA 五折诊断与可选生存模型
 
 [患者配对负对照与分支晚融合](results/blca_pairing_20261213/README.md) 在站点互斥五折中，站点内置换病理使完整模型 C 下降 0.03312，保留边际预测的加性诊断也下降 0.03359。专用分支晚融合的 C 为 0.66521，原五折为 0.68126，尚未稳定超过原始信号等权晚融合。
