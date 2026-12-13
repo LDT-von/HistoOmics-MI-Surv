@@ -2,6 +2,8 @@
 
 ## 5090 服务器运行
 
+**服务器端接手请先读 [TASK_5090.md](TASK_5090.md)。** 本轮先检验真实配对预训练的价值，再比较 MIIB 和简单融合的同折增益。交接文档说明已有证据、运行顺序、判读方式和结果回传路径。
+
 见[服务器启动命令与断点续跑](SERVER_5090.md)。在已有十癌五折输入上运行 `/data1/venv_cu128/bin/python -B -u scripts/run_5090.py`，默认比较 UNI 的 BLCA 五折、种子 13 和 29。无需 Windows 训练缓存。参见[配对自监督对照交接记录](results/blca_ssl_pair_20261213/README.md)与[原始十癌完整结果](results/fivefold_100_20261212/README.md)。
 
 ## BLCA 五折诊断与可选生存模型
