@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.summarize_5090 import summarize
+from scripts.summarize_5090 import single_report, summarize
 
 
 def _grid(name="blca", base=0.5):
@@ -121,6 +121,40 @@ def test_invalid_even_if_incomplete(patch):
     rows[1].update(patch)
     with pytest.raises(ValueError):
         summarize(rows)
+
+
+def test_single_cli_prints_only_aggregate_differences_without_writing(tmp_path):
+    row = _grid()[0]
+    row.update(train_size=20, train_changed=18)
+    row["scores"]["rna"] = dict(c=0.75, nll=0.875, patient_ids=["sensitive-value"])
+    path = tmp_path / "report.json"
+    path.write_text(json.dumps(row), encoding="utf-8")
+    before = path.read_bytes()
+    script = Path(__file__).parent / "scripts" / "summarize_5090.py"
+    text = subprocess.check_output([sys.executable, "-B", str(script), "--report", str(path)], text=True)
+    assert list(tmp_path.iterdir()) == [path] and before == path.read_bytes()
+    out = json.loads(text)
+    assert "macro" not in out and "first_bag" not in out and "other" not in out["scores"]
+    assert "private-hash" not in text and "sensitive-value" not in text
+    assert (out["fold"], out["seed"], out["train_changed"]) == (0, 13, 18)
+    diff = out["comparisons"]
+    assert diff["matched_joint_vs_control_joint"] == dict(c=-1 / 64, nll=1 / 64)
+    assert diff["direct_vs_rna"] == dict(c=-0.25, nll=0.125)
+    for k in ("c", "nll"):
+        assert diff["matched_joint_vs_rna"][k] == diff["matched_joint_vs_direct"][k] + diff["direct_vs_rna"][k]
+
+
+def test_single_keeps_coverage_and_probe_separate():
+    row = _grid()[0]
+    row["small_scores"] = dict(row["scores"], direct=dict(c=0.375, nll=1.25))
+    row["probe_scores"] = dict(matched=dict(c=0.75, nll=1), control=dict(c=0.5, nll=1.5))
+    out = single_report(row)
+    assert out["large_minus_first_bag"]["direct"] == dict(c=0.125, nll=-0.25)
+    assert out["first_bag"]["comparisons"]["direct_vs_rna"] == dict(c=-0.125, nll=0.25)
+    assert out["probe_matched_vs_control"] == dict(c=0.25, nll=-0.5)
+    row["small_scores"]["rna"] = dict(c=0.75, nll=1)
+    with pytest.raises(ValueError, match="RNA-only"):
+        single_report(row)
 
 
 def test_duplicate_rejected():

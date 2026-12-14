@@ -170,10 +170,63 @@ def test_5090_defaults_to_one_blca_pair(argv):
     assert (args.encoder, args.cancers, args.folds, args.seeds) == ("uni", ["blca"], [0], [13])
 
 
+def test_preflight_checks_selected_training_edges_before_gpu(tmp_path, monkeypatch, capsys):
+    from scripts import run_5090 as runner
+
+    files, group = {}, {}
+    for fold in range(5):
+        ref = tmp_path / f"ref{fold}.csv"
+        rows = [
+            dict(patient_id=f"TCGA-01-{i:04d}", split="val" if i % 5 == fold else "train",
+                 time=i + 1, event=1) for i in range(15)
+        ]
+        write_csv(ref, rows, list(rows[0]))
+        key = sha(ref)
+        files[key] = ref
+        edges = dct_bin_edges([r["time"] for r in rows if r["split"] == "train"], np.ones(12))
+        group[fold] = (None, dict(
+            endpoint="DSS", rna_scaling="clamp", ssl={},
+            input_sha256=dict(manifest=key, survival_reference=key),
+            bin_edges=[None, *edges[1:-1], None],
+        ))
+    monkeypatch.setattr(runner, "jobs", lambda *_: {"blca": group})
+    monkeypatch.setattr(runner, "identify_inputs", lambda *_: files)
+    args = runner.parse_args(["--preflight"])
+    runner.queue(args)
+    assert "1 verified input pairs, 1 seed runs uni" in capsys.readouterr().out
+    group[0][1]["bin_edges"][1] += 0.125
+    with pytest.raises(ValueError, match="Unexpected training-fold bin edges"):
+        runner.queue(args)
+
+
+def test_legacy_null_endpoints_replay_identically(cohort_files):
+    manifest, reference, report = cohort_files
+    legacy = dict(report, bin_edges=[None, *report["bin_edges"][1:-1], None])
+    assert run(manifest, reference, legacy) == run(manifest, reference, report)
+
+
+@pytest.mark.parametrize("index, value", [
+    (0, 0), (4, 99), (0, float("nan")), (4, "-Infinity"),
+    (0, "-Infinity"), (1, None), (2, float("nan")), (3, 99),
+])
+def test_bad_legacy_edges_still_fail(index, value):
+    from scripts.run_5090 import checked_edges
+
+    time, event = np.arange(1, 10), np.ones(9)
+    saved = [None, 3, 5, 7, None]
+    saved[index] = value
+    with pytest.raises(ValueError, match="Unexpected training-fold bin edges"):
+        checked_edges(time, event, {"bin_edges": saved})
+
+
 def test_server_fold_with_unequal_bags_and_within_site_donors(cohort_files):
+    from scripts.summarize_5090 import single_report
+
     manifest, reference, report = cohort_files
     result = run(manifest, reference, report)
     assert result["train_changed"] == 15
+    row = dict(result, fold=0, seed=13, encoder="uni", cancer="blca", protocol="test", data_hash="test")
+    assert single_report(row)["large_minus_first_bag"]["rna"] == {"c": 0.0, "nll": 0.0}
     expected_c, expected_nll = rna_reference(manifest, reference)
     for key in ("small_scores", "scores"):
         scores = result[key]

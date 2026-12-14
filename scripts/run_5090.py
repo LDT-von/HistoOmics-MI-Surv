@@ -153,6 +153,20 @@ def identity(manifest, reference, report):
     return hashes
 
 
+def checked_edges(train_time, train_event, report):
+    """Verify the archived bins but always use the training-fold quantiles."""
+    edges = dct_bin_edges(train_time, train_event, 4)
+    saved = report.get("bin_edges")
+    if not isinstance(saved, list) or len(saved) != len(edges):
+        raise ValueError("Unexpected training-fold bin edges")
+    # Legacy JSON writes both open ends as null. Never fill a missing cutpoint.
+    if saved[0] is None and saved[-1] is None:
+        saved = [-np.inf, *saved[1:-1], np.inf]
+    if not np.array_equal(edges, np.asarray(saved, dtype=np.float64)):
+        raise ValueError("Unexpected training-fold bin edges")
+    return edges
+
+
 def run_fold(manifest, reference, report, fold, seed, device, epochs=20, probe_epochs=15):
     if not 1 <= probe_epochs <= epochs:
         raise ValueError("Invalid fixed epoch budget")
@@ -162,9 +176,7 @@ def run_fold(manifest, reference, report, fold, seed, device, epochs=20, probe_e
         if stream_cohort_fingerprint(cohort, "single_view") != h["cohort_input"]:
             raise ValueError("Unexpected cohort input fingerprint")
         ref = read_reference(reference, cohort)
-        edges = dct_bin_edges(*ref["train"], 4)
-        if not np.array_equal(edges, np.asarray(report["bin_edges"], dtype=np.float64)):
-            raise ValueError("Unexpected training-fold bin edges")
+        edges = checked_edges(*ref["train"], report)
         tr, va = cohort["train"], cohort["val"]
         n = len(tr["ids"])
         sources = tr["bags"] + va["bags"]
@@ -300,6 +312,11 @@ def discover(args):
             roster = current
             seen.update(valid)
             if fold in args.folds:
+                train = [values for patient, values in current.items() if patient not in valid]
+                if not train:
+                    raise ValueError("Empty training fold")
+                train_time, train_event = zip(*train)
+                checked_edges(train_time, train_event, report)
                 yield cancer, fold, manifest, ref, report
         if set(roster) != seen:
             raise ValueError("Validation folds do not cover the cohort")

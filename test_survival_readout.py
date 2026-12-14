@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from scipy.optimize import check_grad
 
-from survival_readout import _cox_risk_sets, fit_readout, feature_blocks, COMBINED
+from survival_readout import _cox_risk_sets, fit_readout, feature_blocks, COMBINED, DIRECT, MODALITIES, RIDGE
 from scripts.compare_survival_readouts import compare
 
 
@@ -20,6 +20,36 @@ def fixture():
         seed=3,
         ssl_epochs=20,
     )
+
+
+@pytest.mark.parametrize("weights", [DIRECT, COMBINED])
+def test_zero_added_blocks_isolate_the_effective_rna_penalty(weights):
+    # Non-RNA blocks contain no signal. Only block scaling can change the RNA fit.
+    c = fixture()
+    blocks = feature_blocks(*(c[k] for k in ("four", "rna", "mean", "std")))
+    for key in blocks:
+        if key != "rna":
+            blocks[key].fill(0)
+    n = c["train_size"]
+    train = {k: v[:n] for k, v in blocks.items()}
+    val = {k: v[n:] for k, v in blocks.items()}
+    t, e = c["time"][:n], c["event"][:n]
+
+    def predict(w, ridge):
+        return fit_readout(train, t, e, (t - 1) // 12, w, ridge=ridge).predict(val)
+
+    rna = MODALITIES["rna"]
+    fraction = weights["rna"]
+    joint = predict(weights, RIDGE)
+    base = predict(rna, RIDGE)
+    assert np.max(np.abs(joint - base)) > 0.01
+    np.testing.assert_allclose(joint, predict(rna, RIDGE / fraction), atol=1e-4, rtol=0)
+    aligned = predict(weights, RIDGE * fraction)
+    np.testing.assert_allclose(aligned, base, atol=1e-4, rtol=0)
+    i, j = np.triu_indices(len(base), 1)
+    order = np.sign(base[i, 0] - base[j, 0])
+    assert np.any(order * (joint[i, 0] - joint[j, 0]) < 0)
+    np.testing.assert_array_equal(np.sign(aligned[i, 0] - aligned[j, 0]), order)
 
 
 def test_breslow_tied_time_and_gradient():

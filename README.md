@@ -4,7 +4,7 @@
 
 **服务器端接手请先读 [TASK_5090.md](TASK_5090.md)。** 本轮先检验真实配对预训练的价值，再比较 MIIB 和简单融合的同折增益。交接文档说明已有证据、运行顺序、判读方式和结果回传路径。
 
-本轮只跑 **UNI BLCA fold 0、seed 13**。按[服务器启动说明](SERVER_5090.md)检查进程和已有报告后，执行 `/data1/venv_cu128/bin/python -B -u scripts/run_5090.py --folds 0 --seeds 13`。收到这一组的 `report.json` 即停。参见[配对自监督对照交接记录](results/blca_ssl_pair_20261213/README.md)与[原始十癌完整结果](results/fivefold_100_20261212/README.md)。
+**UNI BLCA fold 0、seed 13 已报告完成，停止训练。** 只需[读取现有单折报告](TASK_5090.md#只读复核)，无需更新服务器训练目录、重跑或补折。历史资料见[服务器启动说明](SERVER_5090.md)、[配对自监督对照交接记录](results/blca_ssl_pair_20261213/README.md)与[原始十癌完整结果](results/fivefold_100_20261212/README.md)。
 
 ## BLCA 五折诊断与可选生存模型
 

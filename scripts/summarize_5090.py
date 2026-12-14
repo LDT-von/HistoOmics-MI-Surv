@@ -1,4 +1,4 @@
-"""Summarize complete paired runs without pooling patients or selecting seeds."""
+"""Inspect one paired report or summarize complete grids without pooling patients."""
 
 import argparse
 import json
@@ -17,6 +17,9 @@ _PAIRS = {
 }
 _REQUIRED = {*_PAIRS, *_PAIRS.values(), "late", "direct", "wsi", "rna"}
 _METRICS = ("c", "nll")
+_SINGLE_METHODS = _REQUIRED | {
+    "matched_four", "control_four", "matched_branch_joint", "control_branch_joint"
+}
 
 
 def _validate(report):
@@ -33,8 +36,11 @@ def _validate(report):
         raise ValueError("Expected folds 0 through 4 and seeds 13 or 29")
     if report["val_size"] < 2 or not 1 <= report["val_events"] <= report["val_size"]:
         raise ValueError("Invalid validation counts")
-    scores = report.get("scores")
-    if not isinstance(scores, dict) or not _REQUIRED.issubset(scores):
+    _validate_scores(report.get("scores"), _REQUIRED)
+
+
+def _validate_scores(scores, required):
+    if not isinstance(scores, dict) or not required.issubset(scores):
         raise ValueError("Missing required scores")
     for name, values in scores.items():
         if (
@@ -47,6 +53,62 @@ def _validate(report):
             x = values.get(key)
             if type(x) not in (int, float) or not math.isfinite(x) or (key == "c" and not 0 <= x <= 1):
                 raise ValueError(f"Invalid {key} score")
+
+
+def _metrics(scores, methods):
+    return {
+        name: {k: scores[name][k] for k in _METRICS}
+        for name in sorted(methods.intersection(scores))
+    }
+
+
+def _delta(a, b):
+    return {k: a[k] - b[k] for k in _METRICS}
+
+
+def _single_budget(scores):
+    pairs = [(name, base) for name, ctrl in _PAIRS.items() for base in (ctrl, "direct", "late", "rna")]
+    pairs.extend([
+        ("direct", "rna"), ("late", "rna"), ("matched_four", "control_four"),
+        ("matched_branch_joint", "control_branch_joint"),
+    ])
+    return dict(
+        scores=_metrics(scores, _SINGLE_METHODS),
+        comparisons={
+            f"{a}_vs_{b}": _delta(scores[a], scores[b])
+            for a, b in pairs if a in scores and b in scores
+        },
+    )
+
+
+def single_report(report):
+    """Read aggregate metrics only. A single report never contributes a macro or win count."""
+    _validate(report)
+    out = {k: report[k] for k in ("encoder", "cancer", "fold", "seed", "val_size", "val_events")}
+    if "train_size" in report or "train_changed" in report:
+        n, changed = report.get("train_size"), report.get("train_changed")
+        if type(n) is not int or type(changed) is not int or not 0 < changed <= n:
+            raise ValueError("Invalid training counts")
+        out.update(train_size=n, train_changed=changed)
+    out["delta_definition"] = "First minus second. Higher C and lower NLL are better. One fold and seed only."
+    out.update(_single_budget(report["scores"]))
+    if "small_scores" in report:
+        small = report["small_scores"]
+        _validate_scores(small, _REQUIRED)
+        out["first_bag"] = _single_budget(small)
+        out["large_minus_first_bag"] = {
+            k: _delta(out["scores"][k], out["first_bag"]["scores"][k])
+            for k in out["scores"] if k in out["first_bag"]["scores"]
+        }
+        # The RNA-only readout uses identical inputs at both pathology budgets.
+        if any(abs(x) > 1e-8 for x in out["large_minus_first_bag"]["rna"].values()):
+            raise ValueError("RNA-only scores changed across pathology budgets")
+    if "probe_scores" in report:
+        probe = report["probe_scores"]
+        _validate_scores(probe, {"matched", "control"})
+        out["probe_scores"] = _metrics(probe, {"matched", "control"})
+        out["probe_matched_vs_control"] = _delta(probe["matched"], probe["control"])
+    return out
 
 
 def _mean(values):
@@ -162,8 +224,15 @@ def summarize(reports):
 
 def _main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, required=True)
-    root = parser.parse_args().root
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--root", type=Path, help="Update summary.json for a run directory")
+    source.add_argument("--report", type=Path, help="Read one report.json and print single-run deltas only")
+    args = parser.parse_args()
+    if args.report is not None:
+        report = json.loads(args.report.read_text(encoding="utf-8"))
+        print(json.dumps(single_report(report), allow_nan=False, indent=2))
+        return
+    root = args.root
     if not root.is_dir():
         parser.error("Expected an existing run directory")
     reports = []
