@@ -162,6 +162,14 @@ def test_synthetic_reference_reloads_with_fixed_cohort_identity(cohort_files):
     assert np.isfinite(rna_reference(manifest, reference)).all()
 
 
+@pytest.mark.parametrize("argv", [[], ["--preflight"], ["--folds", "0", "--seeds", "13"]])
+def test_5090_defaults_to_one_blca_pair(argv):
+    from scripts.run_5090 import parse_args
+
+    args = parse_args(argv)
+    assert (args.encoder, args.cancers, args.folds, args.seeds) == ("uni", ["blca"], [0], [13])
+
+
 def test_server_fold_with_unequal_bags_and_within_site_donors(cohort_files):
     manifest, reference, report = cohort_files
     result = run(manifest, reference, report)

@@ -417,18 +417,22 @@ def queue(args):
         publish(root / "summary.json", summary())
 
 
-if __name__ == "__main__":
+def parse_args(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--runs", type=Path, default=QUEUE)
     p.add_argument("--inputs", nargs="+", type=Path)
     p.add_argument("--out", type=Path)
     p.add_argument("--encoder", choices=("uni", "uni2-h"), default="uni")
     p.add_argument("--cancers", nargs="+", default=["blca"])
-    p.add_argument("--folds", type=int, nargs="+", choices=range(5), default=list(range(5)))
-    p.add_argument("--seeds", type=int, nargs="+", choices=(13, 29), default=[13, 29])
+    p.add_argument("--folds", type=int, nargs="+", choices=range(5), default=[0], help="Default: fold 0 only")
+    p.add_argument("--seeds", type=int, nargs="+", choices=(13, 29), default=[13], help="Default: seed 13 only")
     p.add_argument("--device", default="cuda:0")
     p.add_argument("--preflight", action="store_true")
-    args = p.parse_args()
+    return p.parse_args(argv)
+
+
+if __name__ == "__main__":
+    args = parse_args()
     torch.set_num_threads(2)
     torch.use_deterministic_algorithms(True)
     torch.backends.cuda.matmul.allow_tf32 = False
