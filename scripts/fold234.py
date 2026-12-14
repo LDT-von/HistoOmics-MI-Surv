@@ -44,7 +44,7 @@ def choose(x, t, e, y, size):
     return sorted(grid, key=lambda r: (-r["c"], r["nll"]))
 
 
-def evaluate(features, ref, edges, folder, fold, old):
+def evaluate(features, ref, edges, folder, fold, old, verify=True):
     blocks = v.four_blocks(features.astype(float))
     t, e = [np.concatenate(pair) for pair in zip(ref["train"], ref["val"])]
     y = np.asarray(base.discretize_labels(t, edges))
@@ -53,7 +53,7 @@ def evaluate(features, ref, edges, folder, fold, old):
     scores, delta = {}, {}
     for name, keys in v.HEADS.items():
         x = np.hstack([blocks[k] for k in keys])
-        baseline = fit(x, t, e, y, tr, va, (1,) * len(keys), 1)[0]
+        baseline = old["scores"][name] if not verify else fit(x, t, e, y, tr, va, (1,) * len(keys), 1)[0]
         if any(abs(baseline[k] - old["scores"][name][k]) > 1e-6 for k in ("c", "nll")):
             raise ValueError((fold, name, baseline, old["scores"][name]))
         grid = choose(x[:n], t[:n], e[:n], y[:n], len(keys))
@@ -85,7 +85,7 @@ def replay(task, folder, device, old):
         return v.run_fold(manifest, reference, report, fold, device, folder)
 
 
-def main():
+def main(runner=replay, output="results234"):
     start = time.monotonic()
     parser = argparse.ArgumentParser()
     parser.add_argument("--run", action="store_true")
@@ -111,14 +111,14 @@ def main():
     torch.backends.cuda.matmul.allow_tf32 = torch.backends.cudnn.allow_tf32 = False
     torch.backends.cudnn.benchmark = False
     torch.set_num_threads(2)
-    root = Path("results234")
+    root = Path(output)
     root.mkdir()
     results = []
     with v.threadpool_limits(1):
         for task, old in zip(tasks, rows):
             folder = root / f"fold{task[1]}"
             folder.mkdir()
-            result = dict(fold=task[1], **replay(task, folder, device, old))
+            result = dict(fold=task[1], **runner(task, folder, device, old))
             base.publish(folder / "report.json", result)
             results.append(result)
             print(json.dumps(result), flush=True)
