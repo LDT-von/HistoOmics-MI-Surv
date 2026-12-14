@@ -18,6 +18,8 @@ from cancer_rna import fit_rna_scaler, transform_rna
 from cancer_stream_data import load_stream_manifest, stream_cohort_fingerprint
 from comparison_fold0 import close, digest, read_reference
 from scripts import blca_fusion as fusion
+from scripts import miib_branches as branches
+from scripts.miib_alignment import alignment_report
 from scripts import run_5090 as base
 from scripts.four_cls_heads import DEVIATION_FACTOR, INDEPENDENT_RIDGE, fit_heads, four_blocks
 from scripts.multiseed_survival import score
@@ -29,6 +31,7 @@ CELL = dict(encoder="uni", cancer="blca", fold=0, seed=13)
 PRIOR = base.DEFAULT / "MIIB_PAIR_5090_uni/blca_fold0/s13/report.json"
 OUTPUT = base.DEFAULT / "MIIB_HEADS_5090_uni/blca_fold0/s13/head_audit.json"
 FUSION_OUTPUT = base.DEFAULT / "MIIB_FUSION_5090_uni/blca_fold0/s13/fusion_audit.json"
+INTERPRET_OUTPUT = base.DEFAULT / "MIIB_INTERPRET_5090_uni/blca_fold0/s13/interpret.json"
 REPEATS = 2000
 
 
@@ -59,7 +62,7 @@ def reference_scores(prior, report):
     )
 
 
-def fusion_references(previous, anchors, report):
+def head_references(previous, anchors, report):
     """Check the raw 8b76036 head report against the original seven first-bag arms."""
     expected = dict(
         **CELL,
@@ -91,7 +94,7 @@ def fusion_references(previous, anchors, report):
     return scores
 
 
-def compare_heads(first, probe, rna, stats, ref, edges, anchors, *, audit_fusion=False):
+def compare_heads(first, probe, rna, stats, ref, edges, anchors, *, audit_fusion=False, single_sum=None):
     """Only training tensors enter fitting. Compare finished predictions on identical rows."""
     t, e = ref["train"]
     n = len(t)
@@ -111,7 +114,12 @@ def compare_heads(first, probe, rna, stats, ref, edges, anchors, *, audit_fusion
             continue  # The offset and reference use the same fitted RNA model.
         predictions[name] = fit_readout(tr, t, e, y, weights).predict(va)
     predictions["late"] = fit_equal_late(tr, t, e, y).predict(va)
-    if audit_fusion:
+    if single_sum is not None:
+        if audit_fusion:
+            raise ValueError("Choose branch interpretation or fixed-RNA fusion")
+        ablations, attribution = branches.branch_audit(heads["independent"], blocks, single_sum, t, e, y)
+        predictions.update(ablations)
+    elif audit_fusion:
         predictions.update(fusion.predict_fusion(blocks, t, e, y))
 
     vt, ve = ref["val"]
@@ -126,7 +134,9 @@ def compare_heads(first, probe, rna, stats, ref, edges, anchors, *, audit_fusion
             raise ValueError(f"First-bag reference mismatch for {name}: {errors}")
         replay[name] = errors
 
-    if audit_fusion:
+    if single_sum is not None:
+        contrasts = branches.CONTRASTS
+    elif audit_fusion:
         contrasts = fusion.CONTRASTS
     else:
         contrasts = [("pooled", other) for other in predictions if other != "pooled"]
@@ -166,8 +176,15 @@ def compare_heads(first, probe, rna, stats, ref, edges, anchors, *, audit_fusion
         scores=scores,
         comparisons=comparisons,
     )
-    if audit_fusion:
+    if audit_fusion or single_sum is not None:
         fusion.nll_intervals(predictions, outcomes, comparisons, REPEATS)
+    if single_sum is not None:
+        result.update(
+            primary="_vs_".join(branches.PRIMARY),
+            attribution=attribution,
+            alignment=alignment_report(blocks, n),
+        )
+    elif audit_fusion:
         result.update(
             primary="_vs_".join(fusion.PRIMARY),
             penalty_multipliers=fusion.PLAN,
@@ -176,11 +193,15 @@ def compare_heads(first, probe, rna, stats, ref, edges, anchors, *, audit_fusion
     return result
 
 
-def replay_matched(manifest, reference, report, prior, device, *, epochs=20, probe_epochs=15, previous=None):
+def replay_matched(
+    manifest, reference, report, prior, device, *, epochs=20, probe_epochs=15, previous=None, interpret=False
+):
     """Regenerate one matched arm. No site swaps, large-bag evaluation or test rows."""
     anchors = reference_scores(prior, report)
+    if interpret and previous is None:
+        raise ValueError("Interpretation requires the previous head audit")
     if previous is not None:
-        anchors = fusion_references(previous, anchors, report)
+        anchors = head_references(previous, anchors, report)
     h = base.identity(manifest, reference, report)
     cohort = load_stream_manifest(manifest, "single_view", include_test=False)
     try:
@@ -207,7 +228,7 @@ def replay_matched(manifest, reference, report, prior, device, *, epochs=20, pro
             if i < n:
                 alternate.append(base.RealBag(base.rows(src, ids[len(ids) // 2])))
         labels = discretize_labels(ref["train"][0], edges)
-        _, first, probe = base.fit_arm(
+        model, first, probe = base.fit_arm(
             first_bags,
             alternate,
             rna,
@@ -224,7 +245,18 @@ def replay_matched(manifest, reference, report, prior, device, *, epochs=20, pro
         for src in sources:
             src.assert_unchanged()
         base.identity(manifest, reference, report)
-        result = compare_heads(first, probe, rna, raw, ref, edges, anchors, audit_fusion=previous is not None)
+        single_sum = branches.synergy_single_inputs(model, first_bags, rna, device) if interpret else None
+        result = compare_heads(
+            first,
+            probe,
+            rna,
+            raw,
+            ref,
+            edges,
+            anchors,
+            audit_fusion=previous is not None and not interpret,
+            single_sum=single_sum,
+        )
         return dict(result, ssl_epochs=epochs, probe_epochs=probe_epochs)
     finally:
         close(cohort)
@@ -242,6 +274,8 @@ def version():
                     "paired_c_bootstrap.py",
                     "summarize_5090.py",
                     "blca_fusion.py",
+                    "miib_alignment.py",
+                    "miib_branches.py",
                     "residual_gain.py",
                 )
             },
@@ -255,18 +289,26 @@ def main(argv=None):
     parser.add_argument("--runs", type=Path, default=base.QUEUE)
     parser.add_argument("--inputs", type=Path, nargs="+")
     parser.add_argument("--out", type=Path)
-    parser.add_argument("--fusion", action="store_true", help="Audit RNA penalty and frozen-offset fusion")
-    parser.add_argument("--heads", type=Path, help="Raw completed head_audit.json for --fusion")
+    analysis = parser.add_mutually_exclusive_group()
+    analysis.add_argument("--fusion", action="store_true", help="Audit RNA penalty and frozen-offset fusion")
+    analysis.add_argument(
+        "--interpret", action="store_true", help="Audit MIIB branches and patient alignment"
+    )
+    parser.add_argument(
+        "--heads", type=Path, help="Raw completed head_audit.json for --interpret or --fusion"
+    )
     parser.add_argument("--device", default="cuda:0")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--preflight", action="store_true", help="Read-only input and report checks (default)")
     mode.add_argument("--replay-matched", action="store_true", help="Run exactly one matched GPU replay")
     args = parser.parse_args(argv)
-    if args.heads and not args.fusion:
-        parser.error("--heads requires --fusion")
-    args.out = args.out or (FUSION_OUTPUT if args.fusion else OUTPUT)
+    needs_heads = args.fusion or args.interpret
+    if args.heads and not needs_heads:
+        parser.error("--heads requires --fusion or --interpret")
+    default_output = FUSION_OUTPUT if args.fusion else OUTPUT
+    args.out = args.out or (INTERPRET_OUTPUT if args.interpret else default_output)
     previous = None
-    if args.fusion:
+    if needs_heads:
         heads = args.heads or OUTPUT
         head_source = heads.read_bytes()
         previous = json.loads(head_source)
@@ -280,9 +322,9 @@ def main(argv=None):
         raise ValueError("Expected exactly one UNI BLCA fold 0 input")
     _, _, manifest, ref, report = tasks[0]
     anchors = reference_scores(prior, report)
-    if args.fusion:
-        fusion_references(previous, anchors, report)
-        print("Fusion audit: original matched report and 11 head scores checked.")
+    if needs_heads:
+        head_references(previous, anchors, report)
+        print("Original matched report and 11 head scores checked.")
     if not args.replay_matched:
         print("Preflight only: original inputs and report metadata agree. No training.")
         return
@@ -306,8 +348,10 @@ def main(argv=None):
         torch.backends.cudnn.benchmark = False
         signature = version()
         with threadpool_limits(limits=1):
-            result = replay_matched(manifest, ref, report, prior, device, previous=previous)
-        if args.fusion:
+            result = replay_matched(
+                manifest, ref, report, prior, device, previous=previous, interpret=args.interpret
+            )
+        if needs_heads:
             if heads.read_bytes() != head_source:
                 raise RuntimeError("Head report changed during replay")
             result["head_report_hash"] = base.fingerprint(previous)
@@ -315,6 +359,8 @@ def main(argv=None):
             raise RuntimeError("Source or prior report changed during replay")
         base.publish(args.out, dict(result, protocol=signature))
         print("Completed one matched replay. Aggregate report:", args.out)
+        if args.interpret:
+            print("Primary:", result["primary"], result["comparisons"][result["primary"]])
 
 
 if __name__ == "__main__":
