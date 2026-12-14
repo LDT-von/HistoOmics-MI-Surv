@@ -3,7 +3,8 @@ import tempfile
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from scripts.trajectory234 import train, v, torch, np
+import numpy as np
+from scripts.trajectory234 import train, v, torch
 
 
 def test_sparse():
@@ -37,3 +38,21 @@ def test_sparse():
 
 if __name__ == "__main__":
     test_sparse()
+import test_server_pairing as synthetic
+from scripts import trajectory234 as s
+
+one_cpu_thread = synthetic.one_cpu_thread
+cohort_files = synthetic.cohort_files
+
+
+def test_full_trajectory(cohort_files, tmp_path, monkeypatch):
+    manifest, reference, report = cohort_files
+    monkeypatch.setattr(s.m, "ROUND1", tmp_path / "old")
+    previous = {"scores": {"four": {"c": .5, "nll": .9}}}
+    row = s.replay(("blca", 2, manifest, reference, report), tmp_path, torch.device("cpu"), previous)
+    assert list(row["scores"]) == ["four"]
+    assert row["ssl"]["epochs"] == 120
+    assert row["ssl"]["selected_epoch"] in range(20, 121, 20)
+    assert len(list(tmp_path.glob("epoch*.pt"))) == 6
+    assert not list(tmp_path.glob("*single*"))
+    assert row["train"] == 16 and row["val"] == 6

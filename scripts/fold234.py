@@ -1,4 +1,4 @@
-"""Isolated V2 checkpoint replay. Run from archive root with python -m scripts.fold234."""
+"""Four-only training and evaluation on the fixed BLCA validation splits."""
 import argparse
 import json
 import time
@@ -29,42 +29,77 @@ def fit(x, t, e, y, train, test, weights, factor):
     return score, dict(center=center, scale=scale, coef=theta[:-1], bias=theta[-1])
 
 
-def choose(x, t, e, y, size):
-    splits = list(StratifiedKFold(4, shuffle=True, random_state=13).split(x, e))
-    profiles = [(1,) * size]
-    if size == 4:
-        profiles += [(1, 1, 4, 1), (4, 1, 1, 1), (1, 1, 1, 4), (1, 4, 1, 1)]
+EQUAL = (1, 1, 1, 1)
+PROFILES = (EQUAL, (1, 1, 4, 1), (4, 1, 1, 1), (1, 1, 1, 4), (1, 4, 1, 1))
+FACTORS = (1, .5, .25, 4)
+ROUND1 = Path("/data1/HistoOmics-234.CYmG5mUY/results234")
+
+
+def cv_scores(x, t, e, y, profiles=PROFILES, factors=FACTORS):
+    """Fit in the row space of each inner train matrix. Never rotate using holdout rows."""
+    if x.ndim != 2 or x.shape[1] % 4 or len(x) != len(t):
+        raise ValueError("Expected training rows with four CLS blocks")
+    scores = {(w, f): [] for w in profiles for f in factors}
+    for a, b in StratifiedKFold(4, shuffle=True, random_state=13).split(x, e):
+        grams = []
+        for block in np.split(x, 4, axis=1):
+            z = block - block[a].mean(0)
+            gram = z @ z[a].T
+            energy = np.trace(gram[a]) / len(a)
+            if not np.isfinite(energy) or energy <= 1e-12:
+                raise ValueError("Collapsed training block")
+            grams.append(gram / energy)
+        for w in profiles:
+            gram = sum(weight * g for weight, g in zip(w, grams)) / sum(w)
+            values, vectors = np.linalg.eigh(gram[a])
+            keep = values > values[-1] * len(a) * np.finfo(float).eps
+            root = np.sqrt(values[keep])
+            # X_train = U S V.T.  Optimize on U S; X_holdout V = K_holdout U / S.
+            xa = vectors[:, keep] * root
+            xb = (gram[b] @ vectors[:, keep]) / root
+            for f in factors:
+                trace, _ = v.optimize(xa / np.sqrt(f), e[a], y[a])
+                theta = trace[-1][0]
+                z = (xb / np.sqrt(f)) @ theta[:-1] + theta[-1]
+                score, _ = v.metrics(z, t[b], e[b], y[b])
+                scores[w, f].append(score)
     grid = []
-    for weights in profiles:
-        for factor in (1, 4, 16, 64):
-            scores = [fit(x, t, e, y, a, b, weights, factor)[0] for a, b in splits]
-            grid.append(dict(weights=weights, factor=factor,
-                             c=float(np.average([s["c"] for s in scores], weights=[s["pairs"] for s in scores])),
-                             nll=float(np.mean([s["nll"] for s in scores]))))
+    for (weights, factor), rows in scores.items():
+        grid.append(dict(weights=weights, factor=factor,
+                         c=float(np.average([s["c"] for s in rows], weights=[s["pairs"] for s in rows])),
+                         nll=float(np.mean([s["nll"] for s in rows]))))
     return sorted(grid, key=lambda r: (-r["c"], r["nll"]))
 
 
 def evaluate(features, ref, edges, folder, fold, old, verify=True):
-    blocks = v.four_blocks(features.astype(float))
+    x = features.astype(float)
+    t, e = ref["train"]
+    n = len(t)
+    grid = cv_scores(x[:n], t, e, base.discretize_labels(t, edges))
+    best = grid[0]
+    base.publish(folder / "four_cv.json", grid)
     t, e = [np.concatenate(pair) for pair in zip(ref["train"], ref["val"])]
-    y = np.asarray(base.discretize_labels(t, edges))
-    n = len(ref["train"][0])
+    y = base.discretize_labels(t, edges)
     tr, va = np.arange(n), np.arange(n, len(t))
-    scores, delta = {}, {}
-    for name, keys in v.HEADS.items():
-        x = np.hstack([blocks[k] for k in keys])
-        baseline = old["scores"][name] if not verify else fit(x, t, e, y, tr, va, (1,) * len(keys), 1)[0]
-        if any(abs(baseline[k] - old["scores"][name][k]) > 1e-6 for k in ("c", "nll")):
-            raise ValueError((fold, name, baseline, old["scores"][name]))
-        grid = choose(x[:n], t[:n], e[:n], y[:n], len(keys))
-        base.publish(folder / (name + "_cv.json"), grid)
-        best = grid[0]
-        scores[name], params = fit(x, t, e, y, tr, va, best["weights"], best["factor"])
-        np.savez(folder / (name + ".npz"), keys=keys, **params)
-        delta[name] = {k: scores[name][k] - baseline[k] for k in ("c", "nll")}
-        print(fold, name, best, scores[name], flush=True)
-    return dict(scores=scores, baseline=old["scores"], change=delta, gap=.68-scores["four"]["c"],
-                paired={k: scores["four"][k]-scores["single_fusion"][k] for k in ("c", "nll")})
+    baseline = old["scores"]["four"]
+    if verify:
+        check = fit(x, t, e, y, tr, va, EQUAL, 1)[0]
+        if any(abs(check[k] - baseline[k]) > 1e-6 for k in ("c", "nll")):
+            raise ValueError((fold, check, baseline))
+    score, params = fit(x, t, e, y, tr, va, best["weights"], best["factor"])
+    np.savez(folder / "four.npz", keys=v.sr.CLS, **params)
+    result = dict(scores=dict(four=score), selected=best, baseline=dict(four=baseline),
+                  change=dict(four={k: score[k]-baseline[k] for k in ("c", "nll")}),
+                  gap=.68-score["c"])
+    previous = ROUND1 / f"fold{fold}" / "report.json"
+    if previous.is_file():
+        row = json.loads(previous.read_text())
+        if row["fold"] != fold or row["baseline"]["four"] != baseline:
+            raise ValueError("First-round baseline mismatch")
+        prior = row["scores"]["four"]
+        result.update(round1=prior, change_from_round1={k: score[k]-prior[k] for k in ("c", "nll")})
+    print(fold, "four", best, score, flush=True)
+    return result
 
 
 def replay(task, folder, device, old):
@@ -100,7 +135,7 @@ def main(runner=replay, output="results234"):
                    protocol=v.signature(), data_hash=base.fingerprint(report["input_sha256"]))
         old, _ = v.read_fold(v.OUT / f"fold{f}", key)
         rows.append(old)
-        print(f, old["scores"], flush=True)
+        print(f, "V2 four", old["scores"]["four"], flush=True)
     if not args.run:
         return
     device = torch.device("cuda:0")
@@ -123,8 +158,8 @@ def main(runner=replay, output="results234"):
             results.append(result)
             print(json.dumps(result), flush=True)
     macro = {name: {k: float(np.mean([r["scores"][name][k] for r in results]))
-                    for k in ("c", "nll")} for name in v.HEADS}
-    summary = dict(macro=macro, seconds=time.monotonic()-start, folds=results)
+                    for k in ("c", "nll")} for name in ("four",)}
+    summary = dict(macro=macro, gap=.68-macro["four"]["c"], seconds=time.monotonic()-start, folds=results)
     base.publish(root / "summary.json", summary)
     print(json.dumps(summary))
 

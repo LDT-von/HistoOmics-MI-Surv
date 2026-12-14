@@ -2,7 +2,6 @@
 import time
 from unittest.mock import patch
 
-import numpy as np
 import torch
 from scripts import fold234 as m
 
@@ -11,13 +10,11 @@ base = m.base
 
 
 def rank_epoch(x, t, e, y):
-    splits = m.StratifiedKFold(4, shuffle=True, random_state=13).split(x, e)
-    scores = [m.fit(x, t, e, y, a, b, (1, 1, 1, 1), 4)[0] for a, b in splits]
-    return dict(c=float(np.average([s["c"] for s in scores], weights=[s["pairs"] for s in scores])),
-                nll=float(np.mean([s["nll"] for s in scores])))
+    return m.cv_scores(x, t, e, y, profiles=(m.EQUAL,), factors=(1,))[0]
 
 
 def train(primary, alternate, rna, device, folder, limit, fold, target):
+    stability = {}
     epochs = range(20, limit + 1, 20)
 
     class Monitor(v.convergence.Monitor):
@@ -31,6 +28,7 @@ def train(primary, alternate, rna, device, folder, limit, fold, target):
         def update(self, loss, diagnostics):
             row = super().update(loss, diagnostics)
             row["v2_stable"] = row["stable"]
+            stability[len(self.losses)] = row["stable"]
             row["stable"] = False
             return row
 
@@ -43,12 +41,13 @@ def train(primary, alternate, rna, device, folder, limit, fold, target):
         model.load_state_dict(torch.load(folder / f"epoch{epoch}.pt", map_location="cpu", weights_only=True))
         x = v.miib.encode_probe_features(model, primary, rna, dict(patch_chunk_size=base.LENGTH), device)
         score = rank_epoch(x.numpy().astype(float), t, e, y)
-        candidates.append(dict(epoch=epoch, **score))
+        candidates.append(dict(epoch=epoch, stable=stability[epoch], **score))
         v.record(folder, stage="inner_epoch", fold=fold, epoch=epoch, seconds=time.monotonic()-start, **score)
     chosen = min(candidates, key=lambda r: (-r["c"], r["nll"]))["epoch"]
     base.publish(folder / "epochs.json", dict(selected=chosen, candidates=candidates))
     model.load_state_dict(torch.load(folder / f"epoch{chosen}.pt", map_location="cpu", weights_only=True))
-    info.update(selected_epoch=chosen, stop="fixed_budget", selection="train_cv_four")
+    info["final"]["stable"] = stability[limit]
+    info.update(selected_epoch=chosen, selected_stable=stability[chosen], stop="fixed_budget", selection="train_cv_four")
     return model, info
 
 
