@@ -2,7 +2,7 @@
 
 HistoOmics-MI-Surv 对配对的病理全切片（WSI）和 RNA 做 **20 轮 MIIB 自监督预训练**。随后冻结编码器，拼接 Fusion、WSI、RNA 和 Synergy 四个 CLS，用 **15 轮训练线性离散危险率头**。现有实验记录见 [results/](results/)。MIIB 原方法见 [论文](https://arxiv.org/abs/2611.07718) 和 [作者实现](https://github.com/wanglingzaishi/MIIB)。
 
-> **5090 接续实验**　旧十癌队列已完成 100/100 组。下一步见 [NEXT_5090.md](NEXT_5090.md)，在 `explore/regularized-survival-readout` 分支运行 UNI BLCA 真实配对与错配预训练对照。本分支保留原实验和终版结果。
+> **5090 只跑一折**　旧十癌队列已完成 100/100 组。按 [NEXT_5090.md](NEXT_5090.md) 在 `explore/regularized-survival-readout` 分支运行 UNI BLCA fold 0、seed 13，完成这一组配对对照即停。
 
 ## 服务器输入
 
