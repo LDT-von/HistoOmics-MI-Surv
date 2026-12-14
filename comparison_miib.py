@@ -211,7 +211,7 @@ def entropy_gradient(features):
     return (score.to(features) * features).sum(1).mean()
 
 
-def miib_loss(views, settings):
+def miib_loss(views, settings, *, return_terms=False):
     """Full two-view MIIB loss, with the original cosine diversity hinge."""
     left, right = views
     alignment = sum((z * target[2]).sum(1).mean()
@@ -221,7 +221,12 @@ def miib_loss(views, settings):
     synergy_entropy = sum(entropy_gradient(view[3]) for view in views) / 2
     diversity = sum(((view[3] * z).sum(1) - settings['diversity_margin']).relu().mean()
                     for view in views for z in view[:2]) / 2
-    return diversity - alignment - synergy_alignment - settings['entropy_weight'] * (entropy + synergy_entropy)
+    loss = diversity - alignment - synergy_alignment - settings['entropy_weight'] * (entropy + synergy_entropy)
+    if return_terms:
+        return loss, dict(alignment=alignment.detach(), synergy_alignment=synergy_alignment.detach(),
+                          diversity=diversity.detach(), entropy=entropy.detach(),
+                          synergy_entropy=synergy_entropy.detach())
+    return loss
 
 
 def load_patches(bags, indices, chunk_size, device):

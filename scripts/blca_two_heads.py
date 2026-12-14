@@ -19,6 +19,7 @@ from threadpoolctl import threadpool_limits
 
 import comparison_miib as miib
 from scripts import run_5090 as base
+from scripts import blca_convergence as convergence
 from scripts.four_cls_heads import four_blocks, INDEPENDENT_RIDGE
 from scripts.compare_survival_readouts import metrics
 from scripts.paired_c_bootstrap import _fold_delta
@@ -26,8 +27,9 @@ from scripts.region_views import RegionBatch
 import survival_readout as sr
 
 HEADS = {"four": sr.CLS, "single_fusion": ("fusion",)}
-OUT = base.DEFAULT / "MIIB_TWO_HEADS_5090_uni/blca"
+OUT = base.DEFAULT / "MIIB_TWO_HEADS_V2_5090_uni/blca"
 SEED = 13
+GRAD_TOL = 1e-7
 
 
 def record(folder, **row):
@@ -37,76 +39,118 @@ def record(folder, **row):
     print(line, flush=True)
 
 
-def train_encoder(primary, alternate, rna, device, folder, limit=60):
+def ssl_batch(model, primary, alternate, rna, device, ix):
+    cfg = miib.MIIB_SETTINGS
+    path = RegionBatch(*(miib.load_patches(b, ix, base.LENGTH, device) for b in (primary, alternate)))
+    r = rna[ix].to(device)
+    with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
+        views, cls = zip(*(model.ssl_view(path, r, cfg["view_noise"], return_cls=True) for _ in range(2)))
+    obj, terms = miib.miib_loss(views, cfg, return_terms=True)
+    geo = miib.cls_geometry_loss(cls, path, r)
+    if path.calls != 2:
+        raise RuntimeError("Missing SSL view")
+    return obj + geo, dict(miib=obj.detach(), geometry=geo.detach(), **terms)
+
+
+@torch.no_grad()
+def fixed_training_loss(model, primary, alternate, rna, device):
+    """Remeasure the same objective at the end of each epoch with common random numbers.
+
+    Use training batch statistics, but leave the optimizer, BN buffers and
+    subsequent training RNG streams untouched. No validation patients or labels.
+    """
     n = len(primary)
+    order = torch.randperm(n, generator=torch.Generator().manual_seed(3))
+    buffers = [(buf, buf.clone()) for buf in model.buffers()]
+    devices = [device] if device.type == "cuda" else []
+    try:
+        with torch.random.fork_rng(devices=devices):
+            torch.random.default_generator.manual_seed(SEED)
+            if devices:
+                with torch.cuda.device(device):
+                    torch.cuda.manual_seed(SEED)
+            total = 0.0
+            for ix in base.patient_batches(order, 8, 2):
+                loss, _ = ssl_batch(model, primary, alternate, rna, device, ix)
+                total = total + len(ix) * loss.double()
+            value = total.item() / n
+            if not np.isfinite(value):
+                raise FloatingPointError("Nonfinite fixed training loss")
+            return value
+    finally:
+        for current, saved in buffers:
+            current.copy_(saved)
+
+
+def train_encoder(primary, alternate, rna, device, folder, limit=convergence.MAX_EPOCH):
+    n = len(primary)
+    if limit < convergence.MIN_EPOCH or len(alternate) != n or len(rna) != n:
+        raise ValueError("Invalid SSL budget or mismatched views")
+    monitor = convergence.Monitor(primary, rna, base.LENGTH)
     cfg = miib.MIIB_SETTINGS
     torch.manual_seed(SEED)
     generator = torch.Generator().manual_seed(3)
     kwargs = dict(width=primary[0].feature_dim, rna_dim=rna.shape[1], heads=cfg["heads"])
     model = base.FlexibleMIIB(**kwargs).to(device).train()
     opt = torch.optim.AdamW(model.parameters(), lr=cfg["ssl_lr"], weight_decay=cfg["ssl_weight_decay"])
-    best, ema, steps = float("inf"), None, 0
+    steps = 0
     for epoch in range(1, limit + 1):
         start = time.monotonic()
-        total = np.zeros(3)
+        total = {}
         count = 0
         lr = opt.param_groups[0]["lr"]
         for ix in base.patient_batches(torch.randperm(n, generator=generator), 8, 2):
-            path = RegionBatch(*(miib.load_patches(b, ix, base.LENGTH, device) for b in (primary, alternate)))
-            r = rna[ix].to(device)
             opt.zero_grad(set_to_none=True)
-            with torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
-                views, cls = zip(
-                    *(model.ssl_view(path, r, cfg["view_noise"], return_cls=True) for _ in range(2))
-                )
-            obj = miib.miib_loss(views, cfg)
-            geo = miib.cls_geometry_loss(cls, path, r)
-            if path.calls != 2:
-                raise RuntimeError("Missing SSL view")
-            (obj + geo).backward()
+            loss, terms = ssl_batch(model, primary, alternate, rna, device, ix)
+            if not torch.isfinite(loss):
+                raise FloatingPointError("Nonfinite SSL objective")
+            loss.backward()
             grad = torch.nn.utils.clip_grad_norm_(model.parameters(), float("inf"), error_if_nonfinite=True)
             opt.step()
-            total += len(ix) * np.array([obj.item(), geo.item(), grad.item()])
+            for key, term in dict(mean_grad_norm=grad, **terms).items():
+                total[key] = total.get(key, 0.0) + len(ix) * term.double()
             count += len(ix)
             steps += 1
-        if count != n or total[2] <= 0 or not np.isfinite(total).all():
+        means = {k: v.item() / n for k, v in total.items()}
+        if count != n or means["mean_grad_norm"] <= 0 or not np.isfinite(list(means.values())).all():
             raise RuntimeError("Invalid SSL epoch")
-        obj, geo, grad = total / n
-        loss = obj + geo
-        ema = loss if ema is None else 0.7 * ema + 0.3 * loss
+        loss = means["miib"] + means["geometry"]
+        fixed = fixed_training_loss(model, primary, alternate, rna, device)
+        check = monitor.update(fixed, monitor.representations(model, device))
         state = dict(model_kwargs=kwargs, model_state=model.state_dict(), epoch=epoch)
-        if ema < best - 1e-3:
-            best, best_epoch = ema, epoch
+        if monitor.best_epoch == epoch:
             torch.save(state, folder / "encoder_best.pt")
-        stale = epoch - best_epoch
         record(
             folder,
             stage="ssl",
             epoch=epoch,
             steps=steps,
             lr=lr,
-            miib=obj,
-            geometry=geo,
             loss=loss,
-            ema=ema,
-            mean_grad_norm=grad,
-            best_epoch=best_epoch,
+            fixed_train_loss=fixed,
+            **means,
+            **check,
             seconds=time.monotonic() - start,
         )
-        if stale in (4, 8):
+        if check["stale"] in (4, 8) or epoch in (60, 75, 90):
             opt.param_groups[0]["lr"] = max(1e-6, lr / 2)
-        if epoch >= 20 and stale >= 12:
+        if check["stable"]:
             break
     torch.save(state, folder / "encoder_last.pt")
-    model.load_state_dict(
-        torch.load(folder / "encoder_best.pt", map_location="cpu", weights_only=True)["model_state"]
-    )
+    # Only the end of the monitored window has passed the stability checks.
+    selected = epoch if check["stable"] else monitor.best_epoch
+    if selected != epoch:
+        model.load_state_dict(
+            torch.load(folder / "encoder_best.pt", map_location="cpu", weights_only=True)["model_state"]
+        )
     return model.eval().requires_grad_(False), dict(
         epochs=epoch,
         steps=steps,
-        best_epoch=best_epoch,
-        best_ema=best,
-        stop="plateau" if epoch >= 20 and stale >= 12 else "limit",
+        best_epoch=monitor.best_epoch,
+        best_ema=monitor.best,
+        selected_epoch=selected,
+        stop="stable" if check["stable"] else "max_epochs",
+        final=check,
     )
 
 
@@ -128,6 +172,8 @@ def optimize(x, event, labels):
 
     def save(flat):
         value, g = objective(flat)
+        if not np.isfinite(value) or not np.isfinite(g).all() or not np.isfinite(flat).all():
+            raise RuntimeError("Nonfinite readout iterate")
         trace.append((flat.copy().reshape(-1, 4), float(value), float(np.abs(g).max())))
 
     save(init.ravel())
@@ -137,14 +183,21 @@ def optimize(x, event, labels):
         jac=True,
         method="L-BFGS-B",
         callback=save,
-        options=dict(maxiter=300, gtol=1e-7, ftol=1e-14),
+        options=dict(maxiter=300, gtol=GRAD_TOL, ftol=1e-15),
     )
     if (
-        not np.isfinite(result.fun)
+        not result.success
+        or result.nit != len(trace) - 1
+        or not np.isfinite(result.fun)
         or not np.isfinite(result.jac).all()
+        or np.max(np.abs(result.jac)) > GRAD_TOL
+        or trace[-1][2] > GRAD_TOL
+        or trace[-1][1] > min(t[1] for t in trace) + 1e-12
         or not np.array_equal(trace[-1][0].ravel(), result.x)
     ):
-        raise RuntimeError("Invalid optimizer result")
+        raise RuntimeError(
+            f"Readout failed: {result.message}, steps={len(trace) - 1}, grad_inf={trace[-1][2]:.6g}"
+        )
     return trace, str(result.message)
 
 
@@ -157,17 +210,20 @@ def compare(features, ref, edges, folder, fold):
         start = time.monotonic()
         center = np.concatenate([blocks[k][:n].mean(0) for k in keys])
         centered = np.hstack([blocks[k] for k in keys]) - center
-        # Fixed scale per block, even when the other three blocks are absent.
-        scale = np.repeat(
-            [
-                np.sqrt(0.25 / max(np.square(part[:n]).sum() / n, 1e-12))
-                for part in np.split(centered, len(keys), axis=1)
-            ],
-            blocks["fusion"].shape[1],
-        )
+        # Equal total training energy for both designs. Duplicating Fusion
+        # four times must not buy a fourfold reduction in effective ridge.
+        energies = np.array([np.square(part[:n]).sum() / n for part in np.split(centered, len(keys), axis=1)])
+        if not np.isfinite(energies).all() or (energies <= 1e-12).any():
+            raise RuntimeError(f"Invalid or collapsed training block in {name}")
+        scale = np.repeat(1 / np.sqrt(len(keys) * energies), blocks["fusion"].shape[1])
         design = centered * scale
-        trace, reason = optimize(design[:n], ref["train"][1], labels["train"])
-        best = min(range(len(trace)), key=lambda i: trace[i][1])
+        try:
+            trace, reason = optimize(design[:n], ref["train"][1], labels["train"])
+        except RuntimeError as error:
+            record(folder, stage=name, failed=True, reason=str(error))
+            raise
+        # Use the checked terminal iterate, including when the objective ties.
+        best = len(trace) - 1
         for step, (theta, loss, grad) in enumerate(trace):
             logits = design @ theta[:-1] + theta[-1]
             tr, _ = metrics(logits[:n], *ref["train"], labels["train"])
@@ -192,7 +248,9 @@ def compare(features, ref, edges, folder, fold):
             steps=len(trace) - 1,
             best_step=best,
             grad_inf=trace[best][2],
-            converged=trace[best][2] <= 1e-7,
+            converged=trace[best][2] <= GRAD_TOL,
+            train_mean_squared_norm=float(np.square(design[:n]).sum() / n),
+            ridge=INDEPENDENT_RIDGE,
             stop=reason,
             seconds=time.monotonic() - start,
         )
@@ -210,7 +268,7 @@ def compare(features, ref, edges, folder, fold):
     return dict(scores=scores, heads=details, four_minus_single=delta)
 
 
-def run_fold(manifest, reference, report, fold, device, folder, limit=60):
+def run_fold(manifest, reference, report, fold, device, folder, limit=convergence.MAX_EPOCH):
     start = time.monotonic()
     h = base.identity(manifest, reference, report)
     cohort = base.load_stream_manifest(manifest, "single_view", include_test=False)
@@ -242,7 +300,12 @@ def run_fold(manifest, reference, report, fold, device, folder, limit=60):
         x = miib.encode_probe_features(
             model, first_bags, rna, dict(patch_chunk_size=base.LENGTH), device
         ).numpy()
-        if x.shape != (len(sources), 4 * model.width) or miib.PROBE_FEATURES[0] != "fusion_cls":
+        if x.shape != (len(sources), 4 * model.width) or miib.PROBE_FEATURES != (
+            "fusion_cls",
+            "wsi_cls",
+            "rna_cls",
+            "synergy_cls",
+        ):
             raise RuntimeError("Unexpected CLS layout")
         values = compare(x, ref, edges, folder, fold)
         for src in sources:
@@ -260,9 +323,46 @@ def run_fold(manifest, reference, report, fold, device, folder, limit=60):
         base.close(cohort)
 
 
+def check_row(row):
+    if set(row["heads"]) != set(HEADS) or set(row["scores"]) != set(HEADS):
+        raise ValueError("Expected exactly two readouts")
+    for name, keys in HEADS.items():
+        head = row["heads"][name]
+        score = row["scores"][name]
+        if (
+            not head["converged"]
+            or not 0 <= head["grad_inf"] <= GRAD_TOL
+            or tuple(head["inputs"]) != keys
+            or not np.isclose(head["train_mean_squared_norm"], 1.0)
+            or head["ridge"] != INDEPENDENT_RIDGE
+            or not 0 <= score["c"] <= 1
+            or not 0 <= score["nll"] < float("inf")
+        ):
+            raise ValueError(f"Invalid or unconverged readout: {name}")
+    for metric in ("c", "nll"):
+        if not np.isclose(
+            row["scores"]["four"][metric] - row["scores"]["single_fusion"][metric],
+            row["four_minus_single"][metric],
+            rtol=0,
+            atol=1e-12,
+        ):
+            raise ValueError("Inconsistent paired difference")
+    ssl = row["ssl"]
+    if (
+        ssl["stop"] not in ("stable", "max_epochs")
+        or (ssl["stop"] == "stable") != ssl["final"]["stable"]
+        or not convergence.MIN_EPOCH <= ssl["best_epoch"] <= ssl["epochs"] <= convergence.MAX_EPOCH
+        or ssl["selected_epoch"] != (ssl["epochs"] if ssl["final"]["stable"] else ssl["best_epoch"])
+    ):
+        raise ValueError("Invalid SSL checkpoint selection")
+
+
 def summarize(rows, draws):
     if [r["fold"] for r in rows] != list(range(5)) or np.shape(draws) != (5, 2000):
         raise ValueError("Expected five complete folds")
+    for row in rows:
+        check_row(row)
+    limited = [r["fold"] for r in rows if r["ssl"]["stop"] == "max_epochs"]
 
     def stats(values):
         return dict(mean=float(np.mean(values)), sd=float(np.std(values, ddof=1)))
@@ -270,6 +370,7 @@ def summarize(rows, draws):
     samples = np.mean(draws, axis=0)
     valid = samples[np.isfinite(samples)]
     return dict(
+        status="descriptive_only" if limited else "all_stable",
         folds=rows,
         scores={
             name: {k: stats([r["scores"][name][k] for r in rows]) for k in ("c", "nll")} for name in HEADS
@@ -277,8 +378,7 @@ def summarize(rows, draws):
         four_minus_single={k: stats([r["four_minus_single"][k] for r in rows]) for k in ("c", "nll")},
         conditional_delta_c_95=np.quantile(valid, [0.025, 0.975]).tolist() if len(valid) else None,
         valid_repeats=int(len(valid)),
-        ssl_limit=[r["fold"] for r in rows if r["ssl"]["stop"] == "limit"],
-        heads_above_tolerance=[[r["fold"], k] for r in rows for k in HEADS if not r["heads"][k]["converged"]],
+        ssl_limit=limited,
     )
 
 
@@ -290,10 +390,45 @@ def signature():
             base.digest(Path(sr.__file__)),
             *[
                 base.digest(Path(__file__).with_name(f))
-                for f in ("four_cls_heads.py", "paired_c_bootstrap.py")
+                for f in (
+                    "four_cls_heads.py",
+                    "paired_c_bootstrap.py",
+                    "blca_convergence.py",
+                    "replay_survival_queue.py",
+                )
             ],
         ]
+        + [base.digest(Path(__file__).resolve().parents[1] / "comparison_fold0.py")]
     )
+
+
+ARTIFACTS = {
+    "delta.npy",
+    "history.jsonl",
+    "encoder_best.pt",
+    "encoder_last.pt",
+    "rna_scaler.pt",
+    *(f"{name}_{tag}.npz" for name in HEADS for tag in ("best", "last")),
+}
+
+
+def read_fold(dest, key):
+    report = dest / "report.json"
+    checksum = dest / "report.sha256"
+    if not checksum.is_file() or not report.is_file() or checksum.read_text().strip() != base.digest(report):
+        raise ValueError(f"Missing or damaged report in {dest}")
+    row = json.loads(report.read_text())
+    if (
+        any(row[k] != v for k, v in key.items())
+        or set(row["files"]) != ARTIFACTS
+        or any(not (dest / k).is_file() or base.digest(dest / k) != v for k, v in row["files"].items())
+    ):
+        raise ValueError(f"Incompatible or damaged result in {dest}")
+    check_row(row)
+    draws = np.load(dest / "delta.npy", allow_pickle=False)
+    if draws.shape != (2000,) or np.isinf(draws).any() or not np.isfinite(draws).any():
+        raise ValueError("Invalid resampling data")
+    return row, draws
 
 
 def queue(tasks, root, device):
@@ -310,27 +445,40 @@ def queue(tasks, root, device):
             protocol=sig,
             data_hash=base.fingerprint(report["input_sha256"]),
         )
+        if not dest.exists() and (root / "summary.json").exists():
+            raise ValueError("A completed summary has a missing fold")
+        if not dest.exists() and device is None:
+            continue
         if not dest.exists():
             folder = Path(tempfile.mkdtemp(prefix=f".fold{fold}-", dir=root))
             print("Training", fold, folder, flush=True)
-            result = run_fold(manifest, ref, report, fold, device, folder)
+            try:
+                result = run_fold(manifest, ref, report, fold, device, folder)
+                check_row(result)
+            except Exception as exc:
+                base.publish(folder / "failure.json", dict(**key, error=type(exc).__name__, reason=str(exc)))
+                raise
             if signature() != sig:
                 raise RuntimeError("Source changed during training")
-            files = {p.name: base.digest(p) for p in folder.iterdir()}
+            files = {k: base.digest(folder / k) for k in sorted(ARTIFACTS)}
             base.publish(folder / "report.json", dict(**key, **result, files=files))
+            (folder / "report.sha256").write_text(
+                base.digest(folder / "report.json") + "\n", encoding="ascii"
+            )
             folder.rename(dest)
-        row = json.loads((dest / "report.json").read_text())
-        if (
-            any(row[k] != v for k, v in key.items())
-            or set(row["scores"]) != set(HEADS)
-            or any(base.digest(dest / k) != v for k, v in row["files"].items())
-        ):
-            raise ValueError("Incompatible or damaged result, use a fresh --out")
+        row, samples = read_fold(dest, key)
         rows.append(row)
-        draws.append(np.load(dest / "delta.npy", allow_pickle=False))
+        draws.append(samples)
         print(fold, row["scores"], flush=True)
+    if device is None and len(rows) < 5:
+        return
     summary = summarize(rows, draws)
-    base.publish(root / "summary.json", summary)
+    path = root / "summary.json"
+    if path.exists():
+        if json.loads(path.read_text()) != summary:
+            raise ValueError("Stored summary does not match verified folds")
+    elif device is not None:
+        base.publish(path, summary)
     print(json.dumps({k: v for k, v in summary.items() if k != "folds"}, indent=2))
 
 
@@ -349,6 +497,7 @@ def main():
         raise ValueError("Expected UNI BLCA folds 0..4")
     print("Verified five input pairs. Seed 13, matched SSL, four vs single_fusion.", flush=True)
     if not args.run:
+        queue(tasks, args.out, None)
         return
     import fcntl
 
