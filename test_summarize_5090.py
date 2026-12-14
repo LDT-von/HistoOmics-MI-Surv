@@ -131,7 +131,10 @@ def test_single_cli_prints_only_aggregate_differences_without_writing(tmp_path):
     path.write_text(json.dumps(row), encoding="utf-8")
     before = path.read_bytes()
     script = Path(__file__).parent / "scripts" / "summarize_5090.py"
-    text = subprocess.check_output([sys.executable, "-B", str(script), "--report", str(path)], text=True)
+    text = subprocess.check_output(
+        [sys.executable, "-I", "-S", "-B", "-", "--report", str(path)],
+        input=script.read_text(encoding="utf-8"), cwd=tmp_path, text=True,
+    )
     assert list(tmp_path.iterdir()) == [path] and before == path.read_bytes()
     out = json.loads(text)
     assert "macro" not in out and "first_bag" not in out and "other" not in out["scores"]
