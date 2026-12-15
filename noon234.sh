@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
+case "$*" in
+    "") study=noon234 ;;
+    --rotate) study=rotate234 ;;
+    *) echo "Use no argument or --rotate" >&2; exit 2 ;;
+esac
 exec 9>>/data1/decur_runs/.blca234.lock
 flock -n 9 || { echo "BLCA 234 already running" >&2; exit 1; }
-[[ ! -e noon234 && ! -e gpu234.csv ]] || { echo "Use a fresh archive" >&2; exit 1; }
+[[ ! -e noon234 && ! -e rotate234 && ! -e gpu234.csv && ! -e "$study.log" ]] || { echo "Use a fresh archive" >&2; exit 1; }
 export NOON_BASE_DIR="${NOON_BASE_DIR:-/data1/HistoOmics-offdiag234.3LUIVM1X/offdiag234}"
 export PYTHONUNBUFFERED=1
 PY=/data1/venv_cu128/bin/python
 
 # One foreground supervisor owns the lock and propagates child errors and interrupts.
-exec "$PY" -B -u - <<'PYTHON'
+exec "$PY" -B -u - "$study" <<'PYTHON'
 import csv
 import datetime as dt
 import math
@@ -24,7 +29,8 @@ import traceback
 
 deadline = dt.datetime.fromisoformat("2026-12-15T11:45:00+08:00").timestamp()
 report_end = deadline + 15 * 60
-log = open("noon234.log", "ab", buffering=0)
+study = sys.argv[1]
+log = open(study+".log", "xb", buffering=0)
 reason = 0
 
 
@@ -143,9 +149,9 @@ def main():
     for path in files:
         if not path.is_absolute() or not path.is_file() or not path.stat().st_size or not os.access(path, os.R_OK):
             raise RuntimeError(f"Invalid r100 input: {path}")
-    cmd = ["-u", "-m", "scripts.noon234"]
+    cmd = ["-u", "-m", "scripts."+study]
     return (stage("preflight", cmd, deadline) or stage("run", cmd + ["--run"], deadline)
-            or stage("report", ["-m", "scripts.noon234_report"], report_end))
+            or stage("report", ["-m", "scripts.noon234_report", study], report_end))
 
 
 try:
