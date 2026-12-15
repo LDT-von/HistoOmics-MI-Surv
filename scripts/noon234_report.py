@@ -1,6 +1,7 @@
 """Read only aggregate telemetry and completed reports. No patient records."""
 import csv
 import json
+import sys
 from pathlib import Path
 from statistics import mean, median
 
@@ -49,6 +50,11 @@ def summarize(root, samples):
             update_gpu=utilization(samples,update), monitoring_and_save_gpu=utilization(samples,monitoring),
             baseline=row["references"]["r100"], scores=row["scores"]["four"],
             change=row["changes"]["r100"], ci=row["paired_vs_r100_ci95"], gap=row["gap"]))
+        if "coverage" in row["ssl"]:
+            reports[-1]["coverage"] = row["ssl"]["coverage"]
+        if "fixed16" in row["references"]:
+            reports[-1]["fixed16"] = dict(baseline=row["references"]["fixed16"],
+                change=row["changes"]["fixed16"], ci=row["paired_vs_fixed16_ci95"])
     macro = {metric: mean(row["scores"][metric] for row in reports) for metric in ("c","nll")}
     if any(abs(macro[k]-summary["macro"]["four"][k]) > 1e-10 for k in macro):
         raise ValueError("Macro mismatch")
@@ -58,7 +64,9 @@ def summarize(root, samples):
 
 
 if __name__ == "__main__":
-    root = Path("noon234")
+    if sys.argv[1:] not in ([], ["noon234"], ["rotate234"]):
+        raise ValueError("Unknown experiment")
+    root = Path(sys.argv[1] if len(sys.argv) > 1 else "noon234")
     with Path("gpu234.csv").open(newline="") as handle:
         result = summarize(root, list(csv.DictReader(handle)))
     text = json.dumps(result, allow_nan=False, indent=2)

@@ -215,7 +215,7 @@ def benchmark(cache, kwargs, primary, alternate, rna, device):
     return results
 
 
-def train(primary, alternate, rna, device, folder, limit=LIMIT):
+def train(primary, alternate, rna, device, folder, limit=LIMIT, *, rotation=None):
     if limit < v.convergence.MIN_EPOCH or limit > LIMIT:
         raise ValueError("Invalid epoch budget")
     n = len(primary)
@@ -223,6 +223,8 @@ def train(primary, alternate, rna, device, folder, limit=LIMIT):
     kwargs = dict(width=primary[0].feature_dim, rna_dim=rna.shape[1], heads=cfg["heads"])
     with phase(folder, "stage_training_inputs", device):
         cache = Resident(primary, alternate, rna, device)
+        if rotation is not None:
+            rotation.prepare(cache, primary, alternate)
         monitor = v.convergence.Monitor(primary, rna, m.base.LENGTH)
         # Reuse the resident bags for the exact fixed monitor subset.
         watch = np.linspace(0, n-1, min(16, n), dtype=int)
@@ -239,6 +241,8 @@ def train(primary, alternate, rna, device, folder, limit=LIMIT):
     generator = torch.Generator().manual_seed(3)
     steps = 0
     for epoch in range(1, limit+1):
+        if rotation is not None:
+            cache.bags[1] = rotation.views(epoch)
         sync(device)
         started = time.time()
         start = time.monotonic()
@@ -256,6 +260,8 @@ def train(primary, alternate, rna, device, folder, limit=LIMIT):
         sync(device)
         updated = time.time()
         train_seconds = time.monotonic()-start
+        if rotation is not None:
+            cache.bags[1] = rotation.views(1)  # fixed loss always uses the original two views
         fixed = cache.fixed(model)
         with patch.object(v.miib, "encode_probe_features", fast_encode):
             check = monitor.update(fixed, monitor.representations(model, device))
@@ -281,6 +287,8 @@ def train(primary, alternate, rna, device, folder, limit=LIMIT):
     info = dict(epochs=epoch, steps=steps, selected_epoch=selected, best_epoch=monitor.best_epoch,
                 best_ema=monitor.best, batch=BATCH, cache_mib=cache.cache_mib, peak_allocated_mib=peak(device),
                 stop="stable" if check["stable"] else "max_epochs", final=check)
+    if rotation is not None:
+        info["coverage"] = rotation.coverage(selected)
     return model.eval().requires_grad_(False), info
 
 
@@ -299,7 +307,7 @@ def reference(fold):
     return row, head, checkpoint
 
 
-def replay(task, folder, device, old):
+def replay(task, folder, device, old, *, rotation=None):
     _, fold, manifest, ref, report = task
     prior, previous_head, checkpoint = reference(fold)
     if old["scores"]["four"] != prior["references"]["v2"]:
@@ -316,7 +324,7 @@ def replay(task, folder, device, old):
             print(json.dumps(dict(phase="input_and_checks", start=entered, end=time.time(),
                                   seconds=time.monotonic()-loading)), file=f)
         with phase(folder, "ssl_total", device):
-            return train(primary, alternate, rna, device, folder, limit)
+            return train(primary, alternate, rna, device, folder, limit, rotation=rotation)
 
     def capture(model, bags, rna, settings, device):
         if (len(bags) != n+report["validation_patients"] or heldout or model.training
@@ -351,9 +359,15 @@ def replay(task, folder, device, old):
                 raise ValueError("Inconsistent paired change")
             np.save(folder / "paired_delta.npy", draws, allow_pickle=False)
             refs = dict(**prior["references"], r100=base)
+            extra = {}
+            if rotation is not None and rotation.fixed is not None:
+                control, ci = rotation.compare_fixed(heldout, canonical, device, t, e, labels, score, risk, fold)
+                refs["fixed16"] = control
+                extra["paired_vs_fixed16_ci95"] = ci
             changes = {name: {k: score[k]-b[k] for k in ("c","nll")} for name,b in refs.items()}
         return dict(selected=best, scores=dict(four=score), gap=.68-score["c"], offdiag_weight=o.WEIGHT,
-                    references=refs, changes=changes, paired_vs_r100_ci95=np.nanquantile(draws,[.025,.975]).tolist())
+                    references=refs, changes=changes, paired_vs_r100_ci95=np.nanquantile(draws,[.025,.975]).tolist(),
+                    **extra)
 
     with patch.object(v, "train_encoder", run), patch.object(v, "compare", compare), \
             patch.object(v.miib, "encode_probe_features", capture):
