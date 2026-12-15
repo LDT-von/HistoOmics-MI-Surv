@@ -1,0 +1,303 @@
+{
+  "folds": [
+    {
+      "fold": 2,
+      "epochs": 100,
+      "steps": 1900,
+      "seconds": 305.6759675409994,
+      "batch": 16,
+      "cache_mib": 4750.118347167969,
+      "peak_allocated_mib": 5970.03955078125,
+      "median_epoch_s": 1.8019278720021248,
+      "training_s": 91.76136923005106,
+      "monitoring_s": 33.12938556395238,
+      "checkpoint_and_log_s": 40.99111203115899,
+      "train_patients_per_s": 331.2940974516786,
+      "phases_s": {
+        "input_and_checks": 103.64833755296422,
+        "stage_training_inputs": 22.745855389977805,
+        "benchmark": 8.608203281997703,
+        "ssl_total": 198.00496700796066,
+        "canonical_four": 1.53203757799929,
+        "cv_and_fit": 1.5345400320366025,
+        "reference_and_bootstrap": 0.9395128830219619
+      },
+      "update_gpu": {
+        "samples": 95,
+        "gpu_pct": {
+          "mean": 37.63,
+          "peak": 43.0,
+          "valid": 95
+        },
+        "memory_mib": {
+          "mean": 7036.92,
+          "peak": 7037.0,
+          "valid": 95
+        },
+        "power_w": {
+          "mean": 209.98,
+          "peak": 262.65,
+          "valid": 95
+        }
+      },
+      "monitoring_and_save_gpu": {
+        "samples": 71,
+        "gpu_pct": {
+          "mean": 20.38,
+          "peak": 45.0,
+          "valid": 71
+        },
+        "memory_mib": {
+          "mean": 7037.0,
+          "peak": 7037.0,
+          "valid": 71
+        },
+        "power_w": {
+          "mean": 230.66,
+          "peak": 262.71,
+          "valid": 71
+        }
+      },
+      "baseline": {
+        "c": 0.6317053642914331,
+        "nll": 0.8529342608306524,
+        "pairs": 1249,
+        "risk_sd": 0.284405296528907
+      },
+      "scores": {
+        "c": 0.6172938350680545,
+        "nll": 0.8560815570736497,
+        "pairs": 1249,
+        "risk_sd": 0.3440155653724647
+      },
+      "change": {
+        "c": -0.014411529223378627,
+        "nll": 0.003147296242997366
+      },
+      "ci": [
+        -0.07018222101645867,
+        0.04222479430295018
+      ],
+      "gap": 0.06270616493194558,
+      "coverage": {
+        "training_patients": 304,
+        "rotating_patients": 303,
+        "available_rows": 5822204,
+        "fixed_rows": 155392,
+        "selected_rows": 1210112,
+        "selected_epoch": 100,
+        "extra_rows": 1054720
+      }
+    },
+    {
+      "fold": 3,
+      "epochs": 95,
+      "steps": 1805,
+      "seconds": 294.67246619501384,
+      "batch": 16,
+      "cache_mib": 4789.118347167969,
+      "peak_allocated_mib": 6011.41455078125,
+      "median_epoch_s": 1.8491357269813307,
+      "training_s": 96.26123465056298,
+      "monitoring_s": 32.21896585810464,
+      "checkpoint_and_log_s": 35.866416802979074,
+      "train_patients_per_s": 300.0169289832716,
+      "phases_s": {
+        "input_and_checks": 103.2178053779644,
+        "stage_training_inputs": 22.273418513999786,
+        "ssl_total": 187.35220709396526,
+        "canonical_four": 1.5842074159882031,
+        "cv_and_fit": 1.5543369899969548,
+        "reference_and_bootstrap": 0.9512795759947039
+      },
+      "update_gpu": {
+        "samples": 95,
+        "gpu_pct": {
+          "mean": 35.67,
+          "peak": 40.0,
+          "valid": 95
+        },
+        "memory_mib": {
+          "mean": 7141.0,
+          "peak": 7141.0,
+          "valid": 95
+        },
+        "power_w": {
+          "mean": 202.77,
+          "peak": 249.89,
+          "valid": 95
+        }
+      },
+      "monitoring_and_save_gpu": {
+        "samples": 69,
+        "gpu_pct": {
+          "mean": 27.29,
+          "peak": 43.0,
+          "valid": 69
+        },
+        "memory_mib": {
+          "mean": 7141.0,
+          "peak": 7141.0,
+          "valid": 69
+        },
+        "power_w": {
+          "mean": 230.56,
+          "peak": 252.31,
+          "valid": 69
+        }
+      },
+      "baseline": {
+        "c": 0.6710382513661202,
+        "nll": 0.7067922974863127,
+        "pairs": 915,
+        "risk_sd": 0.4897065854372096
+      },
+      "scores": {
+        "c": 0.6601092896174864,
+        "nll": 0.7230104567037954,
+        "pairs": 915,
+        "risk_sd": 0.4852154044907355
+      },
+      "change": {
+        "c": -0.010928961748633781,
+        "nll": 0.01621815921748271
+      },
+      "ci": [
+        -0.06535550205894164,
+        0.044447983014861976
+      ],
+      "gap": 0.019890710382513666,
+      "coverage": {
+        "training_patients": 304,
+        "rotating_patients": 303,
+        "available_rows": 5854805,
+        "fixed_rows": 155392,
+        "selected_rows": 1220096,
+        "selected_epoch": 95,
+        "extra_rows": 1064704
+      }
+    },
+    {
+      "fold": 4,
+      "epochs": 100,
+      "steps": 1900,
+      "seconds": 304.3126627589809,
+      "batch": 16,
+      "cache_mib": 4776.118347167969,
+      "peak_allocated_mib": 5999.35205078125,
+      "median_epoch_s": 1.8512318609573413,
+      "training_s": 99.8316570186289,
+      "monitoring_s": 33.9593142484664,
+      "checkpoint_and_log_s": 40.93493873887928,
+      "train_patients_per_s": 304.5126256326414,
+      "phases_s": {
+        "input_and_checks": 103.04006092995405,
+        "stage_training_inputs": 21.850424760952592,
+        "ssl_total": 197.29461160104256,
+        "canonical_four": 1.527958211954683,
+        "cv_and_fit": 1.5248163480428047,
+        "reference_and_bootstrap": 0.9133449519868009
+      },
+      "update_gpu": {
+        "samples": 97,
+        "gpu_pct": {
+          "mean": 36.58,
+          "peak": 40.0,
+          "valid": 97
+        },
+        "memory_mib": {
+          "mean": 7141.0,
+          "peak": 7141.0,
+          "valid": 97
+        },
+        "power_w": {
+          "mean": 200.16,
+          "peak": 251.44,
+          "valid": 97
+        }
+      },
+      "monitoring_and_save_gpu": {
+        "samples": 78,
+        "gpu_pct": {
+          "mean": 23.88,
+          "peak": 43.0,
+          "valid": 78
+        },
+        "memory_mib": {
+          "mean": 7141.0,
+          "peak": 7141.0,
+          "valid": 78
+        },
+        "power_w": {
+          "mean": 230.76,
+          "peak": 252.17,
+          "valid": 78
+        }
+      },
+      "baseline": {
+        "c": 0.6663701067615658,
+        "nll": 0.7960274332458195,
+        "pairs": 1124,
+        "risk_sd": 0.3749717274866213
+      },
+      "scores": {
+        "c": 0.6912811387900356,
+        "nll": 0.7848186928386663,
+        "pairs": 1124,
+        "risk_sd": 0.3725446019588228
+      },
+      "change": {
+        "c": 0.02491103202846978,
+        "nll": -0.01120874040715314
+      },
+      "ci": [
+        -0.03442482841315557,
+        0.08465318985498979
+      ],
+      "gap": -0.01128113879003556,
+      "coverage": {
+        "training_patients": 304,
+        "rotating_patients": 303,
+        "available_rows": 5977362,
+        "fixed_rows": 155392,
+        "selected_rows": 1216768,
+        "selected_epoch": 100,
+        "extra_rows": 1061376
+      }
+    }
+  ],
+  "macro": {
+    "c": 0.6562280878251922,
+    "nll": 0.7879702355387038
+  },
+  "seconds": 909.8089833699632,
+  "benchmark": {
+    "original8": {
+      "seconds": 2.1084986419882625,
+      "patients": 304,
+      "steps": 38,
+      "patients_per_second": 144.1784186843656
+    },
+    "cached8": {
+      "seconds": 1.7315205840277486,
+      "patients": 304,
+      "steps": 38,
+      "patients_per_second": 175.5682276053891
+    },
+    "cached16": {
+      "seconds": 0.9010136859724298,
+      "patients": 304,
+      "steps": 19,
+      "patients_per_second": 337.39776069206357
+    }
+  },
+  "speed_ratio_vs_original8": {
+    "original8": 1.0,
+    "cached8": 1.218,
+    "cached16": 2.34
+  },
+  "macro_change": {
+    "c": -0.00014315298118087552,
+    "nll": 0.002718905017775645
+  }
+}
