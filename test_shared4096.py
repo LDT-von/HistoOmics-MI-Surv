@@ -26,6 +26,21 @@ class Source:
         pass
 
 
+def test_tail_batches():
+    for count in (303, 304, 305):
+        sizes = s.batch_sizes(count)
+        assert sizes == (16,)*18 + (count - 288,)
+        for _ in range(3):
+            order = torch.randperm(count)
+            assert torch.equal(torch.cat(order.split(sizes)).sort().values, torch.arange(count))
+        device = torch.device("cpu")
+        cache = s.SharedTraining([Source(8) for _ in range(count)], torch.randn(count, 23), device)
+        assert tuple(map(len, cache.fixed_order)) == sizes
+        model, opt = s.initialize(dict(width=16, rna_dim=23, heads=8), device)
+        terms = s.n.update(model, opt, s.partial(cache.batch, epoch=1), cache.fixed_order[-1])
+        assert terms["mean_grad_norm"] > 0 and cache.draws == sizes[-1]
+
+
 def test_sampling():
     src = Source(16937)
     ids = s.indices(src.n_patches, 7, 1)
@@ -95,11 +110,12 @@ def test_training_and_readout(tmp_path):
 
 def test_fivefold_preflight(tmp_path):
     rows = []
+    splits = [0]*77 + [1]*75 + [2]*76 + [3]*76 + [4]*76
     for fold in range(5):
         path = tmp_path/f"fold{fold}"
         path.mkdir()
-        patients = [(f"TCGA-AA-{i:04d}", "val" if i//4 == fold else "train", i+1, i%2)
-                    for i in range(20)]
+        patients = [(f"TCGA-AA-{i:04d}", "val" if splits[i] == fold else "train", i+1, i%2)
+                    for i in range(len(splits))]
         names = ["patient_id", "split", "time", "event"]
         for filename in ("manifest.csv", "survival_reference.csv"):
             with (path/filename).open("w", newline="") as f:
@@ -111,7 +127,8 @@ def test_fivefold_preflight(tmp_path):
         report = dict(fold=f"blca_fold{fold}", pathology_features="uni", pathology_width=1024,
                       endpoint="DSS", rna_scaling="clamp", results=dict(four={}), ssl=dict(epochs=20),
                       probe_epochs=15, initialization_seed=3, patch_budget=4096, schedule_seed=3,
-                      patient_batch_size=8, train_patients=16, validation_patients=4, validation_events=2,
+                      patient_batch_size=8, train_patients=len(t), validation_patients=splits.count(fold),
+                      validation_events=sum(i%2 for i in range(380) if splits[i]==fold),
                       bin_edges=[None, *edges[1:-1], None],
                       input_sha256={f: s.base.digest(path/(f+".csv")) for f in ("manifest", "survival_reference")})
         (path/"report.json").write_text(json.dumps(report))
@@ -135,6 +152,7 @@ if __name__ == "__main__":
     torch.set_num_threads(1)
     torch.manual_seed(13)
     assert ".pyz" in s.__file__
+    test_tail_batches()
     test_sampling()
     test_pair_and_gradient()
     with tempfile.TemporaryDirectory() as td:

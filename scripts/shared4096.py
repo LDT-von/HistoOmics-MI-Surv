@@ -25,7 +25,7 @@ NAME = "BLCA_5Fold_Shared4096_B16_E100"
 ROOT = base.DEFAULT / NAME
 GIB = 1024**3
 CONFIG = dict(name=NAME, seed=SEED, order_seed=3, folds=list(range(5)), endpoint="DSS",
-              cancer="BLCA", encoder="uni", patches=PATCHES, batch=BATCH, group=GROUP,
+              cancer="BLCA", encoder="uni", patches=PATCHES, batch=BATCH, group=GROUP, tail_policy="last_batch_15_16_17",
               max_epochs=LIMIT, shared_patch_indices=True, refresh="epoch",
               sampling="uniform_without_replacement", augmentation="independent_gaussian",
               noise=.20, lr=3e-4, weight_decay=.01, offdiag=.25, head="rank234_four",
@@ -35,6 +35,14 @@ CONFIG = dict(name=NAME, seed=SEED, order_seed=3, folds=list(range(5)), endpoint
 def require(ok, reason):
     if not ok:
         raise ValueError(reason)
+
+
+def batch_sizes(count):
+    """Preserve each shuffled patient exactly once, keeping 19 updates at 303..305."""
+    groups = (count + BATCH//2) // BATCH
+    last = count - (groups - 1)*BATCH
+    require(groups >= 1 and BATCH-1 <= last <= BATCH+1, "Unexpected training fold size")
+    return (BATCH,) * (groups-1) + (last,)
 
 
 def indices(total, patient, epoch):
@@ -66,7 +74,7 @@ def read_rows(src, rows, device):
 
 
 class SharedMIIB(n.GroupedMIIB):
-    """Checkpoint only pooling. Projection, BatchNorm and losses see all 16 patients."""
+    """Checkpoint only pooling. Projection, BatchNorm and losses see the entire patient batch."""
     @staticmethod
     def path_readout(pool, path, rna=None):
         def group(tokens, genes):
@@ -90,10 +98,10 @@ class SharedTraining(n.Resident):
         self.sources = sources
         self.rna = rna.to(device)
         count = len(sources)
-        require(count == len(rna) and count >= BATCH and count % BATCH == 0,
-                "Expected full patient batches of 16")
+        require(count == len(rna), "Mismatched training RNA")
+        self.sizes = batch_sizes(count)
         order = torch.randperm(count, generator=torch.Generator().manual_seed(3))
-        self.fixed_order = order.split(BATCH)
+        self.fixed_order = order.split(self.sizes)
         self.primary = [base.RealBag(read_rows(src, indices(src.n_patches, i, None), device))
                         for i, src in enumerate(sources)]
         self.cache = {}
@@ -126,7 +134,7 @@ class SharedTraining(n.Resident):
         return x.unsqueeze(0)
 
     def batch(self, model, ix, *, epoch=None):
-        require(len(ix) == BATCH, "Incomplete patient batch")
+        require(len(ix) in self.sizes, "Invalid patient batch")
         clean = [self.sample(i, epoch) for i in ix.tolist()]
         path = v.RegionBatch(clean, clean)
         rna = self.rna.index_select(0, ix.to(self.device))
@@ -154,10 +162,10 @@ def initialize(kwargs, device):
 
 
 def probe(cache, kwargs):
-    """One full optimizer update on the 16 longest training bags, then discard all state."""
+    """One full optimizer update on the longest bags at the maximum batch size, then discard all state."""
     device = cache.device
     ix = torch.tensor(sorted(range(len(cache.sources)),
-                             key=lambda i: -cache.sources[i].n_patches)[:BATCH])
+                             key=lambda i: -cache.sources[i].n_patches)[:max(cache.sizes)])
     torch.cuda.reset_peak_memory_stats(device)
     model, opt = initialize(kwargs, device)
     n.update(model, opt, partial(cache.batch, epoch=1), ix)
@@ -187,7 +195,7 @@ def train(cache, folder, limit=LIMIT):
         lr = opt.param_groups[0]["lr"]
         total = {}
         batch = partial(cache.batch, epoch=epoch)
-        for ix in torch.randperm(count, generator=gen).split(BATCH):
+        for ix in torch.randperm(count, generator=gen).split(cache.sizes):
             for k, value in n.update(model, opt, batch, ix).items():
                 total[k] = total.get(k, 0.) + len(ix)*value.double()
             steps += 1
@@ -200,14 +208,14 @@ def train(cache, folder, limit=LIMIT):
         if monitor.best_epoch == epoch:
             torch.save(state, folder / "encoder_best.pt")
         v.record(folder, stage="ssl", epoch=epoch, steps=steps, lr=lr, batch=BATCH,
-                 patients=count, draws=cache.draws, fixed_train_loss=fixed,
+                 patients=count, batch_sizes=cache.sizes, draws=cache.draws, fixed_train_loss=fixed,
                  loss=means["miib"]+means["geometry"], seconds=time.monotonic()-start, **means, **check)
         if check["stale"] in (4, 8) or epoch in (60, 75, 90):
             opt.param_groups[0]["lr"] = max(1e-6, lr/2)
         if check["stable"]:
             break
     selected = epoch if check["stable"] else monitor.best_epoch
-    require(selected is not None and steps*BATCH == epoch*count, "Missing checkpoint or patients")
+    require(selected is not None and steps == epoch*len(cache.sizes), "Missing checkpoint or patients")
     if selected != epoch:
         # Only this fold's fresh temporary directory can supply a checkpoint.
         best = torch.load(folder/"encoder_best.pt", weights_only=True, map_location="cpu")
@@ -216,7 +224,7 @@ def train(cache, folder, limit=LIMIT):
     torch.save(dict(model_kwargs=kwargs, model_state=model.state_dict(), epoch=selected),
                folder/"encoder_selected.pt")
     return model.eval().requires_grad_(False), dict(
-        epochs=epoch, steps=steps, selected_epoch=selected, best_ema=monitor.best,
+        epochs=epoch, steps=steps, batch_sizes=list(cache.sizes), selected_epoch=selected, best_ema=monitor.best,
         stop="stable" if check["stable"] else "max_epochs", peak_mib=n.peak(device), draws=cache.draws)
 
 
@@ -288,7 +296,9 @@ def check_report(dest, key):
     row = obj["result"]
     ssl = row["ssl"]
     require(row["fold"] == key["fold"] and 20 <= ssl["selected_epoch"] <= ssl["epochs"] <= LIMIT
-            and ssl["steps"]*BATCH == ssl["draws"] == ssl["epochs"]*row["train"],
+            and ssl["batch_sizes"] == list(batch_sizes(row["train"]))
+            and ssl["steps"] == ssl["epochs"]*len(ssl["batch_sizes"])
+            and ssl["draws"] == ssl["epochs"]*row["train"],
             "Bad fold accounting")
     return row
 
@@ -361,9 +371,10 @@ def main():
         counts = [list(splits.values()).count(split) for split in ("train", "val")]
         require(len(splits) == len(patients) and "" not in splits
                 and counts == [report["train_patients"], report["validation_patients"]]
-                and counts[0] % BATCH == 0 and report["pathology_width"] == 1024,
+                and counts[0] in (303, 304, 305) and report["pathology_width"] == 1024,
                 "Unexpected patient counts, incomplete batch or non-UNI width")
-        print(f"Fold {fold}: {counts[0]} train, {counts[1]} val, {counts[0]//BATCH} updates/epoch")
+        sizes = batch_sizes(counts[0])
+        print(f"Fold {fold}: {counts[0]} train, {counts[1]} val, {len(sizes)} updates/epoch, sizes={sizes}")
     if args.preflight:
         queue(tasks, sha, None)
         print("Preflight OK. No GPU updates.", flush=True)
