@@ -1,0 +1,68 @@
+{
+  "experiment": "BLCA_5Fold_Shared4096_B16_E300_VAL_EXPLORATORY",
+  "status": "partial_folds_0_1_2_completed_fold3_running",
+  "config": {
+    "seed": 13,
+    "epochs": 300,
+    "batch": 16,
+    "patches": 4096,
+    "offdiag": 0.25,
+    "selection": "snapshot_val_exploratory",
+    "test_evaluated": false
+  },
+  "completed_folds": [
+    {
+      "fold": 0,
+      "train": 303,
+      "val": 77,
+      "events": 27,
+      "epochs": 300,
+      "selected": 300,
+      "stop": "stable",
+      "steps": 5700,
+      "peak_mib": 16924.0703125,
+      "seconds": 2642.57257091091,
+      "c": 0.705229793977813,
+      "nll": 0.8564195025289965,
+      "factor": 1,
+      "alpha": 2
+    },
+    {
+      "fold": 1,
+      "train": 305,
+      "val": 75,
+      "events": 26,
+      "epochs": 300,
+      "selected": 300,
+      "stop": "stable",
+      "steps": 5700,
+      "peak_mib": 16986.634765625,
+      "seconds": 2686.470535450033,
+      "c": 0.7436548223350253,
+      "nll": 0.8283331896018664,
+      "factor": 0.25,
+      "alpha": 0.5
+    },
+    {
+      "fold": 2,
+      "train": 304,
+      "val": 76,
+      "events": 27,
+      "epochs": 300,
+      "selected": 300,
+      "stop": "stable",
+      "steps": 5700,
+      "peak_mib": 16954.9375,
+      "seconds": 2646.495582995005,
+      "c": 0.6677341873498799,
+      "nll": 0.8437952651366577,
+      "factor": 0.25,
+      "alpha": 0.5
+    }
+  ],
+  "descriptive_mean_completed": {
+    "c": 0.7055396012209061,
+    "nll": 0.8428493190891735
+  },
+  "warning": "Snapshot val scores are exploratory; picking max epoch from validation is optimistically biased and is not an unbiased test result."
+}
