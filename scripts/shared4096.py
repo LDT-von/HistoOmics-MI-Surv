@@ -1,4 +1,4 @@
-"""One prespecified BLCA DSS five-fold experiment. No historical model dependencies."""
+"""Ten independent UNI DSS five-fold experiment. No historical model dependencies."""
 import argparse
 import csv
 import gc
@@ -22,11 +22,12 @@ from scripts import noon234 as n
 v, base = n.v, n.m.base
 SEED, PATCHES, BATCH, GROUP, LIMIT = 13, 4096, 16, 4, 100
 INTERVAL = 5
-NAME = "BLCA_5Fold_Shared4096_B16_E100_ValPeak5"
+NAME = "HistoOmics_v1_10Cancer_5Fold_P4096_B16_E100"
+CANCERS = "blca brca coadread hnsc kirc luad lusc skcm stad ucec".split()
 ROOT = base.DEFAULT / NAME
 GIB = 1024**3
 CONFIG = dict(name=NAME, seed=SEED, order_seed=3, folds=list(range(5)), endpoint="DSS",
-              cancer="BLCA", encoder="uni", patches=PATCHES, batch=BATCH, group=GROUP, tail_policy="last_batch_15_16_17",
+              cancers=CANCERS, encoder="uni", patches=PATCHES, batch=BATCH, group=GROUP, tail_policy="balanced_15_16_17_blca_original",
               max_epochs=LIMIT, shared_patch_indices=True, refresh="epoch",
               sampling="uniform_without_replacement", augmentation="independent_gaussian",
               noise=.20, lr=3e-4, weight_decay=.01, offdiag=.25, head="rank234_four",
@@ -41,9 +42,10 @@ def require(ok, reason):
 def batch_sizes(count):
     """Preserve each shuffled patient exactly once, keeping 19 updates at 303..305."""
     groups = (count + BATCH//2) // BATCH
-    last = count - (groups - 1)*BATCH
-    require(groups >= 1 and BATCH-1 <= last <= BATCH+1, "Unexpected training fold size")
-    return (BATCH,) * (groups-1) + (last,)
+    require(groups > 0, "Empty training split")
+    delta = count - groups*BATCH
+    require(abs(delta) <= groups, "Cannot balance training split")
+    return (BATCH,)*(groups-abs(delta)) + (BATCH + (1 if delta > 0 else -1),)*abs(delta)
 
 
 def indices(total, patient, epoch):
@@ -315,7 +317,7 @@ def run_fold(task, folder, device):
         for src in sources:
             src.assert_unchanged()
         base.identity(manifest, reference, report)
-        return dict(fold=fold, train=len(tr["ids"]), val=len(va["ids"]),
+        return dict(cancer=task[0], rna_dim=int(rna.shape[1]), fold=fold, train=len(tr["ids"]), val=len(va["ids"]),
                     events=int(ref["val"][1].sum()), ssl=ssl, seconds=time.monotonic()-start, **values)
     finally:
         base.close(cohort)
@@ -331,7 +333,7 @@ def check_report(dest, key):
             "Completed fold differs from this experiment. Preserve it and inspect before continuing.")
     row = obj["result"]
     ssl = row["ssl"]
-    require(row["fold"] == key["fold"] and ssl["epochs"] == LIMIT
+    require(row["cancer"] == key["cancer"] and row["fold"] == key["fold"] and ssl["epochs"] == LIMIT
             and ssl["selected_epoch"] in range(INTERVAL, LIMIT+1, INTERVAL)
             and ssl["batch_sizes"] == list(batch_sizes(row["train"]))
             and ssl["steps"] == ssl["epochs"]*len(ssl["batch_sizes"])
@@ -363,38 +365,75 @@ def summary(rows):
                 total_fold_seconds=sum(row["seconds"] for row in rows))
 
 
+def run_pending(task, dest, key, device):
+    import fcntl
+    dest.parent.mkdir(exist_ok=True)
+    with dest.with_suffix(".lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+        if dest.exists():
+            return
+        gc.collect()
+        torch.cuda.empty_cache()
+        require(torch.cuda.mem_get_info(device)[0] >= 25*GIB, "Need 25 GiB free")
+        folder = Path(tempfile.mkdtemp(prefix=f".{dest.name}-", dir=dest.parent))
+        print("Starting fresh fold", folder, flush=True)
+        result = run_fold(task, folder, device)
+        files = {f: base.digest(folder/f) for f in FILES}
+        base.publish(folder/"report.json", dict(key=key, files=files, result=result))
+        check_report(folder, key)
+        folder.rename(dest)
+
+
+def persist(path, result, write):
+    if path.exists():
+        require(json.loads(path.read_text()) == result, "Existing summary differs")
+    elif write:
+        base.publish(path, result)
+
+
 def queue(tasks, bundle, device):
-    rows = []
-    for task in tasks:
-        _, fold, manifest, reference, report = task
-        dest = ROOT / f"fold{fold}"
-        key = dict(config=CONFIG, fold=fold, bundle=bundle, torch=str(torch.__version__),
-                   data=base.fingerprint(base.identity(manifest, reference, report)))
-        if not dest.exists():
-            require(not (ROOT/"summary.json").exists(), "Missing completed fold")
-            if device is None:
+    summaries = {}
+    write = device is not None
+    for cancer in CANCERS:
+        root = ROOT/cancer
+        rows = []
+        for task in tasks:
+            c, fold, manifest, reference, report = task
+            if c != cancer:
                 continue
-            gc.collect()
-            torch.cuda.empty_cache()
-            require(torch.cuda.mem_get_info(device)[0] >= 25*GIB, "Need 25 GiB free on GPU 0")
-            folder = Path(tempfile.mkdtemp(prefix=f".fold{fold}-", dir=ROOT))
-            print("Starting fresh fold", fold, folder, flush=True)
-            result = run_fold(task, folder, device)
-            files = {f: base.digest(folder/f) for f in FILES}
-            base.publish(folder/"report.json", dict(key=key, files=files, result=result))
-            check_report(folder, key)
-            folder.rename(dest)
-        row = check_report(dest, key)
-        print("Verified fold", fold, row["scores"], flush=True)
-        rows.append(row)
-    if len(rows) == 5:
-        result = summary(rows)
-        path = ROOT/"summary.json"
-        if path.exists():
-            require(json.loads(path.read_text()) == result, "Existing summary differs")
-        elif device is not None:
-            base.publish(path, result)
-        print(json.dumps(result, allow_nan=False), flush=True)
+            dest = root/f"fold{fold}"
+            key = dict(config=CONFIG, cancer=c, fold=fold, bundle=bundle, torch=str(torch.__version__),
+                       data=base.fingerprint(base.identity(manifest, reference, report)))
+            if not dest.exists():
+                require(not (root/"summary.json").exists() and not (ROOT/"summary.json").exists(),
+                        "Missing completed fold")
+                if write:
+                    run_pending(task, dest, key, device)
+            if dest.exists():
+                rows.append(check_report(dest, key))
+                print("Verified", c, fold, rows[-1]["scores"], flush=True)
+        if len(rows) == 5:
+            require(len({r["rna_dim"] for r in rows}) == 1, "Inconsistent RNA dimensions")
+            summaries[cancer] = dict(cancer=cancer, **summary(rows))
+            persist(root/"summary.json", summaries[cancer], write)
+    if len(summaries) == len(CANCERS):
+        persist(ROOT/"summary.json", summaries, write)
+        if write:
+            tmp = ROOT/f".summary-{os.getpid()}.csv"
+            with tmp.open("w", encoding="utf8", newline="") as f:
+                out = csv.writer(f)
+                out.writerow(["cancer"] + [f"{mode}_{metric}_{stat}" for mode in ("val_peak", "e100")
+                             for metric in ("c", "nll") for stat in ("mean", "sd")])
+                for c, result in summaries.items():
+                    out.writerow([c] + [result[mode][metric][stat]
+                                 for mode in ("exploratory_val_peak_macro", "fixed_epoch100_macro")
+                                 for metric in ("c", "nll") for stat in ("mean", "sd")])
+            tmp.replace(ROOT/"summary.csv")
+        return True
+    return False
 
 
 def main():
@@ -411,26 +450,32 @@ def main():
             v.miib.MIIB_SETTINGS["view_noise"] == CONFIG["noise"], "Changed training constants")
     print(json.dumps(dict(config=CONFIG, sha256=sha, output=str(ROOT))), flush=True)
     settings = argparse.Namespace(runs=base.QUEUE, inputs=None, encoder="uni",
-                                  cancers=["blca"], folds=list(range(5)))
-    tasks = list(base.discover(settings))
-    require([(c, f) for c, f, *_ in tasks] == [("blca", i) for i in range(5)], "Missing BLCA folds")
-    for _, fold, manifest, _, report in tasks:
+                                  cancers=CANCERS, folds=list(range(5)))
+    tasks = sorted(base.discover(settings), key=lambda t: t[:2])
+    require([(c, f) for c, f, *_ in tasks] == [(c, i) for c in CANCERS for i in range(5)], "Missing cancer folds")
+    for cancer, fold, manifest, reference, report in tasks:
         with manifest.open(encoding="utf-8-sig", newline="") as f:
             patients = list(csv.DictReader(f))
         splits = {p["patient_id"].strip(): p["split"].strip().lower() for p in patients}
+        with reference.open(encoding="utf-8-sig", newline="") as f:
+            require(splits == {p["patient_id"].strip(): p["split"].strip() for p in csv.DictReader(f)},
+                    "Manifest/reference split mismatch")
         counts = [list(splits.values()).count(split) for split in ("train", "val")]
         require(len(splits) == len(patients) and "" not in splits
                 and counts == [report["train_patients"], report["validation_patients"]]
-                and counts[0] in (303, 304, 305) and report["pathology_width"] == 1024,
+                and (cancer != "blca" or counts[0] in (303, 304, 305)) and report["pathology_width"] == 1024,
                 "Unexpected patient counts, incomplete batch or non-UNI width")
         sizes = batch_sizes(counts[0])
-        print(f"Fold {fold}: {counts[0]} train, {counts[1]} val, {len(sizes)} updates/epoch, sizes={sizes}")
+        print(f"{cancer} Fold {fold}: {counts[0]} train, {counts[1]} val, {len(sizes)} updates/epoch, sizes={sizes}")
     if args.preflight:
         queue(tasks, sha, None)
         print("Preflight OK. No GPU updates.", flush=True)
         return
     import fcntl
-    with (base.DEFAULT/".blca234.lock").open("a") as lock, threadpool_limits(1, user_api="blas"):
+    gpu = os.environ.get("CUDA_VISIBLE_DEVICES", "0")
+    require(gpu in ("0", "1"), "Select one GPU with CUDA_VISIBLE_DEVICES=0 or 1")
+    lock_name = ".blca234.lock" if gpu == "0" else ".blca234-gpu1.lock"
+    with (base.DEFAULT/lock_name).open("a") as lock, threadpool_limits(1, user_api="blas"):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         require(torch.cuda.is_available() and "5090" in torch.cuda.get_device_name(0)
                 and torch.cuda.get_device_properties(0).total_memory > 30*GIB
@@ -442,4 +487,10 @@ def main():
         torch.backends.cuda.matmul.allow_tf32 = torch.backends.cudnn.allow_tf32 = False
         torch.backends.cudnn.benchmark = False
         ROOT.mkdir(exist_ok=True)
-        queue(tasks, sha, device)
+        if not queue(tasks, sha, device):
+            # A peer may have finished earlier folds during our last training job.
+            complete = queue(tasks, sha, None)
+            if complete:
+                queue(tasks, sha, device)
+            else:
+                print("Other folds pending or running. Rerun --run after workers exit to verify completion.")

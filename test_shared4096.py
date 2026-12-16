@@ -27,6 +27,9 @@ class Source:
 
 
 def test_tail_batches():
+    for count in range(288, 836):
+        sizes = s.batch_sizes(count)
+        assert sum(sizes) == count and set(sizes) <= {15,16,17}
     for count in (303, 304, 305):
         sizes = s.batch_sizes(count)
         assert sizes == (16,)*18 + (count - 288,)
@@ -108,8 +111,8 @@ def test_training_and_readout(tmp_path):
     assert s.peak_row(points)["epoch"] == 5
     ssl["selected_epoch"] = row["epoch"]
     torch.save(scaler, tmp_path/"rna_scaler.pt")
-    report = dict(key=dict(fold=0), files={k: s.base.digest(tmp_path/k) for k in s.FILES},
-                  result=dict(fold=0, train=32, ssl=ssl, scores=row["scores"], final=last))
+    report = dict(key=dict(cancer="blca", fold=0), files={k: s.base.digest(tmp_path/k) for k in s.FILES},
+                  result=dict(cancer="blca", fold=0, train=32, ssl=ssl, scores=row["scores"], final=last))
     s.base.publish(tmp_path/"report.json", report)
     assert s.check_report(tmp_path, report["key"])["scores"] == row["scores"]
     assert 0 <= row["scores"]["c"] <= 1
@@ -144,6 +147,13 @@ def test_fivefold_preflight(tmp_path):
                       input_sha256={f: s.base.digest(path/(f+".csv")) for f in ("manifest", "survival_reference")})
         (path/"report.json").write_text(json.dumps(report))
         rows.append(report)
+    import shutil
+    for cancer in s.CANCERS[1:]:
+        for fold in range(5):
+            path = tmp_path/f"{cancer}{fold}"
+            shutil.copytree(tmp_path/f"fold{fold}", path)
+            report = dict(rows[fold], fold=f"{cancer}_fold{fold}")
+            (path/"report.json").write_text(json.dumps(report))
     with patch.object(s.base, "QUEUE", tmp_path), patch.object(s.base, "DEFAULT", tmp_path), \
             patch.object(s, "ROOT", tmp_path/"out"), patch.object(sys, "argv", [str(tmp_path/"x.pyz"), "--preflight"]):
         (tmp_path/"x.pyz").write_bytes(b"fixture")
