@@ -1,0 +1,115 @@
+{
+  "created": "2026-12-16T20:20:36+08:00",
+  "scope": "synthetic only",
+  "real_training": false,
+  "external_test": false,
+  "published": false,
+  "patient_score_delta": null,
+  "tag": "histoomics-mi-surv-v1.0.0",
+  "base_commit": "f576a4dba150c9f1e7761d32a1e9fbd339afc61f",
+  "branch": "experiment/v1-synergy-transfer",
+  "python": "3.10.11",
+  "torch": "2.6.0+cu124",
+  "artifacts": {
+    "BLCA_5Fold_Shared4096_B16_E100_ValPeak5.pyz": "170aee38a9533ea7cb5dd4cfe412e45ad098d8c96771d6680bae7d90373edd12",
+    "BLCA_5Fold_Shared4096_B16_E100_ValPeak5_synergy-transfer.pyz": "d5be1bfe183920b3097272bb08a1b951d87c35a16a8bf823e05f3676f431ff62"
+  },
+  "package_delta": {
+    "added": [
+      "scripts/synergy_transfer.py"
+    ],
+    "changed": [
+      "comparison_miib.py",
+      "scripts/region_views.py",
+      "scripts/shared4096.py"
+    ],
+    "unchanged": 61,
+    "removed": [],
+    "zip_crc_ok": true,
+    "original_package_preserved": true
+  },
+  "local_file_sha256": {
+    "SYNERGY_TRANSFER.md": "55f33dce8bb8fb5ffca75bd6658aee80f99be63a099688a445a78f7d9169ce27",
+    "VARIANT.md": "671de197db82bb3ec0fb38ad514d55615b93c840e8436bdb7fb4c2eb08ecd6c6",
+    "build_shared4096.py": "f68fd4d1ea74c0794664882cc72f4e29e725b77894893bd3a46428c072dac38d",
+    "compare_v1.py": "6e9517f40663494646dd49ee009487cf1a8cd81529d27ab7a34c354443acc60a",
+    "comparison_miib.py": "77c0b74f1f89104b07ea3d866f53d9bab5c6561bff6791071b699e2c29804a64",
+    "scripts/region_views.py": "f109e196c487770d40c215008b5f366f10d0d5e8817608cc934b45eb13627c77",
+    "scripts/shared4096.py": "bbb0ce859509d0614342563a3d3da19863fe2a58344392a69ab9c24870996ba9",
+    "scripts/synergy_transfer.py": "9294c4f4d0a87f7fd75833a9dc434a036f01bb5dd9111b7bb83f422ec8138022",
+    "test_compare_v1.py": "5503f33a2ae7ae77ff9977e7899915e45203b6be3b63ed2ef8807d3e9bbe0f41",
+    "test_shared4096.py": "bc0e637ca05a4003823b4bd0747006716be42436d15907042dabc7388a7af05e"
+  },
+  "pytest": "36 passed in 90.26s (0:01:30)",
+  "cpu_synthetic": {
+    "train": 32,
+    "val": 12,
+    "width": 16,
+    "epochs": 100,
+    "steps": 200,
+    "snapshots": 20,
+    "shared_state_tensors_per_snapshot": 48,
+    "all_shared_states_bitwise_equal": true,
+    "v1_loss_terms_and_learning_rate_trajectory_equal": true,
+    "minimum_epoch_mean_gradient_norm": {
+      "wsi": 0.09316994622349739,
+      "rna": 0.0751216858625412
+    },
+    "checked_three_output_gradients": true,
+    "verified_original_auxiliary_branch_gradients": true,
+    "matched_independent_hsic_calculation": true,
+    "frozen_four_risk_replayed": true,
+    "zeroing_fourth_block_changed_risk": true,
+    "wrong_or_incomplete_snapshots_rejected": true,
+    "simulated_fivefold_preflight_passed": true
+  },
+  "cuda_synthetic": {
+    "batch": 16,
+    "width": 1024,
+    "rna_dim": 17025,
+    "bag_rows": [
+      4120,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64
+    ],
+    "maximum_sampled_rows": 4096,
+    "steps": 1,
+    "added_parameters": 2113536,
+    "bf16_autocast": true,
+    "synthetic_cuda": true,
+    "v1": {
+      "state": "646d2877fe4ab15ff05ee245099725b4d8add54542dc8b407ff42ec2858bcd3f",
+      "first_three": "9ff7f7c364a297e86eb67004070a4f263f6877fa75efcf3c254a3f5552462779",
+      "fourth": "1bb231fa0c159d1cbf342a6fea096a30a36d1fc90d11f846c6603f5deb75a44e",
+      "peak_mib": 744.07861328125,
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU"
+    },
+    "candidate": {
+      "state": "646d2877fe4ab15ff05ee245099725b4d8add54542dc8b407ff42ec2858bcd3f",
+      "first_three": "9ff7f7c364a297e86eb67004070a4f263f6877fa75efcf3c254a3f5552462779",
+      "fourth": "fca91f7c1dfdd2cd90073ee8982a5300969db7568421f1c6ab99fba0162e1f8c",
+      "peak_mib": 776.38330078125,
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "transfer_grad_wsi": 0.132980078458786,
+      "transfer_grad_rna": 0.1309252232313156
+    }
+  },
+  "logs": {
+    "runs/synergy-transfer-synthetic/packaged-20261216-201708.log": "af1e6c537a95400597ffa86462df1c91b8bed2b8289020f3fa8806e3961f4022",
+    "runs/synergy-transfer-synthetic/cuda-20261216-201133.log": "aad6bd57e169b03e131ba6f64ac45ea30b4ab3c59c337f6255011c040bb4f73d",
+    "runs/synergy-transfer-synthetic/pytest-20261216-201721.log": "c35b75a4827351c0e23ce6a09b547b4e4a42b88dd98b249c133a8bb3e8fca93a"
+  }
+}

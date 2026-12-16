@@ -18,11 +18,12 @@ from threadpoolctl import threadpool_limits
 from torch.utils.checkpoint import checkpoint
 
 from scripts import noon234 as n
+from scripts import synergy_transfer as transfer
 
 v, base = n.v, n.m.base
 SEED, PATCHES, BATCH, GROUP, LIMIT = 13, 4096, 16, 4, 100
 INTERVAL = 5
-NAME = "BLCA_5Fold_Shared4096_B16_E100_ValPeak5"
+NAME = "BLCA_5Fold_Shared4096_B16_E100_ValPeak5_synergy-transfer"
 ROOT = base.DEFAULT / NAME
 GIB = 1024**3
 CONFIG = dict(name=NAME, seed=SEED, order_seed=3, folds=list(range(5)), endpoint="DSS",
@@ -30,7 +31,10 @@ CONFIG = dict(name=NAME, seed=SEED, order_seed=3, folds=list(range(5)), endpoint
               max_epochs=LIMIT, shared_patch_indices=True, refresh="epoch",
               sampling="uniform_without_replacement", augmentation="independent_gaussian",
               noise=.20, lr=3e-4, weight_decay=.01, offdiag=.25, head="rank234_four",
-              selection="exploratory_val_peak_earliest_tie", score_interval=INTERVAL, test_evaluated=False)
+              selection="exploratory_val_peak_earliest_tie", score_interval=INTERVAL, test_evaluated=False,
+              synergy_transfer=dict(readout=list(transfer.TRANSFER_FEATURES), stop_gradient=True,
+                                    reference="fixed_eval_rows", leakage_weight=transfer.LEAKAGE_WEIGHT,
+                                    monitor="v1_loss"))
 
 
 def require(ok, reason):
@@ -76,6 +80,25 @@ def read_rows(src, rows, device):
 
 class SharedMIIB(n.GroupedMIIB):
     """Checkpoint only pooling. Projection, BatchNorm and losses see the entire patient batch."""
+    def __init__(self, width, rna_dim, heads):
+        super().__init__(width, rna_dim, heads)
+        # Initialize on CPU after v1, preserving its RNG stream for the two views.
+        with torch.random.fork_rng(devices=[]):
+            self.interaction = transfer.SynergyTransfer(width, heads)
+
+    def clean_synergy(self, path, rna):
+        """Use the very same fourth block at training reference and frozen inference."""
+        return self.interaction([p.detach() for p in path], rna.detach())
+
+    def transfer_objective(self, reference, rna, augmented):
+        # No projection/BN or new augmentation on the fixed, unperturbed reference.
+        with torch.autocast(rna.device.type, dtype=torch.bfloat16, enabled=rna.is_cuda):
+            with torch.no_grad():
+                tokens = [p + self.path_type for p in reference], self.rna_input(rna)
+            clean = self.clean_synergy(*tokens)
+            first, second = (self.clean_synergy(*pair) for pair in augmented)
+        return transfer.transfer_loss(clean, first, second, transfer.source_kernels(reference, rna))
+
     @staticmethod
     def path_readout(pool, path, rna=None):
         def group(tokens, genes):
@@ -144,15 +167,23 @@ class SharedTraining(n.Resident):
         cfg = v.miib.MIIB_SETTINGS
         with torch.autocast(self.device.type, dtype=torch.bfloat16, enabled=self.device.type == "cuda"):
             # ssl_view adds independent out-of-place noise to UNI and RNA each time.
-            views, cls = zip(*(model.ssl_view(path, rna, cfg["view_noise"], return_cls=True)
-                               for _ in range(2)))
+            views, cls, tokens = zip(*(model.ssl_view(path, rna, cfg["view_noise"], return_cls=True,
+                                                      return_tokens=True) for _ in range(2)))
         require(path.calls == 2 and all(a is b for a, b in zip(path, path.alternate)),
                 "Invalid shared patch views")
         loss, terms = n.paired_loss(views, cfg)
         original, off = n.geometry(cls, std, mean, rna)
         geom = original + CONFIG["offdiag"] * off
-        return loss + geom, dict(miib=loss.detach(), geometry=geom.detach(),
-                                 original_geometry=original.detach(), offdiag=off.detach(), **terms)
+        baseline = loss + geom
+        stats = dict(miib=loss.detach(), geometry=geom.detach(), original_geometry=original.detach(),
+                     offdiag=off.detach(), v1_loss=baseline.detach(), **terms)
+        # Resident.fixed is a no-grad pass with epoch=None. Its EMA controls the
+        # v1 learning rate, so it must continue to measure only the v1 objective.
+        if epoch is None and not torch.is_grad_enabled():
+            return baseline, stats
+        reference = [self.primary[i].x.unsqueeze(0) for i in ix.tolist()]
+        extra, diagnostics = model.transfer_objective(reference, rna, tokens)
+        return baseline + extra, {**stats, **diagnostics}
 
 
 def initialize(kwargs, device):
@@ -162,6 +193,18 @@ def initialize(kwargs, device):
     return model, opt
 
 
+def update(model, opt, batch, ix):
+    terms = n.update(model, opt, batch, ix)
+    # n.update leaves gradients in place until the next step. Inspect without
+    # clipping or doing an additional backward pass.
+    for name in ("wsi", "rna"):
+        params = getattr(model.interaction, name).parameters()
+        grads = [p.grad for p in params]
+        require(all(g is not None for g in grads), "Disconnected interaction " + name)
+        terms[f"transfer_grad_{name}"] = torch.stack([g.norm() for g in grads]).norm()
+    return terms
+
+
 def probe(cache, kwargs):
     """One full optimizer update on the longest bags at the maximum batch size, then discard all state."""
     device = cache.device
@@ -169,7 +212,7 @@ def probe(cache, kwargs):
                              key=lambda i: -cache.sources[i].n_patches)[:max(cache.sizes)])
     torch.cuda.reset_peak_memory_stats(device)
     model, opt = initialize(kwargs, device)
-    n.update(model, opt, partial(cache.batch, epoch=1), ix)
+    update(model, opt, partial(cache.batch, epoch=1), ix)
     torch.cuda.synchronize(device)
     peak = torch.cuda.max_memory_allocated(device) / GIB
     del model, opt
@@ -198,20 +241,23 @@ def train(cache, folder, limit=LIMIT):
         total = {}
         batch = partial(cache.batch, epoch=epoch)
         for ix in torch.randperm(count, generator=gen).split(cache.sizes):
-            for k, value in n.update(model, opt, batch, ix).items():
+            for k, value in update(model, opt, batch, ix).items():
                 total[k] = total.get(k, 0.) + len(ix)*value.double()
             steps += 1
         means = {k: val.item()/count for k, val in total.items()}
         require(cache.draws == epoch*count and means["mean_grad_norm"] > 0
                 and np.isfinite(list(means.values())).all(), "Invalid epoch")
+        require(means["transfer_grad_wsi"] > 0 and means["transfer_grad_rna"] > 0,
+                "Inactive synergy transfer branch")
         fixed = cache.fixed(model)
         check = monitor.update(fixed, monitor.representations(model, device))
-        state = dict(model_kwargs=kwargs, model_state=model.state_dict(), epoch=epoch)
+        state = dict(model_kwargs=kwargs, model_state=model.state_dict(), epoch=epoch,
+                     experiment=NAME, transfer=CONFIG["synergy_transfer"])
         if epoch % INTERVAL == 0:
             torch.save(state, folder / f"snapshot_{epoch}.pt")
         v.record(folder, stage="ssl", epoch=epoch, steps=steps, lr=lr, batch=BATCH,
                  patients=count, batch_sizes=cache.sizes, draws=cache.draws, fixed_train_loss=fixed,
-                 loss=means["miib"]+means["geometry"], seconds=time.monotonic()-start, **means, **check)
+                 loss=means["v1_loss"]+means["synergy_loss"], seconds=time.monotonic()-start, **means, **check)
         if check["stale"] in (4, 8) or epoch in (60, 75, 90):
             opt.param_groups[0]["lr"] = max(1e-6, lr/2)
     require(steps == limit*len(cache.sizes), "Missing training steps")
@@ -225,8 +271,8 @@ def fit_and_score(model, primary, rna, va, ref, edges, folder, device, validatio
     require(not model.training and not any(p.requires_grad for p in model.parameters()),
             "Encoder must be frozen")
     features = encode(model, primary, rna, settings, device).numpy()
-    require(features.shape == (len(primary), 4*model.width) and v.miib.PROBE_FEATURES ==
-            ("fusion_cls", "wsi_cls", "rna_cls", "synergy_cls"), "Unexpected CLS order")
+    require(features.shape == (len(primary), 4*model.width) and transfer.TRANSFER_FEATURES ==
+            (*v.miib.PROBE_FEATURES[:3], "clean_synergy"), "Unexpected Four order")
     best, head = n.o.fit_new(features, ref["train"], edges, folder)
     np.save(folder/"bin_edges.npy", edges, allow_pickle=False)
     # Validation scores only rank snapshots after all SSL updates have finished.
@@ -248,6 +294,14 @@ def peak_row(curve, limit=LIMIT):
     return max(curve, key=lambda point: (point["scores"]["c"], -point["epoch"]))
 
 
+def frozen_encoder(state, device):
+    require(state.get("experiment") == NAME and state.get("transfer") == CONFIG["synergy_transfer"],
+            "Unexpected synergy transfer snapshot")
+    model = SharedMIIB(**state["model_kwargs"])
+    model.load_state_dict(state["model_state"], strict=True)
+    return model.to(device).eval().requires_grad_(False)
+
+
 def score_snapshots(primary, rna, va, scaler, ref, edges, folder, device, limit=LIMIT):
     validation = ([base.RealBag(read_rows(src, indices(src.n_patches, i, None), device))
                    for i, src in enumerate(va["bags"])], base.transform_rna(va["rna"], scaler))
@@ -260,9 +314,7 @@ def score_snapshots(primary, rna, va, scaler, ref, edges, folder, device, limit=
             path = folder/f"snapshot_{epoch}.pt"
             state = torch.load(path, weights_only=True, map_location="cpu")
             require(state["epoch"] == epoch, "Wrong encoder epoch")
-            model = SharedMIIB(**state["model_kwargs"])
-            model.load_state_dict(state["model_state"])
-            model.to(device).eval().requires_grad_(False)
+            model = frozen_encoder(state, device)
             with tempfile.TemporaryDirectory(dir=folder) as tmp:
                 work = Path(tmp)
                 values = fit_and_score(model, primary, rna, va, ref, edges, work, device, validation)

@@ -162,7 +162,9 @@ class FullQueryMIIB(nn.Module):
             result.append(checkpoint(pool, tokens, use_reentrant=False) if torch.is_grad_enabled() else pool(tokens))
         return torch.cat(result)
 
-    def ssl_view(self, path, rna, sigma, *, return_cls=False, mask=None):
+    def ssl_view(self, path, rna, sigma, *, return_cls=False, mask=None, return_tokens=False):
+        if return_tokens and not return_cls:
+            raise ValueError('Token reuse requires the full SSL readout')
         # ``mask`` (optional, one boolean row per patient over that patient's real patches)
         # marks the rows this view perturbs. Complementary masks across the two views mean
         # each view keeps the other view's rows clean, so alignment cannot be solved by
@@ -182,8 +184,16 @@ class FullQueryMIIB(nn.Module):
         projected = tuple(F.normalize(self.project(z).float(), dim=1) for z in representations)
         if return_cls:
             wsi, omics, fusion, synergy = representations
-            return projected, torch.cat((fusion, wsi, omics, synergy), dim=1)
+            cls = torch.cat((fusion, wsi, omics, synergy), dim=1)
+            # Reuse exactly the same corrupted tokens without a second draw.
+            if return_tokens:
+                return projected, cls, (path, rna)
+            return projected, cls
         return projected
+
+    def clean_synergy(self, path, rna):
+        """Fourth frozen block from typed WSI and packed RNA tokens."""
+        return self.path_readout(self.synergy, path, rna)
 
     def four_cls(self, path, rna):
         """Concatenate clean pre-projection CLS features in survival-head order."""
@@ -192,7 +202,7 @@ class FullQueryMIIB(nn.Module):
         return torch.cat((self.path_readout(self.fusion, path, rna),
                           self.path_readout(self.fusion, path),
                           self.fusion(rna),
-                          self.path_readout(self.synergy, path, rna)), dim=1)
+                          self.clean_synergy(path, rna)), dim=1)
 
 
 def entropy_gradient(features):

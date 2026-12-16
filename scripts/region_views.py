@@ -39,10 +39,11 @@ class RegionBatch(list):
 
 
 class RegionMIIB(BatchedMIIB):
-    def ssl_view(self, path, rna, sigma, *, return_cls=False, mask=None):
+    def ssl_view(self, path, rna, sigma, *, return_cls=False, mask=None, return_tokens=False):
         if not isinstance(path, RegionBatch):
             raise ValueError("Training requires a primary and a secondary region")
-        return super().ssl_view(path.next_view(), rna, sigma, return_cls=return_cls, mask=mask)
+        return super().ssl_view(path.next_view(), rna, sigma, return_cls=return_cls, mask=mask,
+                                return_tokens=return_tokens)
 
 
 @contextmanager
