@@ -1,6 +1,6 @@
 # BLCA 五折服务器执行提示词
 
-请在 Linux RTX 5090 32 GB 服务器上执行一次 BLCA_5Fold_Shared4096_B16_E100，先预检再正式训练，持续监测到五折结束。只运行 /data1/BLCA_5Fold_Shared4096_B16_E100.pyz。保留已有仓库、旧实验、未提交的分箱兼容修改和运行中的任务。无需切换分支或启动其他入口。
+请在 Linux RTX 5090 32 GB 服务器上执行一次 BLCA_5Fold_Shared4096_B16_E100，先预检再正式训练，持续监测到五折结束。从 GitHub 取得下方指定的训练包，直接运行。保留已有仓库、旧实验、未提交的分箱兼容修改和运行中的任务。无需切换分支或启动其他入口。
 
 ## 固定实验
 
@@ -10,14 +10,23 @@
 
 ## 执行顺序
 
-1. 确认包已放在 /data1/，检查磁盘空间和 GPU 0 占用，检查同名任务与 /data1/decur_runs/.blca234.lock。若已有同名任务，接管日志监测即可。若其他任务占用，等待释放，不杀进程、不删锁、不并发抢卡。缺文件或哈希不符时报告并停止。
+1. 检查磁盘空间和 GPU 0 占用，检查同名任务与 /data1/decur_runs/.blca234.lock。若已有同名任务，接管日志监测即可。若其他任务占用，等待释放，不杀进程、不删锁、不并发抢卡。缺文件或哈希不符时报告并停止。
 2. 在 Bash 中执行以下预检。依赖已配置的 /data1/venv_cu128 环境与原始 HISTOOMICS_10CANCER_5FOLD_20261210 和 MULTICANCER_5FOLD_INPUTS 数据。检查五折人数、Patch、Batch、seed、共享索引和输出目录。如每折 304 人训练，应为每轮 19 次更新。预检只检查清单、标签、分箱和已有结果。正式训练前程序还会逐折校验输入内容指纹。
 
 ~~~bash
 set -euo pipefail
 umask 077
-cd /data1
-APP=BLCA_5Fold_Shared4096_B16_E100.pyz
+REPO=/data1/HistoOmics-5090-pair
+BRANCH=explore/blca5-shared4096-b16
+git -C "$REPO" fetch --no-tags origin "refs/heads/$BRANCH"
+REV=$(git -C "$REPO" rev-parse FETCH_HEAD)
+echo "$REV"
+if [[ -n "${EXPECTED_REV:-}" ]]; then test "$REV" = "$EXPECTED_REV"; fi
+RUN_DIR=$(mktemp -d /data1/BLCA5Shared.XXXXXXXX)
+FILE=BLCA_5Fold_Shared4096_B16_E100.pyz
+APP="$RUN_DIR/$FILE"
+git -C "$REPO" show "$REV:$FILE" > "$APP"
+echo "$APP"
 PY=/data1/venv_cu128/bin/python
 echo "afbe82552e08198b5d207b57b54c729cd51c2fae940ed2a777342bac57682991  $APP" | sha256sum -c -
 nvidia-smi
@@ -25,13 +34,13 @@ df -h /data1
 "$PY" -I -B -u "$APP" --preflight
 ~~~
 
-3. 预检通过后直接运行，使用可跨 SSH 断线保持的终端会话，记录真实退出状态。每折要求至少 25 GiB 空闲显存。程序使用全局互斥锁，每折先以最长的 16 个训练袋做一次完整显存试跑，丢弃状态并重新初始化。启动后核对首折峰值显存和每轮更新数，第一折结束后更新剩余时间估计。
+3. 在同一 Bash 会话保留 APP 和 PY 变量，预检通过后直接运行，使用可跨 SSH 断线保持的终端会话，记录真实退出状态。每折要求至少 25 GiB 空闲显存。程序使用全局互斥锁，每折先以最长的 16 个训练袋做一次完整显存试跑，丢弃状态并重新初始化。启动后核对首折峰值显存和每轮更新数，第一折结束后更新剩余时间估计。
 
 ~~~bash
 set -euo pipefail
 umask 077
 cd /data1
-CUDA_VISIBLE_DEVICES=0 /data1/venv_cu128/bin/python -I -B -u BLCA_5Fold_Shared4096_B16_E100.pyz --run 2>&1 | tee -a /data1/BLCA_5Fold_Shared4096_B16_E100.log
+CUDA_VISIBLE_DEVICES=0 "$PY" -I -B -u "$APP" --run 2>&1 | tee -a /data1/BLCA_5Fold_Shared4096_B16_E100.log
 ~~~
 
 4. 如果中断，保留现场。再次执行同一命令会核对已完成折并跳过，从头重跑未完成折。遇到 OOM、数据不匹配或数值异常，报告脱敏错误、失败折和峰值，不得自行降 Batch、Patch 或更改验证划分。无须导出或上传患者 ID、预测文件、原始数据、特征或权重。
