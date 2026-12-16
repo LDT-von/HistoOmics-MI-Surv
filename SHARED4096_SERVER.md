@@ -1,12 +1,14 @@
 # BLCA 五折服务器执行提示词
 
-请在 Linux RTX 5090 32 GB 服务器上执行一次 BLCA_5Fold_Shared4096_B16_E100，先预检再正式训练，持续监测到五折结束。从 GitHub 取得下方指定的训练包，直接运行。保留已有仓库、旧实验、未提交的分箱兼容修改和运行中的任务。无需切换分支或启动其他入口。
+请在 Linux RTX 5090 32 GB 服务器上执行一次 BLCA_5Fold_Shared4096_B16_E100_ValPeak5，先预检再正式训练，持续监测到五折结束。从 GitHub 取得下方指定的训练包，直接运行。保留已有仓库、旧实验、未提交的分箱兼容修改和运行中的任务。无需切换分支或启动其他入口。
 
 ## 固定实验
 
 使用原始 UNI / BLCA / DSS Fold 0–4，初始化 seed 13，患者顺序种子 3。每折从头预训练，不加载旧实验的编码器。每轮每位患者从全部切片均匀无放回抽一次，最多 4096 个 Patch，少于上限全取。两个视图共享相同行号和顺序，分别对原始 UNI 特征和训练折标准化后的 RNA 独立加入标准差 0.20 的高斯噪声。禁用聚类和第二组抽样。
 
-每轮打乱后分 19 批，每人恰好一次。前 18 批各 16 人，303、304、305 名训练患者对应末批 15、16、17 人。病理池化每组 4 人并启用梯度检查点，BatchNorm、MIIB 和几何损失都使用当批全部患者。保留原始几何项及权重 0.25 的 offdiag 项。AdamW 初始学习率 0.0003，权重衰减 0.01，BF16 混合精度，显式注意力仍为 FP32。最多 100 轮，第 20 轮起记录训练损失 EMA 最低点。满足原稳定判据时采用当轮，否则采用本折训练 EMA 最低的检查点。固定监测和生存阶段使用每人最多 4096 行等间距特征。冻结后只拟合一个可分解 Four CLS 生存头，在训练折内进行事件分层四折选参。原验证集只用于最终评分，禁止外测、挑折或根据验证分数改配置。
+每轮打乱后分 19 批，每人恰好一次。前 18 批各 16 人，303、304、305 名训练患者对应末批 15、16、17 人。病理池化每组 4 人并启用梯度检查点，BatchNorm、MIIB 和几何损失都使用当批全部患者。保留原始几何项及权重 0.25 的 offdiag 项。AdamW 初始学习率 0.0003，权重衰减 0.01，BF16 混合精度，显式注意力仍为 FP32。固定跑满 100 轮，EMA 仅作训练监测并沿用原学习率调整。每 5 轮保存快照，训练完成后依次冻结 20 个快照。每个快照用训练折内部事件分层四折交叉验证选参，再用整个训练折拟合单个 Four CLS 头。固定监测和生存阶段使用每人最多 4096 行等间距特征。不得访问外测。
+
+每折在原 val 的 20 个评分点中取最高 C-index，并列取最早轮次。NLL 同步取该轮，禁止独立挑选。记录每折 curve.csv 以及峰值对应的模型、Four 头和预测。评分成功后清理本次临时快照，只保留选中的编码器。每折额外预留约 3 GiB 临时快照空间。summary.json 的 exploratory_val_peak_macro 是五折验证峰值的等权均值和样本标准差，受选轮偏差影响。fixed_epoch100_macro 是固定第 100 轮的对照。两项分开报告，不能将峰值增量作为模型改进或外测成绩。
 
 ## 执行顺序
 
@@ -23,12 +25,12 @@ REV=$(git -C "$REPO" rev-parse FETCH_HEAD)
 echo "$REV"
 if [[ -n "${EXPECTED_REV:-}" ]]; then test "$REV" = "$EXPECTED_REV"; fi
 RUN_DIR=$(mktemp -d /data1/BLCA5Shared.XXXXXXXX)
-FILE=BLCA_5Fold_Shared4096_B16_E100.pyz
+FILE=BLCA_5Fold_Shared4096_B16_E100_ValPeak5.pyz
 APP="$RUN_DIR/$FILE"
 git -C "$REPO" show "$REV:$FILE" > "$APP"
 echo "$APP"
 PY=/data1/venv_cu128/bin/python
-echo "353ecaaaddf0977bc300bd8ccf8bc597ce954db02d872d7e65406e5ee6dbece7  $APP" | sha256sum -c -
+echo "170aee38a9533ea7cb5dd4cfe412e45ad098d8c96771d6680bae7d90373edd12  $APP" | sha256sum -c -
 nvidia-smi
 df -h /data1
 "$PY" -I -B -u "$APP" --preflight
@@ -40,8 +42,8 @@ df -h /data1
 set -euo pipefail
 umask 077
 cd /data1
-CUDA_VISIBLE_DEVICES=0 "$PY" -I -B -u "$APP" --run 2>&1 | tee -a /data1/BLCA_5Fold_Shared4096_B16_E100.log
+CUDA_VISIBLE_DEVICES=0 "$PY" -I -B -u "$APP" --run 2>&1 | tee -a /data1/BLCA_5Fold_Shared4096_B16_E100_ValPeak5.log
 ~~~
 
 4. 如果中断，保留现场。再次执行同一命令会核对已完成折并跳过，从头重跑未完成折。遇到 OOM、数据不匹配或数值异常，报告脱敏错误、失败折和峰值，不得自行降 Batch、Patch 或更改验证划分。无须导出或上传患者 ID、预测文件、原始数据、特征或权重。
-5. 确认成功退出并核对 /data1/decur_runs/BLCA_5Fold_Shared4096_B16_E100/summary.json。回传逐折训练人数、验证人数及事件数、实际轮数、选中轮次、停止原因、更新数、峰值显存、耗时、Four 的 factor 与 alpha、C-index 和 NLL。汇报五折等权均值、样本标准差和 0.68 减去宏均值 C。与旧三折比较时只取同一 Fold 2、3、4，并注明批量、采样机制同时变化。禁止把五折均值与旧三折均值直接相减作为增益。
+5. 确认成功退出并核对 /data1/decur_runs/BLCA_5Fold_Shared4096_B16_E100_ValPeak5/summary.json。回传逐折训练人数、验证人数及事件数、实际轮数、选中轮次、停止原因、更新数、峰值显存、耗时、Four 的 factor 与 alpha、C-index 和 NLL。汇报五折等权均值、样本标准差和 0.68 减去宏均值 C。与旧三折比较时只取同一 Fold 2、3、4，并注明批量、采样机制同时变化。禁止把五折均值与旧三折均值直接相减作为增益。

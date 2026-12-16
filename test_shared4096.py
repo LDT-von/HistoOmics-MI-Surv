@@ -93,19 +93,30 @@ def test_training_and_readout(tmp_path):
     scaler = s.base.fit_rna_scaler(x, "clamp")
     rna = s.base.transform_rna(x, scaler)
     cache = s.SharedTraining(tr, rna, device)
-    model, ssl = s.train(cache, tmp_path, limit=21)
-    assert ssl["steps"] == 42 and ssl["draws"] == 672 and 20 <= ssl["selected_epoch"] <= 21
-    assert not model.training and not any(p.requires_grad for p in model.parameters())
+    ssl = s.train(cache, tmp_path, limit=100)
+    assert ssl["steps"] == 200 and ssl["draws"] == 3200
+
     ref = {k: (np.arange(1, m+1, dtype=float), np.arange(m, dtype=float)%2)
            for k, m in (("train", 32), ("val", 12))}
     edges = s.base.dct_bin_edges(*ref["train"], 4)
     va = dict(rna=torch.randn(12, 23), ids=list(range(12)), bags=[Source(15) for _ in range(12)])
-    row = s.fit_and_score(model, cache.primary, rna, va, scaler, ref, edges, tmp_path, device)
+    row, last = s.score_snapshots(cache.primary, rna, va, scaler, ref, edges, tmp_path, device, 100)
+    assert last["epoch"] == 100 and row["scores"]["c"] >= last["scores"]["c"]
+    assert torch.load(tmp_path/"encoder_selected.pt", weights_only=True)["epoch"] == row["epoch"]
+    assert len((tmp_path/"curve.csv").read_text().splitlines()) == 21
+    points = [dict(epoch=i, scores=dict(c=.8 if i in (5, 35) else .7)) for i in range(5,101,5)]
+    assert s.peak_row(points)["epoch"] == 5
+    ssl["selected_epoch"] = row["epoch"]
+    torch.save(scaler, tmp_path/"rna_scaler.pt")
+    report = dict(key=dict(fold=0), files={k: s.base.digest(tmp_path/k) for k in s.FILES},
+                  result=dict(fold=0, train=32, ssl=ssl, scores=row["scores"], final=last))
+    s.base.publish(tmp_path/"report.json", report)
+    assert s.check_report(tmp_path, report["key"])["scores"] == row["scores"]
     assert 0 <= row["scores"]["c"] <= 1
     with (tmp_path/"validation.csv").open() as handle:
         assert len(list(csv.DictReader(handle))) == 12
-    result = s.summary([dict(fold=i, seconds=1, scores=dict(c=i/10, nll=1.)) for i in range(5)])
-    assert np.isclose(result["macro"]["c"]["mean"], .2)
+    result = s.summary([dict(fold=i, seconds=1, scores=dict(c=i/10, nll=1.), final=last) for i in range(5)])
+    assert np.isclose(result["exploratory_val_peak_macro"]["c"]["mean"], .2)
 
 
 def test_fivefold_preflight(tmp_path):

@@ -21,7 +21,8 @@ from scripts import noon234 as n
 
 v, base = n.v, n.m.base
 SEED, PATCHES, BATCH, GROUP, LIMIT = 13, 4096, 16, 4, 100
-NAME = "BLCA_5Fold_Shared4096_B16_E100"
+INTERVAL = 5
+NAME = "BLCA_5Fold_Shared4096_B16_E100_ValPeak5"
 ROOT = base.DEFAULT / NAME
 GIB = 1024**3
 CONFIG = dict(name=NAME, seed=SEED, order_seed=3, folds=list(range(5)), endpoint="DSS",
@@ -29,7 +30,7 @@ CONFIG = dict(name=NAME, seed=SEED, order_seed=3, folds=list(range(5)), endpoint
               max_epochs=LIMIT, shared_patch_indices=True, refresh="epoch",
               sampling="uniform_without_replacement", augmentation="independent_gaussian",
               noise=.20, lr=3e-4, weight_decay=.01, offdiag=.25, head="rank234_four",
-              selection="stable_else_min_training_ema", test_evaluated=False)
+              selection="exploratory_val_peak_earliest_tie", score_interval=INTERVAL, test_evaluated=False)
 
 
 def require(ok, reason):
@@ -179,6 +180,7 @@ def probe(cache, kwargs):
 
 
 def train(cache, folder, limit=LIMIT):
+    require(limit >= 20 and limit % INTERVAL == 0, "Invalid snapshot schedule")
     device, rna = cache.device, cache.rna
     count = len(rna)
     kwargs = dict(width=cache.sources[0].feature_dim, rna_dim=rna.shape[1], heads=8)
@@ -205,30 +207,19 @@ def train(cache, folder, limit=LIMIT):
         fixed = cache.fixed(model)
         check = monitor.update(fixed, monitor.representations(model, device))
         state = dict(model_kwargs=kwargs, model_state=model.state_dict(), epoch=epoch)
-        if monitor.best_epoch == epoch:
-            torch.save(state, folder / "encoder_best.pt")
+        if epoch % INTERVAL == 0:
+            torch.save(state, folder / f"snapshot_{epoch}.pt")
         v.record(folder, stage="ssl", epoch=epoch, steps=steps, lr=lr, batch=BATCH,
                  patients=count, batch_sizes=cache.sizes, draws=cache.draws, fixed_train_loss=fixed,
                  loss=means["miib"]+means["geometry"], seconds=time.monotonic()-start, **means, **check)
         if check["stale"] in (4, 8) or epoch in (60, 75, 90):
             opt.param_groups[0]["lr"] = max(1e-6, lr/2)
-        if check["stable"]:
-            break
-    selected = epoch if check["stable"] else monitor.best_epoch
-    require(selected is not None and steps == epoch*len(cache.sizes), "Missing checkpoint or patients")
-    if selected != epoch:
-        # Only this fold's fresh temporary directory can supply a checkpoint.
-        best = torch.load(folder/"encoder_best.pt", weights_only=True, map_location="cpu")
-        require(best["epoch"] == selected, "Incorrect EMA checkpoint")
-        model.load_state_dict(best["model_state"])
-    torch.save(dict(model_kwargs=kwargs, model_state=model.state_dict(), epoch=selected),
-               folder/"encoder_selected.pt")
-    return model.eval().requires_grad_(False), dict(
-        epochs=epoch, steps=steps, batch_sizes=list(cache.sizes), selected_epoch=selected, best_ema=monitor.best,
-        stop="stable" if check["stable"] else "max_epochs", peak_mib=n.peak(device), draws=cache.draws)
+    require(steps == limit*len(cache.sizes), "Missing training steps")
+    return dict(epochs=epoch, steps=steps, batch_sizes=list(cache.sizes), best_ema=monitor.best,
+                stop="fixed_epochs", peak_mib=n.peak(device), draws=cache.draws)
 
 
-def fit_and_score(model, primary, rna, va, scaler, ref, edges, folder, device):
+def fit_and_score(model, primary, rna, va, ref, edges, folder, device, validation):
     settings = dict(patch_chunk_size=PATCHES)
     encode = v.miib.encode_probe_features
     require(not model.training and not any(p.requires_grad for p in model.parameters()),
@@ -238,10 +229,8 @@ def fit_and_score(model, primary, rna, va, scaler, ref, edges, folder, device):
             ("fusion_cls", "wsi_cls", "rna_cls", "synergy_cls"), "Unexpected CLS order")
     best, head = n.o.fit_new(features, ref["train"], edges, folder)
     np.save(folder/"bin_edges.npy", edges, allow_pickle=False)
-    # No validation inputs are used for either encoder selection or inner Four CV.
-    va_rna = base.transform_rna(va["rna"], scaler)
-    bags = [base.RealBag(read_rows(src, indices(src.n_patches, i, None), device))
-            for i, src in enumerate(va["bags"])]
+    # Validation scores only rank snapshots after all SSL updates have finished.
+    bags, va_rna = validation
     x = encode(model, bags, va_rna, settings, device).numpy()
     t, e = ref["val"]
     scores, risk = v.metrics(n.r.logits(x.astype(float), head), t, e, base.discretize_labels(t, edges))
@@ -251,6 +240,48 @@ def fit_and_score(model, primary, rna, va, scaler, ref, edges, folder, device):
         writer.writerow(["patient_id", "risk"])
         writer.writerows(zip(va["ids"], risk, strict=True))
     return dict(scores=scores, factor=best["factor"], alpha=best["alpha"])
+
+
+def peak_row(curve, limit=LIMIT):
+    require([point["epoch"] for point in curve] == list(range(INTERVAL, limit+1, INTERVAL)),
+            "Missing or duplicate validation snapshots")
+    return max(curve, key=lambda point: (point["scores"]["c"], -point["epoch"]))
+
+
+def score_snapshots(primary, rna, va, scaler, ref, edges, folder, device, limit=LIMIT):
+    validation = ([base.RealBag(read_rows(src, indices(src.n_patches, i, None), device))
+                   for i, src in enumerate(va["bags"])], base.transform_rna(va["rna"], scaler))
+    curve = []
+    best_c = -1.
+    with (folder/"curve.csv").open("x", newline="", encoding="utf8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["epoch", "c_index", "nll", "factor", "alpha"])
+        for epoch in range(INTERVAL, limit+1, INTERVAL):
+            path = folder/f"snapshot_{epoch}.pt"
+            state = torch.load(path, weights_only=True, map_location="cpu")
+            require(state["epoch"] == epoch, "Wrong encoder epoch")
+            model = SharedMIIB(**state["model_kwargs"])
+            model.load_state_dict(state["model_state"])
+            model.to(device).eval().requires_grad_(False)
+            with tempfile.TemporaryDirectory(dir=folder) as tmp:
+                work = Path(tmp)
+                values = fit_and_score(model, primary, rna, va, ref, edges, work, device, validation)
+                point = dict(epoch=epoch, **values)
+                curve.append(point)
+                c = values["scores"]["c"]
+                writer.writerow([epoch, c, values["scores"]["nll"], values["factor"], values["alpha"]])
+                handle.flush()
+                v.record(folder, stage="exploratory_val", **point)
+                if c > best_c:
+                    best_c = c
+                    for name in ("four.npz", "four_cv.json", "bin_edges.npy", "validation.csv"):
+                        (work/name).replace(folder/name)
+                    torch.save(state, folder/"encoder_selected.pt")
+            del model, state
+    peak = peak_row(curve, limit)
+    for point in curve:
+        (folder/f"snapshot_{point['epoch']}.pt").unlink()
+    return peak, curve[-1]
 
 
 def run_fold(task, folder, device):
@@ -272,10 +303,15 @@ def run_fold(task, folder, device):
         torch.save(scaler, folder/"rna_scaler.pt")
         rna = base.transform_rna(tr["rna"], scaler)
         cache = SharedTraining(tr["bags"], rna, device)
-        model, ssl = train(cache, folder)
+        ssl = train(cache, folder)
         primary = cache.primary
         del cache
-        values = fit_and_score(model, primary, rna, va, scaler, ref, edges, folder, device)
+        gc.collect()
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
+        peak, final = score_snapshots(primary, rna, va, scaler, ref, edges, folder, device)
+        ssl["selected_epoch"] = peak["epoch"]
+        values = dict(scores=peak["scores"], factor=peak["factor"], alpha=peak["alpha"], final=final)
         for src in sources:
             src.assert_unchanged()
         base.identity(manifest, reference, report)
@@ -285,7 +321,7 @@ def run_fold(task, folder, device):
         base.close(cohort)
 
 
-FILES = ("encoder_best.pt", "encoder_selected.pt", "rna_scaler.pt", "four.npz",
+FILES = ("curve.csv", "encoder_selected.pt", "rna_scaler.pt", "four.npz",
          "four_cv.json", "bin_edges.npy", "history.jsonl", "validation.csv")
 
 
@@ -295,11 +331,20 @@ def check_report(dest, key):
             "Completed fold differs from this experiment. Preserve it and inspect before continuing.")
     row = obj["result"]
     ssl = row["ssl"]
-    require(row["fold"] == key["fold"] and 20 <= ssl["selected_epoch"] <= ssl["epochs"] <= LIMIT
+    require(row["fold"] == key["fold"] and ssl["epochs"] == LIMIT
+            and ssl["selected_epoch"] in range(INTERVAL, LIMIT+1, INTERVAL)
             and ssl["batch_sizes"] == list(batch_sizes(row["train"]))
             and ssl["steps"] == ssl["epochs"]*len(ssl["batch_sizes"])
             and ssl["draws"] == ssl["epochs"]*row["train"],
             "Bad fold accounting")
+    with (dest/"curve.csv").open(encoding="utf8", newline="") as f:
+        curve = [dict(epoch=int(r["epoch"]), scores=dict(c=float(r["c_index"]), nll=float(r["nll"])))
+                 for r in csv.DictReader(f)]
+    best = peak_row(curve)
+    require(best["epoch"] == ssl["selected_epoch"] and
+            all(best["scores"][k] == row["scores"][k] and
+                curve[-1]["scores"][k] == row["final"]["scores"][k] for k in ("c", "nll")),
+            "Validation curve and reported scores disagree")
     return row
 
 
@@ -309,7 +354,12 @@ def summary(rows):
     for metric in ("c", "nll"):
         values = [row["scores"][metric] for row in rows]
         stats[metric] = dict(mean=float(np.mean(values)), sd=float(np.std(values, ddof=1)))
-    return dict(config=CONFIG, folds=rows, macro=stats, gap_068=.68-stats["c"]["mean"],
+    final = {}
+    for metric in ("c", "nll"):
+        values = [row["final"]["scores"][metric] for row in rows]
+        final[metric] = dict(mean=float(np.mean(values)), sd=float(np.std(values, ddof=1)))
+    return dict(config=CONFIG, folds=rows, exploratory_val_peak_macro=stats, fixed_epoch100_macro=final,
+                warning="Validation-selected peaks are optimistic. No external test evaluated.",
                 total_fold_seconds=sum(row["seconds"] for row in rows))
 
 
