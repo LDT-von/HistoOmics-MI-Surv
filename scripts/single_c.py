@@ -8,6 +8,12 @@ from torch.nn import functional as F
 from scripts import compact_model as compact
 
 
+def bag_pool(pool, bags, genes=None):
+    if isinstance(bags, list):
+        return compact.base.SharedMIIB.path_readout(pool, bags, genes)
+    return pool(bags if genes is None else torch.cat((bags, genes), dim=1))
+
+
 READOUTS = {
     "WR": ("W", "R"),
     "FWR": ("F", "W", "R"),
@@ -40,11 +46,12 @@ class Trunk(nn.Module):
     rna_input = compact.Encoder.rna_input
 
     def forward(self, patches, rna, *, joint=True):
-        path = patches + self.path_type
+        path = ([p + self.path_type for p in patches] if isinstance(patches, list)
+                else patches + self.path_type)
         genes = self.rna_input(rna)
-        features = {"W": self.fusion(path), "R": self.fusion(genes)}
+        features = {"W": bag_pool(self.fusion, path), "R": self.fusion(genes)}
         if joint:
-            features["F"] = self.fusion(torch.cat((path, genes), dim=1))
+            features["F"] = bag_pool(self.fusion, path, genes)
         return features, (path, genes)
 
 
@@ -75,9 +82,10 @@ class Interaction(nn.Module):
             x, y = tokens
         else:
             x, y = features["W"], features["R"]
-        a, b = x.detach(), y.detach()
+        a = [p.detach() for p in x] if isinstance(x, list) else x.detach()
+        b = y.detach()
         if self.kind != "direct":
-            a, b = self.wsi(a).float(), self.rna(b).float()
+            a, b = bag_pool(self.wsi, a).float(), self.rna(b).float()
         return normalize(a + b if self.kind == "add" else a * b)
 
 
@@ -97,24 +105,29 @@ def train_batch(trunk, candidates, optimizers, path, rna):
     for optimizer in optimizers.values():
         optimizer.zero_grad(set_to_none=True)
     views, projections, blocks = [], [], []
-    with torch.autocast(path.device.type, dtype=torch.bfloat16, enabled=path.is_cuda):
+    def noisy(x):
+        return x + .2 * torch.randn_like(x)
+
+    with torch.autocast(rna.device.type, dtype=torch.bfloat16, enabled=rna.is_cuda):
         for _ in range(2):
-            features, tokens = trunk(path + .2 * torch.randn_like(path), rna + .2 * torch.randn_like(rna))
+            augmented = [noisy(p) for p in path] if isinstance(path, list) else noisy(path)
+            features, tokens = trunk(augmented, noisy(rna))
             views.append((features, tokens))
             projections.append(tuple(F.normalize(trunk.project(features[k]).float(), dim=1)
                                      for k in ("W", "R", "F")))
             blocks.append(tuple(features[k] for k in ("F", "W", "R")))
-    loss, _ = compact.backbone_loss(compact.ARMS["compact"], projections, blocks, path.split(1), rna)
+    bags = path if isinstance(path, list) else path.split(1)
+    loss, _ = compact.backbone_loss(compact.ARMS["compact"], projections, blocks, bags, rna)
     loss.backward()
     # Evaluate clean factors before stepping. A separate autocast context prevents
     # the no-grad forward from caching detached copies of trainable weights.
-    with torch.no_grad(), torch.autocast(path.device.type, dtype=torch.bfloat16, enabled=path.is_cuda):
+    with torch.no_grad(), torch.autocast(rna.device.type, dtype=torch.bfloat16, enabled=rna.is_cuda):
         clean = trunk(path, rna, joint=False)
     losses = {"trunk": loss.detach()}
     for kind, branch in candidates.items():
         if kind == "direct":
             continue
-        with torch.autocast(path.device.type, dtype=torch.bfloat16, enabled=path.is_cuda):
+        with torch.autocast(rna.device.type, dtype=torch.bfloat16, enabled=rna.is_cuda):
             outputs = [branch(*view) for view in (clean, *views)]
         error, spread = compact.stability(*outputs)
         extra = error - spread
@@ -142,7 +155,7 @@ def encode(trunk, candidates, patches, rna, models):
     required = {block for model in models for block in READOUTS[model]}
     outputs = []
     for path, genes in zip(patches.split(16), rna.split(16), strict=True):
-        with torch.autocast(path.device.type, dtype=torch.bfloat16, enabled=path.is_cuda):
+        with torch.autocast(rna.device.type, dtype=torch.bfloat16, enabled=rna.is_cuda):
             features, tokens = trunk(path, genes, joint="F" in required)
             for kind in required.intersection(candidates):
                 features[kind] = candidates[kind](features, tokens)

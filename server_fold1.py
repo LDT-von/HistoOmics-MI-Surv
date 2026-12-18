@@ -1,11 +1,10 @@
 """Use the 5090's DSS development inputs with the pinned single-C pilot."""
-import hashlib
+import atexit
 import json
 from pathlib import Path
 import sys
 
 import pilot
-import numpy as np
 import torch
 
 import os
@@ -14,7 +13,33 @@ CANCER = os.environ.get("DSS_CANCER", "blca")
 if CANCER not in ("blca", "skcm", "hnsc"):
     raise ValueError(CANCER)
 ROOT = Path("/data1/decur_runs/MULTICANCER_5FOLD_INPUTS") / (CANCER + "_fold1")
-NAME = "SingleC_3C_F1_B32_P256_E20"
+NAME = "SingleC_3C_F1_B32_P4096_E20"
+
+
+class Bags:
+    device = torch.device("cuda:0")
+
+    def __init__(self, sources):
+        self.sources = sources
+        self.shape = (len(sources), 4096, 1024)
+        self.fixed = None
+
+    def size(self, axis):
+        return self.shape[axis]
+
+    def sample(self, indices, epoch):
+        rows = []
+        for i in indices:
+            src = self.sources[int(i)]
+            chosen = pilot.train.s.indices(src.n_patches, int(i), epoch)
+            rows.append(pilot.train.s.read_rows(src, chosen, self.device).unsqueeze(0))
+        return rows
+
+    def split(self, size):
+        if self.fixed is None:
+            self.fixed = self.sample(range(len(self.sources)), None)
+        for start in range(0, len(self.sources), size):
+            yield self.fixed[start:start+size]
 
 
 def inputs():
@@ -34,23 +59,20 @@ def inputs():
         bags = train["bags"] + val["bags"]
         if any(b.n_patches < 1 or b.feature_dim != 1024 for b in bags):
             raise ValueError("Invalid UNI input")
-        print("Short bags sampled with repetition", sum(b.n_patches < 256 for b in bags))
+        print("Short bags retained", sum(b.n_patches < 4096 for b in bags))
         print("train/val/events/RNA", len(train["ids"]), len(val["ids"]),
               int(labels["val"][1].sum()), rna.size(1), flush=True)
-        rows = [pilot.train.s.read_rows(b, np.arange(256) * b.n_patches // 256, "cpu")
-                for b in bags]
-        patches = torch.stack(rows)
-        digest = hashlib.sha256()
-        for tensor in (patches, rna):
-            digest.update(tensor.contiguous().numpy().tobytes())
-        return patches, rna, scaler, [labels["train"], labels["val"]], digest.hexdigest()
-    finally:
+        fingerprint = base.stream_cohort_fingerprint(cohort, "single_view")
+        atexit.register(base.close, cohort)
+        return Bags(bags), rna, scaler, [labels["train"], labels["val"]], fingerprint
+    except BaseException:
         base.close(cohort)
+        raise
 
 
 def main():
     pilot.NAME = NAME
-    pilot.GRID = ((32, 256),)
+    pilot.GRID = ((32, 4096),)
     pilot.HERE = pilot.HERE / CANCER
     if "--smoke" in sys.argv:
         pilot.main()
@@ -61,7 +83,7 @@ def main():
     if "--run" in sys.argv:
         sys.argv[1:] = ["--verify"]
         pilot.main()
-        folder = pilot.HERE / "runs" / NAME / pilot.base.digest(Path(sys.argv[0]))[:12] / "b32_p256"
+        folder = pilot.HERE / "runs" / NAME / pilot.base.digest(Path(sys.argv[0]))[:12] / "b32_p4096"
         report = json.loads((folder / "report.json").read_text())
         print("Verified", report["key"], report["seconds"], report["peak_mib"])
         print((folder / "metrics.csv").read_text())

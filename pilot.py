@@ -57,9 +57,13 @@ def fit_encoder(folder, batch, patches, rna, device):
         trunk.train()
         total = 0.
         order = torch.randperm(count, generator=generator, device="cpu")
-        for ix in order.split(batch):
+        batches = list(order.split(batch))
+        if len(batches[-1]) == 1:
+            batches[-2:] = [torch.cat(batches[-2:])]
+        for ix in batches:
             idx = ix.to(device)
-            losses = net.train_batch(trunk, branches, opts, patches[idx], rna[idx])
+            path = patches[idx] if torch.is_tensor(patches) else patches.sample(ix, epoch)
+            losses = net.train_batch(trunk, branches, opts, path, rna[idx])
             total += float(losses["trunk"]) * len(ix)
         history.append(total / count)
         if epoch in EPOCHS:
@@ -131,8 +135,11 @@ def run_setting(root, key, data, device, verify_only):
     dest = root / f"b{batch}_p{budget}"
     bags, rna, scaler, refs, _ = data
     # Nested, equally spaced subset of the same cached bag at training and evaluation.
-    chosen = torch.arange(budget) * bags.size(1) // budget
-    patches = bags.index_select(1, chosen).float().to(device)
+    if torch.is_tensor(bags):
+        chosen = torch.arange(budget) * bags.size(1) // budget
+        patches = bags.index_select(1, chosen).float().to(device)
+    else:
+        patches = bags
     rna = rna.to(device)
     if verify_only:
         saved = verify(dest, key)
@@ -154,7 +161,8 @@ def run_setting(root, key, data, device, verify_only):
         started = time.monotonic()
         torch.save(scaler, folder / "scaler.pt")
         n = len(refs[0][0])
-        losses = fit_encoder(folder, batch, patches[:n], rna[:n], device)
+        training = patches[:n] if torch.is_tensor(patches) else patches
+        losses = fit_encoder(folder, batch, training, rna[:n], device)
         ssl_time = time.monotonic() - started
         rows = score(folder, batch, patches, rna, refs)
         with (folder / "metrics.csv").open("x", newline="", encoding="utf8") as fp:
@@ -190,6 +198,10 @@ def smoke_test(device):
         single = net.encode(trunk, candidates, path, rna, [model])
         assert all(np.array_equal(single[k], all_features[k]) for k in blocks)
     print("Passed single-candidate parity", device, flush=True)
+    bags = [p[:, :8 + i % 3] for i, p in enumerate(path.split(1))]
+    trunk.train()
+    net.train_batch(trunk, candidates, optimizers(trunk, candidates), bags, rna)
+    print("Passed unequal bags", device, flush=True)
 
 
 def main():
@@ -212,7 +224,7 @@ def main():
         parser.error("Run the dedicated single-C zipapp")
     sha = base.digest(package)
     free, total = torch.cuda.mem_get_info()
-    cap = min(3400 * 2**20, free - 512 * 2**20)
+    cap = min((26000 if GRID[0][1] == 4096 else 3400) * 2**20, free - 1024 * 2**20)
     if cap < 2200 * 2**20:
         raise RuntimeError("Insufficient free GPU memory")
     torch.cuda.set_per_process_memory_fraction(cap / total, device)
