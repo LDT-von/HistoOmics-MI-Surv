@@ -95,6 +95,8 @@ def initialize(width, rna_dim, heads, device, seed=13):
     # Each experiment has independent weights. Match initial factors for + and ×.
     candidates = {}
     for kind in ("add", "mul", "proj", "direct"):
+        if not any(kind in blocks for blocks in READOUTS.values()):
+            continue
         with torch.random.fork_rng(devices=[]):
             candidates[kind] = Interaction(kind, width, heads).to(device)
     return trunk, candidates

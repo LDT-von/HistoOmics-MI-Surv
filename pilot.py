@@ -185,7 +185,9 @@ def smoke_test(device):
     trunk, candidates = net.initialize(32, 66, 4, device)
     assert not hasattr(trunk, "synergy")
     net.train_batch(trunk, candidates, optimizers(trunk, candidates), path, rna)
-    for kind in ("add", "mul", "proj"):
+    for kind in candidates:
+        if kind == "direct":
+            continue
         alone, branches = net.initialize(32, 66, 4, device)
         selected = {kind: branches[kind]}
         net.train_batch(alone, selected, optimizers(alone, selected), path, rna)

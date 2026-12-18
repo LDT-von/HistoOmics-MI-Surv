@@ -13,7 +13,7 @@ CANCER = os.environ.get("DSS_CANCER", "blca")
 if CANCER not in ("blca", "skcm", "hnsc"):
     raise ValueError(CANCER)
 ROOT = Path("/data1/decur_runs/MULTICANCER_5FOLD_INPUTS") / (CANCER + "_fold1")
-NAME = "SingleC_3C_F1_B32_P4096_E20"
+NAME = "AddOnly_3C_F1_B16B32_P4096_E60"
 
 
 class Bags:
@@ -71,22 +71,27 @@ def inputs():
 
 
 def main():
+    pilot.net.READOUTS = {k: pilot.net.READOUTS[k] for k in ("FWRC_add", "WRC_add")}
+    pilot.EPOCHS = tuple(range(1, 61))
     pilot.NAME = NAME
-    pilot.GRID = ((32, 4096),)
+    batch = int(os.environ.get("DSS_BATCH", "32"))
+    if batch not in (16, 32):
+        raise ValueError(batch)
+    pilot.GRID = ((batch, 4096),)
     pilot.HERE = pilot.HERE / CANCER
     if "--smoke" in sys.argv:
         pilot.main()
         return
     pilot.CACHE_SHA = pilot.base.digest(ROOT / "manifest.csv")
-    pilot.inputs = inputs
+    data = inputs()
+    pilot.inputs = lambda: data
     pilot.main()
     if "--run" in sys.argv:
         sys.argv[1:] = ["--verify"]
         pilot.main()
-        folder = pilot.HERE / "runs" / NAME / pilot.base.digest(Path(sys.argv[0]))[:12] / "b32_p4096"
+        folder = pilot.HERE / "runs" / NAME / pilot.base.digest(Path(sys.argv[0]))[:12] / f"b{batch}_p4096"
         report = json.loads((folder / "report.json").read_text())
         print("Verified", report["key"], report["seconds"], report["peak_mib"])
-        print((folder / "metrics.csv").read_text())
-        output = pilot.HERE.parent / "scores"
+        output = pilot.HERE.parent / "scores60"
         output.mkdir(exist_ok=True)
-        (output / (CANCER + ".tsv")).write_text((folder / "metrics.csv").read_text().replace(",", "\t"))
+        (output / f"{CANCER}_b{batch}.tsv").write_text((folder / "metrics.csv").read_text().replace(",", "\t"))
