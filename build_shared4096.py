@@ -6,7 +6,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 from scripts import shared4096 as app
 
 
-def build(output):
+def build(output, entry="scripts.shared4096"):
     root = Path(__file__).resolve().parent
     sources = set()
     for mod in tuple(sys.modules.values()):
@@ -23,7 +23,7 @@ def build(output):
         def add(name, data):
             z.writestr(ZipInfo(name), data, compress_type=ZIP_DEFLATED)
 
-        add("__main__.py", "from scripts.shared4096 import main\nmain()\n")
+        add("__main__.py", f"from {entry} import main\nmain()\n")
         for d in ("scripts", "uni_views"):
             if f"{d}/__init__.py" not in sources:
                 add(f"{d}/__init__.py", "")
@@ -33,4 +33,13 @@ def build(output):
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]))
+    if sys.argv[1:] == ["--server"]:
+        import server_fold1
+
+        build(Path(__file__).with_name(server_fold1.NAME + ".pyz"), "server_fold1")
+    elif sys.argv[1:] == ["--single-c"]:
+        import pilot
+
+        build(Path(__file__).with_name(pilot.NAME + ".pyz"), "pilot")
+    else:
+        build(Path(sys.argv[1]))

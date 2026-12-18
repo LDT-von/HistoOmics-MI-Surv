@@ -50,14 +50,22 @@ def objective(x, t, e, y, factor, alpha):
     return loss
 
 
-def design(x):
+def design(x, *, blocks=4, guard=False):
     """Fit equal-energy scaling and the row-space basis on training patients alone."""
     center = x.mean(axis=0)
-    blocks = np.split(x - center, 4, axis=1)
-    energy = np.array([np.square(b).sum() / len(x) for b in blocks])
-    if not np.all(np.isfinite(energy) & (energy > 1e-12)):
+    chunks = np.split(x - center, blocks, axis=1)
+    energy = np.array([np.square(b).sum() / len(x) for b in chunks])
+    low = energy <= 1e-12
+    if not np.isfinite(energy).all() or low.all() or (low.any() and not guard):
         raise ValueError("Invalid training block")
-    scale = np.repeat(.5 / np.sqrt(energy), blocks[0].shape[1])
+    # Preserve the original Four normalization. For the E19 ablation use 1/sqrt(3).
+    weights = (1 / np.sqrt(blocks)) / np.sqrt(np.maximum(energy, 1e-12))
+    if low.any():
+        for i in np.flatnonzero(low):
+            part = np.split(x, blocks, axis=1)[i]
+            if np.all(part == part[0]):
+                weights[i] = 0.
+    scale = np.repeat(weights, chunks[0].shape[1])
     a = (x - center) * scale
     d, u = np.linalg.eigh(a @ a.T)
     keep = d > d[-1] * len(a) * np.finfo(float).eps
@@ -65,7 +73,7 @@ def design(x):
     return center, scale, a, basis
 
 
-def solve(data, t, e, y, factor, alpha):
+def solve(data, t, e, y, factor, alpha, *, blocks=4):
     center, scale, a, basis = data
     loss = objective(a @ basis, t, e, y, factor, alpha)
     init = np.zeros((basis.shape[1]+1, 4))
@@ -80,11 +88,11 @@ def solve(data, t, e, y, factor, alpha):
     if (not fit.success or not np.isfinite(grad).all() or np.max(np.abs(grad)) > 1e-7
             or not np.isclose(value, fit.fun, atol=1e-10, rtol=1e-10)):
         raise RuntimeError(f"Four optimization failed: {fit.message}, grad={np.max(np.abs(grad))}")
-    return dict(keys=v.sr.CLS, center=center, scale=scale, coef=coef, bias=theta[-1])
+    return dict(keys=v.sr.CLS[:blocks], center=center, scale=scale, coef=coef, bias=theta[-1])
 
 
 def logits(x, head):
-    if tuple(head["keys"]) != v.sr.CLS:
+    if tuple(head["keys"]) not in (v.sr.CLS, v.sr.CLS[:3], v.sr.CLS[:2]):
         raise ValueError("Unexpected CLS order")
     return ((x - head["center"]) * head["scale"]) @ head["coef"] + head["bias"]
 
@@ -96,12 +104,12 @@ def select(rows):
                key=lambda r: (r["nll"], -r["mean_c"], -r["factor"], r["alpha"]))
 
 
-def choose(x, t, e, y):
+def choose(x, t, e, y, *, blocks=4, guard=False):
     scores = {(f, a): [] for f in (.25, 1) for a in (.5, 2)}
     for tr, va in m.StratifiedKFold(4, shuffle=True, random_state=v.SEED).split(x, e):
-        data = design(x[tr])
+        data = design(x[tr], blocks=blocks, guard=guard)
         for (factor, alpha), rows in scores.items():
-            head = solve(data, t[tr], e[tr], y[tr], factor, alpha)
+            head = solve(data, t[tr], e[tr], y[tr], factor, alpha, blocks=blocks)
             rows.append(v.metrics(logits(x[va], head), t[va], e[va], y[va])[0])
     grid = []
     for (factor, alpha), rows in scores.items():
