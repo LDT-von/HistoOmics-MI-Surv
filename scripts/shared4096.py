@@ -22,7 +22,7 @@ from scripts import noon234 as n
 v, base = n.v, n.m.base
 SEED, PATCHES, BATCH, GROUP, LIMIT = 13, 4096, 16, 4, 100
 INTERVAL = 5
-NAME = "BLCA_5Fold_Shared4096_B16_E100_ValPeak5"
+NAME = "BLCA_5Fold_Shared4096_B16_E100_ValPeak5_uni2h-w5"
 ROOT = base.DEFAULT / NAME
 GIB = 1024**3
 CONFIG = dict(name=NAME, seed=SEED, order_seed=3, folds=list(range(5)), endpoint="DSS",

@@ -1,0 +1,32 @@
+{
+  "study": "BLCA-W5-E60-geometry-interaction",
+  "date": "2026-12-21",
+  "base_variant": "f576a4dba150c9f1e7761d32a1e9fbd339afc61f",
+  "training_archive_sha256": "396aed4a638bfa303139015f6a9f479f92ca55a02849b59ec6852ad380348f45",
+  "files": {
+    "REPORT.md": "31951dd7c04866827e58ab8f115cf849c435755cf41b367fddb95b6aed8329d6",
+    "THEORY.md": "5b79fbf4e4bcef0e807d33bf2e6ad47c0e1b78a534a6ac0f5117420d613ed041",
+    "INTERACTION.md": "3a58c967b66a8ae6ef1f8ae2edbae685aa6b62f4aced665d85256a533b04093d",
+    "TABLES.md": "b03494a3c13b8ad3cc7ecc9a8e9dcbb079f0aab3480bece312fdebce9c17c362",
+    "CROSSED.md": "5f2103e51797fe5c73dfe546de3b125da6a137badafd738246010710f5710e77",
+    "VARIANT.md": "b588eae576f2207d37e6b907f307a0611cdb84c895c3c17ae2968c28099c47fe",
+    "geometry_study.py": "eb022683fc28e3e17cb55e85b9e362bd648f542e78823a48fd398fb962188c91",
+    "frozen_blca.py": "c2b5dd2356d5b0f7b66a4a6aa797dbde398998102fb9e7638ecb041041b499e9",
+    "product_controls.py": "30a14a306a111ccc1feb9388ec8cd82bcbe6caab2d40054bcf48c9b2ec3b03d8",
+    "kernel_identity.py": "02190caa0ce793b460c435128b764200096b66ec20f6c8f411d78057676487a8",
+    "interaction.py": "7bc55f818d52877d7d00aaf138ae78b5ac685b5545e97258087f669e9efb2007",
+    "run_verified.ps1": "e1dec7a18b636f9b5640142c4e4d2928aff6bfcc3df6a930e354902931d5224f",
+    "run_crossed.ps1": "dfd21c041baf1bdb95449de1b6b6a7a131ab674c443d7b759ffab9a15283b37a",
+    "summarize.py": "e759aa4dcdc71bca021ec467bcb23b77dd46c4208f0339ccc418faf528c9783a",
+    "analyze_crossed.py": "31da6555b119b4b045c85db56630e8a0e64170c44394a568161623091167655e",
+    "figures.py": "9f9367519016786a9a5b2fe59bc536e22c5666893bd208dc9530ac0b4f10cd2e",
+    "verify_study.py": "5ac7fe1dd9a34240fe0e03dd28a5e58dd9505d4e8f5afd8de7f499d01b6e4f57",
+    "blca_e60.json": "55dd8ac11b7a6e6de4dee7a487fb3ae0c9f1d34e3ec3d7a07ac6bf4b9b847d78",
+    "blca_crossed.json": "dfb296173271d41829d3223d05c04dfd42d1ee4f3a7fb36254d2cef6c9a39d2f",
+    "synthetic_raw.json": "b11875a885bebcf8b0200f8b3d251c2e277f49ea2faa9a58e8b6417ec9d3d191",
+    "geometry.png": "6026cb396938030896e2de5f823122bd1e83551a086c309d20bc7137b424bb6d",
+    "geometry.svg": "acecd6d500e7f6ab3ef40531df22cb26cb3e9aee9fe836cdb0a01a12ca581fea",
+    "crossed.png": "9762d9f75e65e8cab4b7c597e0a322950afb38d74cc78533f4a1f927257e9784",
+    "crossed.svg": "7a098edeae3068980e3f39245a9122e580791d7a4a8f40e061382776c2d9a9ca"
+  }
+}
